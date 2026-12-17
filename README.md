@@ -4,6 +4,27 @@ App web estática para llevar tus facturas, cobros y el cálculo mensual de ISR 
 
 > Es una herramienta de control y cálculo estimado. No timbra facturas ni presenta declaraciones: eso lo haces en el facturador gratuito y el portal del SAT. Confirma los números con tu contador o con el SAT.
 
+## Cómo se ve
+Capturas con datos de ejemplo (el botón "Ver con datos de ejemplo" de la pantalla inicial las reproduce sin conectar nada).
+
+**Resumen:** lo cobrado del mes, lo que falta por cobrar, cuánto apartar para impuestos, el avance contra el tope anual y las declaraciones pendientes.
+![Resumen](docs/01-resumen.png)
+
+**Facturas:** lista con estado, cobros, importación de XML timbrado y exportación a CSV/JSON.
+![Facturas](docs/02-facturas.png)
+
+**Nueva factura:** al capturar el monto muestra al instante IVA, retenciones y cuánto te depositan.
+![Nueva factura](docs/06-nueva-factura.png)
+
+**Declaración mensual:** ISR RESICO e IVA del mes, con retenciones, IVA acreditable y la fecha límite.
+![Declaración](docs/03-declaracion.png)
+
+**Borrador SAT:** datos listos para copiar al facturador gratuito.
+![Borrador SAT](docs/04-borrador-sat.png)
+
+**Ajustes:** tus datos, clientes y las tasas (editables si cambian).
+![Ajustes](docs/05-ajustes.png)
+
 ## 1. Crear el proyecto en Supabase
 1. Crea una cuenta en supabase.com y un proyecto nuevo (plan Free).
 2. En **SQL Editor**, pega y ejecuta todo `supabase/schema.sql`.

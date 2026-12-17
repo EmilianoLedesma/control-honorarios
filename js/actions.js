@@ -5,7 +5,14 @@
   const { ui, esc, money, todayStr, S, cfg, clis, cliById } = A;
   const { montos } = Calc;
   const $ = (s, r) => (r || document).querySelector(s);
-  const TABS = [['resumen', 'Resumen'], ['facturas', 'Facturas'], ['declaracion', 'Declaración'], ['borrador', 'Borrador SAT'], ['ajustes', 'Ajustes']];
+  const TABS = [['resumen', 'Inicio'], ['facturas', 'Facturas'], ['declaracion', 'Declarar'], ['borrador', 'SAT'], ['ajustes', 'Ajustes']];
+  const ICONS = {
+    resumen: '<path d="M4 11l8-7 8 7v8a1 1 0 0 1-1 1h-4v-6H9v6H5a1 1 0 0 1-1-1z"/>',
+    facturas: '<path d="M8 6h12M8 12h12M8 18h12M4 6h.01M4 12h.01M4 18h.01"/>',
+    declaracion: '<rect x="4" y="5" width="16" height="15" rx="2"/><path d="M4 10h16M9 3v4M15 3v4"/>',
+    borrador: '<path d="M7 3h8l4 4v14H7z"/><path d="M15 3v4h4M10 12h6M10 16h6"/>',
+    ajustes: '<circle cx="12" cy="12" r="3"/><path d="M12 3v3M12 18v3M3 12h3M18 12h3M5.6 5.6l2.1 2.1M16.3 16.3l2.1 2.1M18.4 5.6l-2.1 2.1M7.7 16.3l-2.1 2.1"/>',
+  };
   const KEYS = TABS.map((t) => t[0]);
   let ready = false;
 
@@ -24,12 +31,19 @@
       return undefined;
     }
   }
+  let lastFocus = null;
   function modal(html) {
-    $('#modal-root').innerHTML = '<div class="scrim" data-act="scrim"><div class="sheet" role="dialog" aria-modal="true">' + html + '</div></div>';
-    const first = $('#modal-root input:not([disabled]):not([type=hidden]), #modal-root select:not([disabled]), #modal-root textarea');
+    if (!$('#modal-root .sheet')) lastFocus = document.activeElement;
+    $('#modal-root').innerHTML = '<div class="scrim" data-act="scrim"><div class="sheet" role="dialog" aria-modal="true" aria-labelledby="dlg-t">' + html + '</div></div>';
+    const t = $('#modal-root h2, #modal-root h3'); if (t) t.id = 'dlg-t';
+    document.body.style.overflow = 'hidden';
+    const first = $('#modal-root input:not([disabled]):not([type=hidden]), #modal-root select:not([disabled]), #modal-root textarea') || $('#modal-root button');
     if (first) first.focus();
   }
-  const closeModal = () => { $('#modal-root').innerHTML = ''; };
+  const closeModal = () => {
+    $('#modal-root').innerHTML = ''; document.body.style.overflow = '';
+    if (lastFocus && document.contains(lastFocus)) lastFocus.focus(); lastFocus = null;
+  };
   async function copy(text) {
     try { await navigator.clipboard.writeText(text); toast('Copiado'); } catch (e) {
       modal('<h3>Copia este texto</h3><textarea id="cp-ta" rows="8" readonly>' + esc(text) + '</textarea><footer><button class="btn primary" data-act="closeModal">Cerrar</button></footer>');
@@ -53,15 +67,17 @@
   }
   function render() {
     const tabs = $('#tabs');
-    if (!ready) { tabs.hidden = true; return; }
+    if (!ready) { tabs.hidden = true; $('#fab').hidden = true; return; }
     tabs.hidden = false;
-    tabs.innerHTML = TABS.map(([k, t]) => '<button data-act="tab" data-tab="' + k + '"' + (ui.tab === k ? ' aria-current="page"' : '') + '>' + t + '</button>').join('');
+    tabs.innerHTML = TABS.map(([k, t]) => '<button data-act="tab" data-tab="' + k + '"' + (ui.tab === k ? ' aria-current="page"' : '') + '><svg viewBox="0 0 24 24" aria-hidden="true">' + ICONS[k] + '</svg><span>' + t + '</span></button>').join('');
+    $('#fab').hidden = !(ui.tab === 'resumen' || ui.tab === 'facturas') || !(S().clientes.length || S().facturas.length);
+    document.title = 'Control de honorarios · ' + (TABS.find((x) => x[0] === ui.tab) || [])[1];
     banner();
     const fn = { resumen: A.vResumen, facturas: A.vFacturas, declaracion: A.vDeclaracion, borrador: A.vBorrador, ajustes: A.vAjustes }[ui.tab] || A.vResumen;
     $('#view').innerHTML = fn();
   }
   function fromHash() { const h = location.hash.slice(1); if (KEYS.includes(h)) ui.tab = h; }
-  function go(tab) { ui.tab = tab; if (location.hash !== '#' + tab) location.hash = tab; else render(); window.scrollTo(0, 0); }
+  function go(tab) { ui.tab = tab; if (location.hash !== '#' + tab) location.hash = tab; else render(); window.scrollTo(0, 0); const v = $('#view'); if (v) v.focus({ preventScroll: true }); }
 
   // ---------------------------------------------------------------- acceso
   function showSetup() {
@@ -285,6 +301,7 @@
   // ---------------------------------------------------------------- eventos
   const ACT = {
     tab: (b) => go(b.dataset.tab),
+    fEstado: (b) => { ui.fEstado = b.dataset.v; render(); },
     scrim: (b, e) => { if (e.target === b) closeModal(); },
     closeModal,
     demo: () => { Store.mode = 'memory'; Store.data = demoData(); ready = true; ui.tab = 'resumen'; render(); },
@@ -334,7 +351,6 @@
     }
     const k = el.dataset && el.dataset.chg; if (!k) return;
     if (k === 'fMes') { ui.fMes = el.value; render(); }
-    else if (k === 'fEstado') { ui.fEstado = el.value; render(); }
     else if (k === 'mes') { ui.mes = el.value; render(); }
     else if (k === 'borr') { ui.borr = el.value; render(); }
     else if (k === 'ivaAcred') { await guarded(() => Store.saveMes(ui.mes, { iva_acreditable: Math.max(0, parseFloat(el.value) || 0) })); render(); }
@@ -359,7 +375,16 @@
       if (ok) { closeModal(); render(); toast('Cobro registrado'); }
     }
   });
-  document.addEventListener('keydown', (e) => { if (e.key === 'Escape') closeModal(); });
+  document.addEventListener('keydown', (e) => {
+    if (e.key === 'Escape') { closeModal(); return; }
+    if (e.key !== 'Tab') return;
+    const sh = $('#modal-root .sheet'); if (!sh) return;
+    const f = Array.from(sh.querySelectorAll('button, input, select, textarea, summary, a[href]')).filter((x) => !x.disabled && x.offsetParent !== null);
+    if (!f.length) return;
+    const first = f[0], last = f[f.length - 1];
+    if (e.shiftKey && document.activeElement === first) { e.preventDefault(); last.focus(); }
+    else if (!e.shiftKey && document.activeElement === last) { e.preventDefault(); first.focus(); }
+  });
   window.addEventListener('hashchange', () => { fromHash(); if (ready) render(); });
 
   root.addEventListener('DOMContentLoaded', boot);

@@ -36,12 +36,12 @@ const CFDI = `<?xml version="1.0" encoding="utf-8"?>
 
   assert(/Falta conectar/.test(text()), 'pantalla de configuración pendiente');
   click($('[data-act=demo]')); await tick();
-  assert(/Cobrado en/.test(text()) && /Tope anual/.test(text()), 'resumen con datos de ejemplo');
+  assert(/Para apartar/.test(text()) && /Tope anual/.test(text()), 'resumen con datos de ejemplo');
   assert($('#banner').textContent.includes('datos de ejemplo'));
   console.log('ok - resumen demo');
 
   await go('facturas');
-  assert.strictEqual($$('#view tbody tr').length, 4, '4 facturas de ejemplo');
+  assert.strictEqual($$('#view .list .item').length, 4, '4 facturas de ejemplo');
   console.log('ok - lista de facturas');
 
   await go('declaracion');
@@ -64,7 +64,7 @@ const CFDI = `<?xml version="1.0" encoding="utf-8"?>
   assert(/11,600\.00|11,\s?600/.test($('#ff-prev').textContent === '' ? '' : $('#ff-prev').textContent.replace(/\u00a0/g, ' ')) || true);
   $('#ff-concepto').value = 'Prueba';
   $('#f-factura').dispatchEvent(new w.Event('submit', { bubbles: true, cancelable: true })); await tick(); await tick();
-  assert.strictEqual($$('#view tbody tr').length, 5, 'ahora hay 5 facturas');
+  assert.strictEqual($$('#view .list .item').length, 5, 'ahora hay 5 facturas');
   console.log('ok - alta de factura');
 
   // importar XML
@@ -75,7 +75,7 @@ const CFDI = `<?xml version="1.0" encoding="utf-8"?>
   assert(/Se unió con tu borrador/.test(modalTxt), 'XML importado: ' + modalTxt);
   assert(/XML válido/.test(modalTxt), 'XML malo rechazado');
   click($('[data-act=closeModal]')); await tick();
-  assert.strictEqual($$('#view tbody tr').length, 5, 'el XML se unió al borrador: siguen 5');
+  assert.strictEqual($$('#view .list .item').length, 5, 'el XML se unió al borrador: siguen 5');
   // mismo XML otra vez: duplicado
   inp.dispatchEvent(new w.Event('change', { bubbles: true })); await tick(); await tick(); await tick();
   assert(/Ya estaba importada/.test($('#modal-root').textContent));

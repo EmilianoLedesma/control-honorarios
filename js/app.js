@@ -46,6 +46,10 @@
   }
 
   // ---------------------------------------------------------------- Resumen
+  const moneyBig = (n) => { const t = money(n), i = t.lastIndexOf('.'); return i < 0 ? esc(t) : esc(t.slice(0, i)) + '<small>' + esc(t.slice(i)) + '</small>'; };
+  const itemBtn = (act, attrs, t1, t2, amt, chipHtml) =>
+    '<button class="item-main" data-act="' + act + '" ' + attrs + '><span class="t1">' + t1 + '</span><span class="t2">' + t2 + '</span><span class="side"><span class="amt num">' + amt + '</span>' + (chipHtml || '') + '</span></button>';
+
   function vResumen() {
     const c = cfg(), hoy = todayStr(), mes = hoy.slice(0, 7), anio = hoy.slice(0, 4), fs = facs();
     const st = S().settings;
@@ -56,44 +60,41 @@
         '<ul class="checklist">' +
         li(ok1, 'Completa tu RFC y C.P. en <a href="#ajustes">Ajustes</a>') +
         li(ok2, 'Agrega a quien te paga en <a href="#ajustes">Ajustes</a> (cliente)') +
-        li(false, 'Registra tu primera factura en <a href="#facturas">Facturas</a>') + '</ul>' +
-        '<div class="row"><button class="btn primary" data-act="nuevaFactura">Nueva factura</button></div></section>';
+        li(false, 'Registra tu primera factura con el botón “Factura”') + '</ul></section>';
     }
     const dec = declaracion(mes, fs, c, { ivaAcreditable: Store.getMes(mes).iva_acreditable });
     const pend = fs.filter((f) => !f.cancelada && !f.fecha_cobro);
     const cobAnio = sum(fs.filter((f) => !f.cancelada && f.fecha_cobro && f.fecha_cobro.slice(0, 4) === anio), 'subtotal');
     const pct = Math.min(100, (cobAnio / c.limite) * 100);
     const pendMeses = mesesPendientes();
+    const hm = pendMeses.length ? pendMeses[0] : mes;
+    const hd = hm === mes ? dec : declaracion(hm, fs, c, { ivaAcreditable: Store.getMes(hm).iva_acreditable });
 
-    const tiles = '<div class="tiles">' +
-      '<div class="tile"><span class="lbl">Cobrado en ' + esc(mesLabel(mes)) + '</span><span class="big num">' + money(dec.ingresos) + '</span><span class="sub">Honorarios sin IVA · ' + dec.cobradas.length + ' cobro(s)</span></div>' +
-      '<div class="tile"><span class="lbl">Por cobrar</span><span class="big num">' + money(sum(pend, 'total')) + '</span><span class="sub">' + pend.length + ' factura(s) pendiente(s), depósito neto</span></div>' +
-      '<div class="tile"><span class="lbl">Para apartar este mes</span><span class="big num">' + money(dec.totalPagar) + '</span><span class="sub">ISR ' + money(dec.isrPagar) + ' + IVA ' + money(dec.ivaPagar) + ' (estimado)</span></div>' +
-      '<div class="tile"><span class="lbl">Tope anual de RESICO ' + esc(anio) + '</span><span class="big num">' + pct.toFixed(1) + ' %</span>' +
-      '<div class="bar-track" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="' + pct.toFixed(1) + '"><div class="bar-fill" style="width:' + pct.toFixed(1) + '%"></div></div>' +
-      '<span class="sub">' + money(cobAnio) + ' de ' + money(c.limite) + '</span></div></div>';
+    let h = '<section class="hero" aria-labelledby="hero-t"><span class="eyebrow" id="hero-t">Para apartar · ' + esc(mesLabel(hm)) + '</span>' +
+      '<div class="amount num">' + moneyBig(hd.totalPagar) + '</div>' +
+      '<p>' + (hd.sinCobros ? 'No hay cobros en ese mes: presenta en ceros o suspende actividades.' : 'ISR ' + esc(money(hd.isrPagar)) + ' + IVA ' + esc(money(hd.ivaPagar)) + '. Se presenta antes del ' + esc(fechaLarga(limite17(hm).fecha)) + '.') + '</p>' +
+      '<div class="row">' + plazoChip(hm) + '<button class="btn primary" data-act="abrirMes" data-mes="' + hm + '">Abrir declaración</button></div></section>';
 
-    let decl = '<section class="panel"><header><h3>Declaraciones por presentar</h3></header>';
-    if (!pendMeses.length) decl += '<p class="muted">Estás al corriente. La declaración de ' + esc(mesLabel(mes)) + ' se presenta hasta el ' + esc(fechaLarga(limite17(mes).fecha)) + '.</p>';
-    else {
-      decl += '<div class="scroll"><table><thead><tr><th>Mes</th><th>Fecha límite</th><th class="num">A pagar</th><th></th></tr></thead><tbody>';
-      pendMeses.forEach((m) => {
+    h += '<div class="stats">' +
+      '<div class="stat"><span class="lbl">Cobrado en ' + esc(mesLabel(mes).split(' de ')[0]) + '</span><span class="big num">' + esc(money(dec.ingresos)) + '</span><span class="sub">' + dec.cobradas.length + ' cobro(s), sin IVA</span></div>' +
+      '<div class="stat"><span class="lbl">Por cobrar</span><span class="big num">' + esc(money(sum(pend, 'total'))) + '</span><span class="sub">' + pend.length + ' factura(s), neto</span></div>' +
+      '<div class="stat wide"><span class="lbl">Tope anual RESICO ' + esc(anio) + ' · ' + pct.toFixed(1) + ' %</span>' +
+      '<div class="bar-track" role="progressbar" aria-label="Avance contra el tope anual" aria-valuemin="0" aria-valuemax="100" aria-valuenow="' + pct.toFixed(1) + '"><div class="bar-fill" style="width:' + pct.toFixed(1) + '%"></div></div>' +
+      '<span class="sub">' + esc(money(cobAnio)) + ' de ' + esc(money(c.limite)) + '</span></div></div>';
+
+    const otros = pendMeses.slice(1);
+    if (otros.length) {
+      h += '<div class="sec-h"><h3>También pendientes</h3></div><div class="list">' + otros.map((m) => {
         const d = declaracion(m, fs, c, { ivaAcreditable: Store.getMes(m).iva_acreditable });
-        decl += '<tr><td>' + esc(mesLabel(m)) + (d.sinCobros ? '<br><span class="hint">Sin cobros: presenta en ceros o suspende actividades</span>' : '') + '</td>' +
-          '<td>' + esc(fmtFecha(limite17(m).fecha)) + ' ' + plazoChip(m) + '</td><td class="num">' + money(d.totalPagar) + '</td>' +
-          '<td><button class="btn small" data-act="abrirMes" data-mes="' + m + '">Abrir</button></td></tr>';
-      });
-      decl += '</tbody></table></div>';
+        return '<div class="item">' + itemBtn('abrirMes', 'data-mes="' + m + '"', esc(mesLabel(m)), 'Límite ' + esc(fmtFecha(limite17(m).fecha)) + (d.sinCobros ? ' · sin cobros' : ''), esc(money(d.totalPagar)), plazoChip(m)) + '</div>';
+      }).join('') + '</div>';
     }
-    decl += '</section>';
-
-    let porCobrar = '';
     if (pend.length) {
-      porCobrar = '<section class="panel"><header><h3>Por cobrar</h3><a href="#facturas">Ver todas</a></header><div class="scroll"><table><tbody>' +
-        pend.slice(0, 5).map((f) => '<tr><td>' + esc(f.folio || '—') + '</td><td>' + esc(f.cliente_nombre) + '<br><span class="hint">' + esc(fmtFecha(f.fecha)) + '</span></td><td class="num">' + money(f.total) + '</td><td>' + chip(estado(f)) + '</td>' +
-          '<td><button class="btn small" data-act="cobrar" data-id="' + esc(f.id) + '">Registrar cobro</button></td></tr>').join('') + '</tbody></table></div></section>';
+      h += '<div class="sec-h"><h3>Por cobrar</h3><a href="#facturas">Ver todas</a></div><div class="list">' +
+        pend.slice(0, 5).map((f) => '<div class="item has-actions">' + itemBtn('editFactura', 'data-id="' + esc(f.id) + '"', esc(f.cliente_nombre), esc((f.folio ? '#' + f.folio + ' · ' : '') + fmtFecha(f.fecha)), esc(money(f.total)), chip(estado(f))) +
+          '<div class="item-actions"><button class="btn small dark" data-act="cobrar" data-id="' + esc(f.id) + '">Registrar cobro</button></div></div>').join('') + '</div>';
     }
-    return tiles + decl + porCobrar;
+    return h;
   }
 
   // ---------------------------------------------------------------- Facturas
@@ -102,34 +103,24 @@
     const meses = [...new Set(fs.map((f) => mesDe(f.fecha)))].sort().reverse();
     const vis = fs.filter((f) => (!ui.fMes || mesDe(f.fecha) === ui.fMes) && (!ui.fEstado || estado(f).k === ui.fEstado));
     const vivas = vis.filter((f) => !f.cancelada);
-    let h = '<section class="panel"><header><h2>Facturas</h2><div class="row">' +
-      '<button class="btn primary" data-act="nuevaFactura">Nueva factura</button>' +
-      '<button class="btn" data-act="importXml">Importar XML</button>' +
-      '<button class="btn" data-act="csv">Exportar CSV</button></div></header>' +
-      '<div class="row"><label class="field"><span>Mes de emisión</span><select data-chg="fMes"><option value="">Todos</option>' +
-      meses.map((m) => '<option value="' + m + '"' + (m === ui.fMes ? ' selected' : '') + '>' + esc(mesLabel(m)) + '</option>').join('') + '</select></label>' +
-      '<label class="field"><span>Estado</span><select data-chg="fEstado">' +
-      [['', 'Todos'], ['pendiente', 'Pendientes'], ['cobrada', 'Cobradas'], ['cancelada', 'Canceladas']].map(([v, t]) => '<option value="' + v + '"' + (v === ui.fEstado ? ' selected' : '') + '>' + t + '</option>').join('') + '</select></label></div>';
+    let h = '<div class="sec-h"><h2>Facturas</h2><div class="row"><button class="btn small" data-act="importXml">Importar XML</button><button class="btn small" data-act="csv">CSV</button></div></div>' +
+      '<div class="chips" role="group" aria-label="Filtrar por estado">' +
+      [['', 'Todas'], ['pendiente', 'Pendientes'], ['cobrada', 'Cobradas'], ['cancelada', 'Canceladas']].map(([v, t]) => '<button class="fchip" data-act="fEstado" data-v="' + v + '" aria-pressed="' + (v === ui.fEstado) + '">' + t + '</button>').join('') + '</div>' +
+      (meses.length > 1 ? '<label class="field"><span>Mes de emisión</span><select data-chg="fMes"><option value="">Todos los meses</option>' +
+        meses.map((m) => '<option value="' + m + '"' + (m === ui.fMes ? ' selected' : '') + '>' + esc(mesLabel(m)) + '</option>').join('') + '</select></label>' : '');
     if (!vis.length) {
-      h += '<div class="empty"><p>' + (fs.length ? 'No hay facturas con ese filtro.' : 'Aún no registras facturas.') + '</p>' +
-        (fs.length ? '' : '<button class="btn primary" data-act="nuevaFactura">Registrar la primera</button>') + '</div></section>';
-      return h;
+      return h + '<div class="empty"><p>' + (fs.length ? 'No hay facturas con ese filtro.' : 'Aún no registras facturas.') + '</p>' +
+        (fs.length ? '' : '<button class="btn primary" data-act="nuevaFactura">Registrar la primera</button>') + '</div>';
     }
-    h += '<div class="scroll"><table><thead><tr><th>Folio</th><th>Emisión</th><th>Cliente y concepto</th><th class="num">Honorario</th><th class="num">Retenciones</th><th class="num">Depósito</th><th>Estado</th><th></th></tr></thead><tbody>';
-    vis.forEach((f) => {
-      const e = estado(f);
-      h += '<tr class="' + (f.cancelada ? 'cancelada' : '') + '"><td>' + esc(f.folio || '—') + (f.uuid_cfdi ? '<br><span class="chip good" title="Importada desde un XML timbrado">CFDI</span>' : '') + '</td>' +
-        '<td class="num">' + esc(fmtFecha(f.fecha)) + '</td>' +
-        '<td><strong>' + esc(f.cliente_nombre) + '</strong><br><span class="muted">' + esc(f.concepto) + '</span></td>' +
-        '<td class="num">' + money(f.subtotal) + '</td><td class="num">' + money(f.ret_isr + f.ret_iva) + '</td><td class="num">' + money(f.total) + '</td>' +
-        '<td>' + chip(e) + (f.fecha_cobro ? '<br><span class="hint">' + esc(fmtFecha(f.fecha_cobro)) + '</span>' : '') + '</td>' +
-        '<td><div class="row">' +
-        (e.k === 'pendiente' ? '<button class="btn small" data-act="cobrar" data-id="' + esc(f.id) + '">Cobro</button>' : '') +
-        '<button class="btn small" data-act="editFactura" data-id="' + esc(f.id) + '">Editar</button>' +
-        (!f.uuid_cfdi && !f.cancelada ? '<button class="btn small" data-act="borrador" data-id="' + esc(f.id) + '">Borrador SAT</button>' : '') +
-        '</div></td></tr>';
-    });
-    h += '</tbody><tfoot><tr><td colspan="3">Total (sin canceladas)</td><td class="num">' + money(sum(vivas, 'subtotal')) + '</td><td class="num">' + money(sum(vivas, 'ret_isr') + sum(vivas, 'ret_iva')) + '</td><td class="num">' + money(sum(vivas, 'total')) + '</td><td colspan="2"></td></tr></tfoot></table></div></section>';
+    h += '<div class="list">' + vis.map((f) => {
+      const e = estado(f), acts = (e.k === 'pendiente' ? '<button class="btn small dark" data-act="cobrar" data-id="' + esc(f.id) + '">Registrar cobro</button>' : '') +
+        (!f.uuid_cfdi && !f.cancelada ? '<button class="btn small" data-act="borrador" data-id="' + esc(f.id) + '">Borrador SAT</button>' : '');
+      return '<div class="item ' + (f.cancelada ? 'cancelada ' : '') + (acts ? 'has-actions' : '') + '">' +
+        itemBtn('editFactura', 'data-id="' + esc(f.id) + '"', esc(f.cliente_nombre), esc((f.folio ? '#' + f.folio + ' · ' : '') + fmtFecha(f.fecha) + (f.concepto ? ' · ' + f.concepto : '') + (f.uuid_cfdi ? ' · CFDI' : '')), esc(money(f.total)), chip(e)) +
+        (acts ? '<div class="item-actions">' + acts + '</div>' : '') + '</div>';
+    }).join('') + '</div>' +
+      '<div class="tot"><span>Honorarios (sin canceladas)</span><span class="num">' + esc(money(sum(vivas, 'subtotal'))) + '</span></div>' +
+      '<div class="tot"><span>Depósito neto</span><span class="num">' + esc(money(sum(vivas, 'total'))) + '</span></div>';
     return h;
   }
 
@@ -168,8 +159,7 @@
     if (d.sinCobros) h += '<div class="callout warn">No registraste cobros en este mes. Si sigues dado de alta, presenta la declaración en ceros o suspende actividades en el SAT.</div>';
 
     if (!d.sinCobros) {
-      h += '<div class="scroll"><table><thead><tr><th>Cobro</th><th>Factura</th><th>Cliente</th><th class="num">Honorario</th><th class="num">IVA</th><th class="num">Retenciones</th></tr></thead><tbody>' +
-        d.cobradas.map((f) => '<tr><td>' + esc(fmtFecha(f.fecha_cobro)) + '</td><td>' + esc(f.folio || '—') + '</td><td>' + esc(f.cliente_nombre) + '</td><td class="num">' + money(f.subtotal) + '</td><td class="num">' + money(f.iva) + '</td><td class="num">' + money(f.ret_isr + f.ret_iva) + '</td></tr>').join('') + '</tbody></table></div>';
+      h += '<div class="list">' + d.cobradas.map((f) => '<div class="item"><div class="item-main item-static"><span class="t1">' + esc(f.cliente_nombre) + '</span><span class="t2">Cobro ' + esc(fmtFecha(f.fecha_cobro)) + (f.folio ? ' · #' + esc(f.folio) : '') + ' · IVA ' + esc(money(f.iva)) + ' · ret. ' + esc(money(f.ret_isr + f.ret_iva)) + '</span><span class="side"><span class="amt num">' + esc(money(f.subtotal)) + '</span><span class="hint">sin IVA</span></span></div></div>').join('') + '</div>';
     }
     const line = (t, v, cls) => '<div class="line ' + (cls || '') + '"><span>' + t + '</span><span class="num">' + v + '</span></div>';
     h += '<div class="grid2"><div><h3>ISR (RESICO)</h3><div class="calc">' +
@@ -262,8 +252,7 @@
     h += '<section class="panel"><header><h2>Clientes</h2><button class="btn primary" data-act="nuevoCliente">Nuevo cliente</button></header>';
     const cl = clis();
     if (!cl.length) h += '<p class="muted">Agrega a quien te paga: empresa, escuela u organismo. Sus datos fiscales salen de su constancia de situación fiscal.</p>';
-    else h += '<div class="scroll"><table><thead><tr><th>Nombre</th><th>RFC</th><th>C.P.</th><th>Retiene</th><th></th></tr></thead><tbody>' +
-      cl.map((x) => '<tr><td>' + esc(x.nombre) + '</td><td>' + esc(x.rfc) + '</td><td>' + esc(x.cp) + '</td><td>' + [x.ret_isr ? 'ISR' : '', x.ret_iva ? 'IVA' : ''].filter(Boolean).join(' + ') + '</td><td><button class="btn small" data-act="editCliente" data-id="' + esc(x.id) + '">Editar</button></td></tr>').join('') + '</tbody></table></div>';
+    else h += '<div class="list">' + cl.map((x) => '<div class="item">' + itemBtn('editCliente', 'data-id="' + esc(x.id) + '"', esc(x.nombre), esc([x.rfc, x.cp, [x.ret_isr ? 'retiene ISR' : '', x.ret_iva ? 'retiene IVA' : ''].filter(Boolean).join(' + ')].filter(Boolean).join(' · ')), '', '') + '</div>').join('') + '</div>';
     h += '</section>';
 
     h += '<section class="panel"><header><h2>Respaldo y sesión</h2></header><p class="muted">El plan gratis de Supabase no hace respaldos por ti. Exporta tus datos después de cada declaración.</p>' +

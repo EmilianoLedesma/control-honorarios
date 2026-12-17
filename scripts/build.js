@@ -1,0 +1,29 @@
+#!/usr/bin/env node
+// Copia la app a dist/ e inyecta SUPABASE_URL y SUPABASE_ANON_KEY desde variables de entorno o .env
+// Uso: node scripts/build.js   (en Vercel: Build Command = node scripts/build.js, Output Directory = dist)
+const fs = require('fs'), path = require('path');
+const root = path.join(__dirname, '..'), out = path.join(root, 'dist');
+
+// .env local (opcional). Las variables ya definidas en el entorno (Vercel) tienen prioridad.
+try {
+  for (const l of fs.readFileSync(path.join(root, '.env'), 'utf8').split(/\r?\n/)) {
+    const m = l.match(/^\s*([A-Z_]+)\s*=\s*(.*?)\s*$/);
+    if (m && !(m[1] in process.env)) process.env[m[1]] = m[2].replace(/^["']|["']$/g, '');
+  }
+} catch (e) { /* sin .env */ }
+
+const url = process.env.SUPABASE_URL, key = process.env.SUPABASE_ANON_KEY;
+if (!url || !key) { console.error('Faltan SUPABASE_URL y/o SUPABASE_ANON_KEY (variables de entorno o archivo .env).'); process.exit(1); }
+if (!/^https:\/\/[a-z0-9-]+\.supabase\.co\/?$/i.test(url)) { console.error('SUPABASE_URL no parece una URL de Supabase (https://xxxx.supabase.co).'); process.exit(1); }
+try {
+  const p = JSON.parse(Buffer.from(key.split('.')[1] || '', 'base64').toString());
+  if (p.role === 'service_role') { console.error('Esa es la clave service_role. Usa la clave anon/publishable.'); process.exit(1); }
+} catch (e) { /* las claves "sb_publishable_..." no son JWT: está bien */ }
+if (/^sb_secret_/.test(key)) { console.error('Esa es una clave secret. Usa la anon/publishable.'); process.exit(1); }
+
+fs.rmSync(out, { recursive: true, force: true });
+fs.mkdirSync(out, { recursive: true });
+for (const f of ['index.html', 'css', 'js', 'vendor']) fs.cpSync(path.join(root, f), path.join(out, f), { recursive: true });
+fs.writeFileSync(path.join(out, 'js', 'config.js'),
+  'window.CONFIG = ' + JSON.stringify({ SUPABASE_URL: url.replace(/\/$/, ''), SUPABASE_ANON_KEY: key }, null, 2) + ';\n');
+console.log('Listo: dist/ generado con tu configuración de Supabase.');

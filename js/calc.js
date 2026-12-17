@@ -1,0 +1,111 @@
+/* Cálculos de RESICO (personas físicas) y utilidades de fechas.
+ * Todo es configurable desde Ajustes: la ley y las tasas pueden cambiar.
+ * Las fechas son cadenas 'AAAA-MM-DD' y los meses 'AAAA-MM'. */
+(function (root, factory) {
+  if (typeof module === 'object' && module.exports) module.exports = factory();
+  else root.Calc = factory();
+})(typeof self !== 'undefined' ? self : this, function () {
+  'use strict';
+
+  const r2 = (n) => Math.round((Number(n) + Number.EPSILON) * 100) / 100;
+  const num = (n) => Number(n) || 0;
+  const pad = (n) => String(n).padStart(2, '0');
+
+  // Valores de partida (RESICO personas físicas, art. 113-E a 113-J LISR).
+  const DEFAULTS = {
+    iva: 16,          // % de IVA trasladado
+    retIsr: 1.25,     // % de ISR que retiene una persona moral a un RESICO
+    retIva: 10.6667,  // % sobre el honorario (dos terceras partes del 16%)
+    limite: 3500000,  // tope anual de ingresos en RESICO
+    // [ingreso mensual hasta, tasa %]
+    tabla: [[25000, 1], [50000, 1.1], [83333.33, 1.5], [208333.33, 2], [291666.67, 2.5]],
+  };
+
+  const MESES = ['enero', 'febrero', 'marzo', 'abril', 'mayo', 'junio', 'julio',
+    'agosto', 'septiembre', 'octubre', 'noviembre', 'diciembre'];
+
+  function config(settings) {
+    const s = settings || {};
+    const pick = (k) => (s[k] === undefined || s[k] === null || s[k] === '' ? DEFAULTS[k] : Number(s[k]));
+    const tabla = Array.isArray(s.tabla) && s.tabla.length ? s.tabla.map((r) => [Number(r[0]), Number(r[1])]) : DEFAULTS.tabla;
+    return { iva: pick('iva'), retIsr: pick('retIsr'), retIva: pick('retIva'), limite: pick('limite'), tabla };
+  }
+
+  /** Montos de una factura a partir del monto capturado. */
+  function montos(monto, opts, cfg) {
+    const o = opts || {};
+    const c = cfg || DEFAULTS;
+    const m = num(monto);
+    const subtotal = o.ivaIncluido ? r2(m / (1 + c.iva / 100)) : r2(m);
+    const iva = r2(subtotal * c.iva / 100);
+    const retIsr = o.retIsrOn ? r2(subtotal * c.retIsr / 100) : 0;
+    const retIva = o.retIvaOn ? r2(subtotal * c.retIva / 100) : 0;
+    const total = r2(subtotal + iva - retIsr - retIva);
+    return { subtotal, iva, retIsr, retIva, total };
+  }
+
+  /** Tasa mensual de ISR RESICO según el ingreso cobrado del mes. */
+  function tasaIsr(ingresos, tabla) {
+    const t = tabla || DEFAULTS.tabla;
+    for (const [hasta, pct] of t) if (ingresos <= hasta) return pct;
+    return t[t.length - 1][1];
+  }
+
+  const mesDe = (fecha) => String(fecha || '').slice(0, 7);
+  function nextMes(k) {
+    let [y, m] = k.split('-').map(Number);
+    m += 1; if (m > 12) { m = 1; y += 1; }
+    return y + '-' + pad(m);
+  }
+  function prevMes(k) {
+    let [y, m] = k.split('-').map(Number);
+    m -= 1; if (m < 1) { m = 12; y -= 1; }
+    return y + '-' + pad(m);
+  }
+  const mesLabel = (k) => { const [y, m] = k.split('-'); return MESES[Number(m) - 1] + ' de ' + y; };
+  const fechaLarga = (s) => { const [y, m, d] = s.split('-').map(Number); return d + ' de ' + MESES[m - 1] + ' de ' + y; };
+  const diasEntre = (a, b) => {
+    const [ya, ma, da] = a.split('-').map(Number); const [yb, mb, db] = b.split('-').map(Number);
+    return Math.round((Date.UTC(yb, mb - 1, db) - Date.UTC(ya, ma - 1, da)) / 86400000);
+  };
+
+  /** Fecha límite de la declaración del mes: día 17 del mes siguiente.
+   *  Si cae en fin de semana se recorre al lunes. No conoce días inhábiles. */
+  function limite17(mes) {
+    const [y, m] = nextMes(mes).split('-').map(Number);
+    const d = new Date(Date.UTC(y, m - 1, 17));
+    let movida = false;
+    while (d.getUTCDay() === 0 || d.getUTCDay() === 6) { d.setUTCDate(d.getUTCDate() + 1); movida = true; }
+    const fecha = d.getUTCFullYear() + '-' + pad(d.getUTCMonth() + 1) + '-' + pad(d.getUTCDate());
+    return { fecha, movida };
+  }
+
+  /** Declaración mensual (base de flujo de efectivo: cuenta lo COBRADO). */
+  function declaracion(mes, facturas, cfg, extra) {
+    const c = cfg || DEFAULTS;
+    const e = extra || {};
+    const cobradas = facturas
+      .filter((f) => !f.cancelada && f.fecha_cobro && mesDe(f.fecha_cobro) === mes)
+      .sort((a, b) => (a.fecha_cobro < b.fecha_cobro ? -1 : 1));
+    const suma = (k) => r2(cobradas.reduce((a, f) => a + num(f[k]), 0));
+    const ingresos = suma('subtotal');
+    const ivaCobrado = suma('iva');
+    const retIsr = suma('ret_isr');
+    const retIva = suma('ret_iva');
+    const tasa = ingresos > 0 ? tasaIsr(ingresos, c.tabla) : 0;
+    const isrCausado = r2(ingresos * tasa / 100);
+    const isrPagar = Math.max(0, r2(isrCausado - retIsr));
+    const isrFavor = Math.max(0, r2(retIsr - isrCausado));
+    const ivaAcreditable = r2(num(e.ivaAcreditable));
+    const ivaNeto = r2(ivaCobrado - retIva - ivaAcreditable);
+    const ivaPagar = Math.max(0, ivaNeto);
+    const ivaFavor = Math.max(0, -ivaNeto);
+    return {
+      mes, cobradas, ingresos, ivaCobrado, retIsr, retIva, tasa, isrCausado, isrPagar, isrFavor,
+      ivaAcreditable, ivaPagar, ivaFavor, totalPagar: r2(isrPagar + ivaPagar),
+      sinCobros: cobradas.length === 0,
+    };
+  }
+
+  return { r2, DEFAULTS, MESES, config, montos, tasaIsr, mesDe, nextMes, prevMes, mesLabel, fechaLarga, diasEntre, limite17, declaracion };
+});

@@ -1,0 +1,367 @@
+/* Acciones: arranque, acceso, ventanas de captura, importación y exportación. */
+(function (root) {
+  'use strict';
+  const A = root.App;
+  const { ui, esc, money, todayStr, S, cfg, clis, cliById } = A;
+  const { montos } = Calc;
+  const $ = (s, r) => (r || document).querySelector(s);
+  const TABS = [['resumen', 'Resumen'], ['facturas', 'Facturas'], ['declaracion', 'Declaración'], ['borrador', 'Borrador SAT'], ['ajustes', 'Ajustes']];
+  const KEYS = TABS.map((t) => t[0]);
+  let ready = false;
+
+  // ---------------------------------------------------------------- utilidades
+  let toastTimer;
+  function toast(msg) {
+    const t = $('#toast');
+    t.textContent = msg; t.hidden = false;
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(() => { t.hidden = true; }, 4200);
+  }
+  async function guarded(fn, msg) {
+    try { const r = await fn(); return r === undefined ? true : r; } catch (e) {
+      console.error(e);
+      toast((msg || 'No se pudo guardar') + ': ' + ((e && e.message) || e));
+      return undefined;
+    }
+  }
+  function modal(html) {
+    $('#modal-root').innerHTML = '<div class="scrim" data-act="scrim"><div class="sheet" role="dialog" aria-modal="true">' + html + '</div></div>';
+    const first = $('#modal-root input:not([disabled]):not([type=hidden]), #modal-root select:not([disabled]), #modal-root textarea');
+    if (first) first.focus();
+  }
+  const closeModal = () => { $('#modal-root').innerHTML = ''; };
+  async function copy(text) {
+    try { await navigator.clipboard.writeText(text); toast('Copiado'); } catch (e) {
+      modal('<h3>Copia este texto</h3><textarea id="cp-ta" rows="8" readonly>' + esc(text) + '</textarea><footer><button class="btn primary" data-act="closeModal">Cerrar</button></footer>');
+      const ta = $('#cp-ta'); if (ta) ta.select();
+    }
+  }
+  function download(nombre, texto, mime) {
+    const url = URL.createObjectURL(new Blob([texto], { type: mime }));
+    const a = document.createElement('a');
+    a.href = url; a.download = nombre; document.body.appendChild(a); a.click(); a.remove();
+    setTimeout(() => URL.revokeObjectURL(url), 2000);
+  }
+  const num = (id) => { const v = parseFloat($('#' + id).value); return isNaN(v) ? 0 : v; };
+
+  // ---------------------------------------------------------------- pintar
+  function banner() {
+    const b = $('#banner');
+    if (Store.mode === 'memory') {
+      b.innerHTML = '<div class="banner warn"><span>Estás viendo <strong>datos de ejemplo</strong>. Nada se guarda.</span><button class="btn small" data-act="salirDemo">Salir del ejemplo</button></div>';
+    } else b.innerHTML = '';
+  }
+  function render() {
+    const tabs = $('#tabs');
+    if (!ready) { tabs.hidden = true; return; }
+    tabs.hidden = false;
+    tabs.innerHTML = TABS.map(([k, t]) => '<button data-act="tab" data-tab="' + k + '"' + (ui.tab === k ? ' aria-current="page"' : '') + '>' + t + '</button>').join('');
+    banner();
+    const fn = { resumen: A.vResumen, facturas: A.vFacturas, declaracion: A.vDeclaracion, borrador: A.vBorrador, ajustes: A.vAjustes }[ui.tab] || A.vResumen;
+    $('#view').innerHTML = fn();
+  }
+  function fromHash() { const h = location.hash.slice(1); if (KEYS.includes(h)) ui.tab = h; }
+  function go(tab) { ui.tab = tab; if (location.hash !== '#' + tab) location.hash = tab; else render(); window.scrollTo(0, 0); }
+
+  // ---------------------------------------------------------------- acceso
+  function showSetup() {
+    ready = false; render();
+    $('#view').innerHTML = '<section class="panel login" style="max-width:640px"><h2>Falta conectar tu base de datos</h2>' +
+      '<p>Abre <code>js/config.js</code> y pega la URL y la clave pública de tu proyecto de Supabase. Los pasos completos están en el README.</p>' +
+      '<p class="muted">Mientras tanto puedes recorrer la app con datos de ejemplo. No se guarda nada.</p>' +
+      '<div class="row"><button class="btn primary" data-act="demo">Ver con datos de ejemplo</button></div></section>';
+  }
+  function showLogin(msg) {
+    ready = false; render();
+    $('#view').innerHTML = '<section class="panel login"><h2>Entrar</h2><form id="f-login" style="display:grid;gap:12px">' +
+      '<label class="field"><span>Correo</span><input id="l-mail" type="email" autocomplete="username" required></label>' +
+      '<label class="field"><span>Contraseña</span><input id="l-pass" type="password" autocomplete="current-password" required></label>' +
+      (msg ? '<div class="callout warn">' + esc(msg) + '</div>' : '') +
+      '<button class="btn primary" type="submit">Entrar</button></form>' +
+      '<p class="hint">Tu usuario lo creas tú en Supabase (ver README). Aquí no hay registro abierto.</p></section>';
+  }
+  async function login(form) {
+    const mail = $('#l-mail', form).value.trim(), pass = $('#l-pass', form).value;
+    const btn = $('button[type=submit]', form); btn.disabled = true;
+    try { await Store.signIn(mail, pass); await start(); } catch (e) {
+      btn.disabled = false;
+      const m = String((e && e.message) || e);
+      showLogin(/invalid login/i.test(m) ? 'Correo o contraseña incorrectos.' : 'No se pudo entrar: ' + m);
+    }
+  }
+  async function start() { await Store.loadAll(); ready = true; fromHash(); render(); }
+  async function boot() {
+    fromHash();
+    if (!Store.configured()) { showSetup(); return; }
+    try { const u = await Store.initRemote(); if (!u) { showLogin(); return; } await start(); } catch (e) {
+      console.error(e);
+      $('#view').innerHTML = '<section class="panel"><h2>No pude conectar con Supabase</h2><p class="muted">' + esc((e && e.message) || e) + '</p>' +
+        '<p>Revisa la URL y la clave en <code>js/config.js</code>, y que tu proyecto no esté pausado (se reactiva desde el panel de Supabase).</p></section>';
+    }
+  }
+
+  // ---------------------------------------------------------------- datos de ejemplo
+  function demoData() {
+    const c = Calc.config({});
+    const cl = { id: 'demo-c1', nombre: 'Plantel de ejemplo (organismo público)', rfc: 'AAA010101AAA', cp: '76000', regimen: '603', uso_cfdi: 'G03', ret_isr: true, ret_iva: true, notas: '' };
+    const p2 = (n) => String(n).padStart(2, '0');
+    const fac = (i, atras, monto, cobrada) => {
+      const d = new Date(); d.setDate(1); d.setMonth(d.getMonth() - atras);
+      const y = d.getFullYear(), m = p2(d.getMonth() + 1);
+      const mo = montos(monto, { retIsrOn: true, retIvaOn: true }, c);
+      return { id: 'demo-f' + i, cliente_id: cl.id, cliente_nombre: cl.nombre, cliente_rfc: cl.rfc, folio: String(i), fecha: y + '-' + m + '-05', concepto: 'Desarrollo de software (ejemplo)', monto, iva_incluido: false, ret_isr_on: true, ret_iva_on: true, subtotal: mo.subtotal, iva: mo.iva, ret_isr: mo.retIsr, ret_iva: mo.retIva, total: mo.total, fecha_cobro: cobrada ? y + '-' + m + '-25' : null, cancelada: false, uuid_cfdi: null, origen: 'manual', notas: '', sat: { formaPago: '03', metodoPago: 'PUE', claveProd: '', claveUnidad: 'E48' } };
+    };
+    return { settings: { nombre: 'Ejemplo', rfc: '', cp: '76900' }, clientes: [cl], facturas: [fac(1, 3, 23000, true), fac(2, 2, 23000, true), fac(3, 1, 23000, true), fac(4, 0, 23000, false)], meses: [] };
+  }
+
+  // ---------------------------------------------------------------- factura
+  function nextFolio() {
+    const n = S().facturas.map((f) => f.folio).filter((x) => /^\d+$/.test(x)).map(Number);
+    return String((n.length ? Math.max.apply(null, n) : 0) + 1);
+  }
+  const optList = (obj, sel) => Object.keys(obj).map((k) => '<option value="' + k + '"' + (k === sel ? ' selected' : '') + '>' + esc(k + ' · ' + obj[k]) + '</option>').join('');
+
+  function openFactura(id) {
+    const f = id ? S().facturas.find((x) => x.id === id) : null;
+    const cl = clis();
+    if (!f && !cl.length) { toast('Primero agrega un cliente en Ajustes.'); go('ajustes'); return; }
+    const xml = !!(f && f.uuid_cfdi);
+    const v = f || { fecha: todayStr(), folio: nextFolio(), concepto: '', monto: '', iva_incluido: false, ret_isr_on: cl[0].ret_isr, ret_iva_on: cl[0].ret_iva, fecha_cobro: null, notas: '', cliente_id: cl[0].id, sat: {} };
+    const sat = v.sat || {};
+    const dis = xml ? ' disabled' : '';
+    const huerfano = f && !cliById(f.cliente_id);
+    modal('<h2>' + (f ? 'Editar factura' : 'Nueva factura') + '</h2>' +
+      (xml ? '<div class="callout">Viene de un XML timbrado: cliente, fecha y montos ya no se editan.</div>' : '') +
+      '<form id="f-factura" data-id="' + (f ? esc(f.id) : '') + '" style="display:grid;gap:14px"><div class="grid2">' +
+      '<label class="field"><span>Cliente</span><select id="ff-cliente"' + dis + '>' + cl.map((c) => '<option value="' + esc(c.id) + '"' + (c.id === v.cliente_id ? ' selected' : '') + '>' + esc(c.nombre) + '</option>').join('') + (huerfano ? '<option value="" selected>' + esc(f.cliente_nombre) + ' (ya no está en Clientes)</option>' : '') + '</select></label>' +
+      '<label class="field"><span>Fecha de emisión</span><input id="ff-fecha" type="date" value="' + esc(v.fecha) + '" required' + dis + '></label>' +
+      '<label class="field"><span>Folio</span><input id="ff-folio" value="' + esc(v.folio) + '"></label>' +
+      '<label class="field"><span>Monto ($)</span><input id="ff-monto" type="number" min="0" step="0.01" inputmode="decimal" value="' + esc(v.monto) + '" required' + dis + '></label>' +
+      '<label class="field" style="grid-column:1/-1"><span>Concepto</span><textarea id="ff-concepto">' + esc(v.concepto) + '</textarea></label></div>' +
+      '<div style="display:grid;gap:6px">' +
+      '<label class="check"><input type="checkbox" id="ff-incl"' + (v.iva_incluido ? ' checked' : '') + dis + '><span>El monto ya incluye IVA</span></label>' +
+      '<label class="check"><input type="checkbox" id="ff-risr"' + (v.ret_isr_on ? ' checked' : '') + dis + '><span>Me retienen ISR (1.25 % si paga una persona moral)</span></label>' +
+      '<label class="check"><input type="checkbox" id="ff-riva"' + (v.ret_iva_on ? ' checked' : '') + dis + '><span>Me retienen parte del IVA</span></label></div>' +
+      '<div class="preview" id="ff-prev"></div>' +
+      '<div class="grid2"><label class="check"><input type="checkbox" id="ff-pagada"' + (v.fecha_cobro ? ' checked' : '') + '><span>Ya me pagaron</span></label>' +
+      '<label class="field"><span>Fecha del cobro</span><input id="ff-fcobro" type="date" value="' + esc(v.fecha_cobro || todayStr()) + '"></label></div>' +
+      '<label class="field"><span>Notas</span><input id="ff-notas" value="' + esc(v.notas) + '"></label>' +
+      '<details><summary>Datos para el facturador del SAT (opcional)</summary><div class="grid2" style="margin-top:10px">' +
+      '<label class="field"><span>Forma de pago</span><select id="ff-forma">' + optList(A.FORMAS, sat.formaPago || '03') + '</select></label>' +
+      '<label class="field"><span>Método de pago</span><select id="ff-metodo">' + optList(A.METODOS, sat.metodoPago || 'PUE') + '</select></label>' +
+      '<label class="field"><span>Clave de producto o servicio</span><input id="ff-prod" value="' + esc(sat.claveProd || '') + '" placeholder="Búscala en el catálogo del SAT"></label>' +
+      '<label class="field"><span>Clave de unidad</span><input id="ff-unidad" value="' + esc(sat.claveUnidad || 'E48') + '"></label></div>' +
+      '<p class="hint">PUE si te pagan de una sola vez. PPD obliga a emitir complemento de pago.</p></details>' +
+      '<footer><div class="left">' + (f ? '<button type="button" class="btn" data-act="toggleCancel" data-id="' + esc(f.id) + '">' + (f.cancelada ? 'Reactivar' : 'Marcar cancelada') + '</button>' +
+        '<button type="button" class="btn danger" data-act="delAsk">Eliminar</button><span id="del-confirm" hidden>¿Seguro? <button type="button" class="btn danger small" data-act="delDo" data-id="' + esc(f.id) + '">Sí, eliminar</button></span>' : '') + '</div>' +
+      '<button type="button" class="btn" data-act="closeModal">Cancelar</button><button type="submit" class="btn primary">Guardar</button></footer></form>');
+    updatePrev(f);
+  }
+  function updatePrev(f) {
+    const box = $('#ff-prev'); if (!box) return;
+    let m;
+    if (f && f.uuid_cfdi) m = { subtotal: f.subtotal, iva: f.iva, retIsr: f.ret_isr, retIva: f.ret_iva, total: f.total };
+    else m = montos(num('ff-monto'), { ivaIncluido: $('#ff-incl').checked, retIsrOn: $('#ff-risr').checked, retIvaOn: $('#ff-riva').checked }, cfg());
+    const r = (t, x, neg) => '<div><span>' + t + '</span><span class="num">' + (neg && x ? '− ' : '') + money(x) + '</span></div>';
+    box.innerHTML = r('Honorario sin IVA', m.subtotal) + r('IVA', m.iva) + r('Retención de ISR', m.retIsr, true) + r('Retención de IVA', m.retIva, true) + '<div><strong>Te depositan</strong><strong class="num">' + money(m.total) + '</strong></div>';
+  }
+  async function saveFacturaForm(form) {
+    const id = form.dataset.id, f = id ? S().facturas.find((x) => x.id === id) : null;
+    const xml = !!(f && f.uuid_cfdi);
+    const selId = $('#ff-cliente').value;
+    const cliente = cliById(selId) || (f && !selId ? { id: null, nombre: f.cliente_nombre, rfc: f.cliente_rfc } : null);
+    if (!cliente) { toast('Elige un cliente.'); return; }
+    const monto = num('ff-monto');
+    if (!xml && !(monto > 0)) { toast('Escribe el monto de la factura.'); return; }
+    const pagada = $('#ff-pagada').checked;
+    const row = Object.assign({}, f || {}, {
+      cliente_id: cliente.id, cliente_nombre: cliente.nombre, cliente_rfc: cliente.rfc || '',
+      folio: $('#ff-folio').value.trim(), concepto: $('#ff-concepto').value.trim(), notas: $('#ff-notas').value.trim(),
+      fecha_cobro: pagada ? ($('#ff-fcobro').value || todayStr()) : null,
+      sat: { formaPago: $('#ff-forma').value, metodoPago: $('#ff-metodo').value, claveProd: $('#ff-prod').value.trim(), claveUnidad: $('#ff-unidad').value.trim() || 'E48' },
+    });
+    if (!xml) {
+      const o = { ivaIncluido: $('#ff-incl').checked, retIsrOn: $('#ff-risr').checked, retIvaOn: $('#ff-riva').checked };
+      const m = montos(monto, o, cfg());
+      Object.assign(row, { fecha: $('#ff-fecha').value, monto, iva_incluido: o.ivaIncluido, ret_isr_on: o.retIsrOn, ret_iva_on: o.retIvaOn, subtotal: m.subtotal, iva: m.iva, ret_isr: m.retIsr, ret_iva: m.retIva, total: m.total, origen: row.origen || 'manual' });
+    }
+    if (!f) { delete row.id; row.cancelada = false; }
+    const ok = await guarded(() => Store.saveFactura(row));
+    if (ok) { closeModal(); render(); toast('Factura guardada'); }
+  }
+
+  function openCobro(id) {
+    const f = S().facturas.find((x) => x.id === id); if (!f) return;
+    modal('<h3>Registrar cobro</h3><p class="muted">' + esc(f.cliente_nombre) + ' · folio ' + esc(f.folio || '—') + ' · depósito ' + money(f.total) + '</p>' +
+      '<form id="f-cobro" data-id="' + esc(id) + '" style="display:grid;gap:12px"><label class="field"><span>Fecha en que te pagaron</span><input id="fc-fecha" type="date" value="' + todayStr() + '" required></label>' +
+      '<p class="hint">El ISR y el IVA se declaran en el mes en que cobras, no en el mes en que facturas.</p>' +
+      '<footer><button type="button" class="btn" data-act="closeModal">Cancelar</button><button type="submit" class="btn primary">Registrar</button></footer></form>');
+  }
+
+  // ---------------------------------------------------------------- cliente
+  function openCliente(id) {
+    const c = id ? cliById(id) : null;
+    const v = c || { nombre: '', rfc: '', cp: '', regimen: '', uso_cfdi: 'G03', ret_isr: false, ret_iva: false, notas: '' };
+    modal('<h2>' + (c ? 'Editar cliente' : 'Nuevo cliente') + '</h2><form id="f-cliente" data-id="' + (c ? esc(c.id) : '') + '" style="display:grid;gap:14px"><div class="grid2">' +
+      '<label class="field" style="grid-column:1/-1"><span>Nombre o razón social (como en su constancia)</span><input id="fc-nombre" value="' + esc(v.nombre) + '" required></label>' +
+      '<label class="field"><span>RFC</span><input id="fc-rfc" value="' + esc(v.rfc) + '" autocapitalize="characters" maxlength="13"></label>' +
+      '<label class="field"><span>C.P. fiscal</span><input id="fc-cp" value="' + esc(v.cp) + '" inputmode="numeric" maxlength="5"></label>' +
+      '<label class="field"><span>Régimen fiscal (clave)</span><input id="fc-reg" value="' + esc(v.regimen) + '" list="regs" placeholder="603"><datalist id="regs"><option value="601">General de Ley Personas Morales</option><option value="603">Personas Morales con Fines no Lucrativos</option><option value="612">Personas Físicas con Actividades Empresariales y Profesionales</option><option value="626">Régimen Simplificado de Confianza</option></datalist></label>' +
+      '<label class="field"><span>Uso del CFDI</span><input id="fc-uso" value="' + esc(v.uso_cfdi) + '" placeholder="G03"></label></div>' +
+      '<div style="display:grid;gap:6px"><label class="check"><input type="checkbox" id="fc-risr"' + (v.ret_isr ? ' checked' : '') + '><span>Me retiene ISR</span></label>' +
+      '<label class="check"><input type="checkbox" id="fc-riva"' + (v.ret_iva ? ' checked' : '') + '><span>Me retiene parte del IVA</span></label>' +
+      '<p class="hint">RFC de 12 caracteres es persona moral (empresa u organismo) y normalmente retiene. Confirma con su área administrativa qué te retienen.</p></div>' +
+      '<label class="field"><span>Notas</span><input id="fc-notas" value="' + esc(v.notas) + '"></label>' +
+      '<footer><div class="left">' + (c ? '<button type="button" class="btn danger" data-act="delAskC">Eliminar</button><span id="delc-confirm" hidden>¿Seguro? <button type="button" class="btn danger small" data-act="delDoC" data-id="' + esc(c.id) + '">Sí, eliminar</button></span>' : '') + '</div>' +
+      '<button type="button" class="btn" data-act="closeModal">Cancelar</button><button type="submit" class="btn primary">Guardar</button></footer></form>');
+  }
+  async function saveClienteForm(form) {
+    const id = form.dataset.id;
+    const row = Object.assign({}, id ? cliById(id) : {}, {
+      nombre: $('#fc-nombre').value.trim(), rfc: $('#fc-rfc').value.trim().toUpperCase(), cp: $('#fc-cp').value.trim(),
+      regimen: $('#fc-reg').value.trim(), uso_cfdi: $('#fc-uso').value.trim() || 'G03',
+      ret_isr: $('#fc-risr').checked, ret_iva: $('#fc-riva').checked, notas: $('#fc-notas').value.trim(),
+    });
+    if (!row.nombre) { toast('Escribe el nombre del cliente.'); return; }
+    if (!id) delete row.id;
+    const ok = await guarded(() => Store.saveCliente(row));
+    if (ok) { closeModal(); render(); toast('Cliente guardado'); }
+  }
+
+  // ---------------------------------------------------------------- ajustes
+  async function saveAjustes() {
+    const tabla = [];
+    for (let i = 0; $('#t-h-' + i); i++) tabla.push([num('t-h-' + i), num('t-p-' + i)]);
+    tabla.sort((a, b) => a[0] - b[0]);
+    const obj = { nombre: $('#s-nombre').value.trim(), rfc: $('#s-rfc').value.trim().toUpperCase(), cp: $('#s-cp').value.trim(), limite: num('s-limite'), iva: num('s-iva'), retIsr: num('s-retisr'), retIva: num('s-retiva'), tabla };
+    const ok = await guarded(() => Store.saveSettings(obj));
+    if (ok !== undefined) { render(); toast('Ajustes guardados'); }
+  }
+  async function resetTasas() {
+    const st = Object.assign({}, S().settings);
+    ['limite', 'iva', 'retIsr', 'retIva', 'tabla'].forEach((k) => delete st[k]);
+    const ok = await guarded(() => Store.saveSettings(st));
+    if (ok !== undefined) { render(); toast('Tasas restablecidas'); }
+  }
+
+  // ---------------------------------------------------------------- importar y exportar
+  async function importFiles(files) {
+    const out = [], c = cfg();
+    for (const file of files) {
+      try {
+        const r = Cfdi.parse(await file.text());
+        if (r.error) { out.push({ ok: false, name: file.name, msg: r.error }); continue; }
+        if (S().facturas.some((f) => f.uuid_cfdi === r.uuid)) { out.push({ ok: null, name: file.name, msg: 'Ya estaba importada.' }); continue; }
+        const rfcSet = (S().settings.rfc || '').toUpperCase();
+        const aviso = rfcSet && r.emisorRfc && r.emisorRfc.toUpperCase() !== rfcSet ? ' El emisor no coincide con tu RFC de Ajustes.' : '';
+        let cl = r.receptor && S().clientes.find((x) => x.rfc && x.rfc.toUpperCase() === r.receptor.rfc.toUpperCase());
+        if (!cl && r.receptor) cl = await Store.saveCliente({ nombre: r.receptor.nombre || r.receptor.rfc, rfc: r.receptor.rfc, cp: r.receptor.cp, regimen: r.receptor.regimen, uso_cfdi: r.receptor.uso || 'G03', ret_isr: r.retIsr > 0, ret_iva: r.retIva > 0, notas: '' });
+        const cand = S().facturas.find((f) => !f.uuid_cfdi && !f.cancelada && ((r.folio && f.folio === r.folio) || (cl && f.cliente_id === cl.id && Math.abs(f.subtotal - r.subtotal) < 0.01)));
+        const row = Object.assign({}, cand || {}, {
+          cliente_id: cl ? cl.id : null, cliente_nombre: cl ? cl.nombre : '', cliente_rfc: cl ? cl.rfc : '',
+          folio: r.folio || (cand && cand.folio) || '', fecha: r.fecha, concepto: r.concepto || (cand && cand.concepto) || '',
+          monto: r.subtotal, iva_incluido: false, ret_isr_on: r.retIsr > 0, ret_iva_on: r.retIva > 0,
+          subtotal: r.subtotal, iva: r.iva, ret_isr: r.retIsr, ret_iva: r.retIva, total: r.total, uuid_cfdi: r.uuid, origen: 'xml',
+        });
+        if (!cand) { delete row.id; row.cancelada = false; row.notas = ''; row.fecha_cobro = null; row.sat = {}; }
+        await Store.saveFactura(row);
+        out.push({ ok: true, name: file.name, msg: (cand ? 'Se unió con tu borrador' : 'Factura agregada') + ' · depósito ' + money(r.total) + '.' + aviso });
+      } catch (e) { out.push({ ok: false, name: file.name, msg: (e && e.message) || String(e) }); }
+    }
+    modal('<h3>Resultado de la importación</h3><ul class="checklist">' + out.map((o) => '<li><span class="dot ' + (o.ok ? 'done' : '') + '">' + (o.ok ? '✓' : o.ok === null ? '=' : '!') + '</span><span><strong>' + esc(o.name) + '</strong><br><span class="muted">' + esc(o.msg) + '</span></span></li>').join('') + '</ul><footer><button class="btn primary" data-act="closeModal">Listo</button></footer>');
+    render();
+  }
+  function estadoTxt(f) { return f.cancelada ? 'cancelada' : f.fecha_cobro ? 'cobrada' : 'pendiente'; }
+  function exportCsv() {
+    const q = (v) => '"' + String(v == null ? '' : v).replace(/"/g, '""') + '"';
+    const cols = ['folio', 'fecha', 'cliente_nombre', 'cliente_rfc', 'concepto', 'subtotal', 'iva', 'ret_isr', 'ret_iva', 'total', 'fecha_cobro', 'estado', 'uuid_cfdi'];
+    const lines = [cols.join(',')].concat(A.facs().map((f) => cols.map((k) => q(k === 'estado' ? estadoTxt(f) : f[k])).join(',')));
+    download('facturas-' + todayStr() + '.csv', '\uFEFF' + lines.join('\r\n'), 'text/csv;charset=utf-8');
+  }
+  function exportJson() {
+    download('respaldo-honorarios-' + todayStr() + '.json', JSON.stringify({ version: 1, exportado: new Date().toISOString(), datos: S() }, null, 2), 'application/json');
+  }
+
+  // ---------------------------------------------------------------- eventos
+  const ACT = {
+    tab: (b) => go(b.dataset.tab),
+    scrim: (b, e) => { if (e.target === b) closeModal(); },
+    closeModal,
+    demo: () => { Store.mode = 'memory'; Store.data = demoData(); ready = true; ui.tab = 'resumen'; render(); },
+    salirDemo: () => location.reload(),
+    nuevaFactura: () => openFactura(),
+    editFactura: (b) => openFactura(b.dataset.id),
+    cobrar: (b) => openCobro(b.dataset.id),
+    borrador: (b) => { ui.borr = b.dataset.id; go('borrador'); },
+    abrirMes: (b) => { ui.mes = b.dataset.mes; go('declaracion'); },
+    importXml: () => $('#xmlfile').click(),
+    csv: exportCsv,
+    json: exportJson,
+    copy: (b) => copy(b.dataset.v),
+    copiarDecl: (b) => copy(A.textoDeclaracion(Calc.declaracion(b.dataset.mes, S().facturas, cfg(), { ivaAcreditable: Store.getMes(b.dataset.mes).iva_acreditable }))),
+    nuevoCliente: () => openCliente(),
+    editCliente: (b) => openCliente(b.dataset.id),
+    saveAjustes,
+    resetTasas,
+    delAsk: () => { $('#del-confirm').hidden = false; },
+    delAskC: () => { $('#delc-confirm').hidden = false; },
+    delDo: async (b) => { const ok = await guarded(() => Store.deleteFactura(b.dataset.id), 'No se pudo eliminar'); if (ok !== undefined) { closeModal(); render(); toast('Factura eliminada'); } },
+    delDoC: async (b) => { const ok = await guarded(() => Store.deleteCliente(b.dataset.id), 'No se pudo eliminar'); if (ok !== undefined) { closeModal(); render(); toast('Cliente eliminado'); } },
+    toggleCancel: async (b) => {
+      const f = S().facturas.find((x) => x.id === b.dataset.id);
+      const ok = await guarded(() => Store.saveFactura(Object.assign({}, f, { cancelada: !f.cancelada })));
+      if (ok) { closeModal(); render(); }
+    },
+    logout: async () => { await guarded(() => Store.signOut(), 'No se pudo cerrar sesión'); showLogin(); },
+  };
+  document.addEventListener('click', (e) => {
+    const b = e.target.closest('[data-act]'); if (!b) return;
+    const fn = ACT[b.dataset.act]; if (fn) fn(b, e);
+  });
+  document.addEventListener('change', async (e) => {
+    const el = e.target;
+    if (el.id === 'xmlfile') { const fs = Array.from(el.files); el.value = ''; if (fs.length) importFiles(fs); return; }
+    if (el.id === 'ff-cliente') {
+      const c = cliById(el.value);
+      if (c && !el.disabled) { $('#ff-risr').checked = !!c.ret_isr; $('#ff-riva').checked = !!c.ret_iva; updatePrev(null); }
+      return;
+    }
+    if (el.id === 'fc-rfc') {
+      const n = el.value.trim().length;
+      if (n === 12) { $('#fc-risr').checked = true; $('#fc-riva').checked = true; }
+      if (n === 13) { $('#fc-risr').checked = false; $('#fc-riva').checked = false; }
+      return;
+    }
+    const k = el.dataset && el.dataset.chg; if (!k) return;
+    if (k === 'fMes') { ui.fMes = el.value; render(); }
+    else if (k === 'fEstado') { ui.fEstado = el.value; render(); }
+    else if (k === 'mes') { ui.mes = el.value; render(); }
+    else if (k === 'borr') { ui.borr = el.value; render(); }
+    else if (k === 'ivaAcred') { await guarded(() => Store.saveMes(ui.mes, { iva_acreditable: Math.max(0, parseFloat(el.value) || 0) })); render(); }
+    else if (k === 'declarada') { await guarded(() => Store.saveMes(ui.mes, { declarada: el.checked })); render(); }
+    if (el.closest('#f-factura')) updatePrev(null);
+  });
+  document.addEventListener('input', (e) => {
+    if (e.target.closest && e.target.closest('#f-factura')) {
+      const id = $('#f-factura').dataset.id;
+      updatePrev(id ? S().facturas.find((x) => x.id === id) : null);
+    }
+  });
+  document.addEventListener('submit', async (e) => {
+    e.preventDefault();
+    const f = e.target;
+    if (f.id === 'f-factura') saveFacturaForm(f);
+    else if (f.id === 'f-cliente') saveClienteForm(f);
+    else if (f.id === 'f-login') login(f);
+    else if (f.id === 'f-cobro') {
+      const fac = S().facturas.find((x) => x.id === f.dataset.id);
+      const ok = await guarded(() => Store.saveFactura(Object.assign({}, fac, { fecha_cobro: $('#fc-fecha').value || todayStr() })));
+      if (ok) { closeModal(); render(); toast('Cobro registrado'); }
+    }
+  });
+  document.addEventListener('keydown', (e) => { if (e.key === 'Escape') closeModal(); });
+  window.addEventListener('hashchange', () => { fromHash(); if (ready) render(); });
+
+  root.addEventListener('DOMContentLoaded', boot);
+  root.AppTest = { render, demoData };
+})(typeof self !== 'undefined' ? self : this);

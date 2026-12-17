@@ -1,0 +1,11 @@
+{
+  "name": "control-honorarios",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Control de honorarios RESICO: facturas, cobros y calculo mensual de ISR e IVA",
+  "scripts": {
+    "build": "node scripts/build.js",
+    "dev": "node scripts/build.js && python3 -m http.server 8000 --directory dist",
+    "test": "node tests/calc.test.js"
+  }
+}

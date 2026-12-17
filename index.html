@@ -11,9 +11,9 @@
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,600;12..96,700&family=IBM+Plex+Sans:wght@400;500;600&display=swap">
   <link rel="stylesheet" href="css/styles.css">
   <script>
-    /* Vista previa de propuestas de diseño: ?tema=ledger | mesa | papel (se recuerda en este navegador) */
+    /* Vista previa de propuestas de diseño: ?tema=stripe | wise | mercury (se recuerda en este navegador) */
     (function () {
-      var t = new URLSearchParams(location.search).get('tema'), ok = ['ledger', 'mesa', 'papel'];
+      var t = new URLSearchParams(location.search).get('tema'), ok = ['stripe', 'wise', 'mercury'];
       try { if (t === 'base') localStorage.removeItem('tema'); else if (ok.indexOf(t) > -1) localStorage.setItem('tema', t); else t = localStorage.getItem('tema'); } catch (e) {}
       if (ok.indexOf(t) > -1) document.write('<link rel="stylesheet" href="css/themes/' + t + '.css">');
     })();

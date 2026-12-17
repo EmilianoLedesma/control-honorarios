@@ -3,19 +3,16 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-  <meta name="theme-color" content="#ffffff">
+  <meta name="theme-color" content="#f3f0ee">
+  <link rel="manifest" href="manifest.webmanifest">
+  <link rel="icon" href="icons/icon.svg" type="image/svg+xml">
+  <link rel="apple-touch-icon" href="icons/icon-180.png">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-title" content="Honorarios">
   <title>Control de honorarios</title>
   <meta name="description" content="Control personal de facturas por honorarios en RESICO: cobros, declaración mensual de ISR e IVA, importación de XML y borrador para el facturador del SAT.">
   <meta name="robots" content="noindex">
   <link rel="stylesheet" href="css/styles.css">
-  <script>
-    /* Vista previa de propuestas de diseño: ?tema=ramp (por defecto) | crema | noche (se recuerda en este navegador) */
-    (function () {
-      var t = new URLSearchParams(location.search).get('tema'), ok = ['ramp', 'crema', 'noche'];
-      try { if (t === 'base') localStorage.removeItem('tema'); else if (ok.indexOf(t) > -1) localStorage.setItem('tema', t); else t = localStorage.getItem('tema'); } catch (e) {}
-      if (t === 'crema' || t === 'noche') document.write('<link rel="stylesheet" href="css/themes/' + t + '.css">');
-    })();
-  </script>
 </head>
 <body>
   <header class="top">

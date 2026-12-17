@@ -5,15 +5,18 @@ App web estática para llevar tus facturas, cobros y el cálculo mensual de ISR 
 > Es una herramienta de control y cálculo estimado. No timbra facturas ni presenta declaraciones: eso lo haces en el facturador gratuito y el portal del SAT. Confirma los números con tu contador o con el SAT.
 
 ## Cómo se ve
-Pensada para usarse desde el teléfono (barra inferior, hojas deslizables y tarjetas), y se adapta a pantallas grandes. Capturas con datos de ejemplo (el botón "Ver con datos de ejemplo" de la pantalla inicial las reproduce sin conectar nada).
+Pensada para usarse desde el teléfono (barra inferior, hojas deslizables y tarjetas); en pantallas grandes se centra en una columna. Capturas con datos de ejemplo (el botón "Ver con datos de ejemplo" de la pantalla inicial las reproduce sin conectar nada). Detalles del diseño en [DESIGN.md](DESIGN.md).
 
 <p>
-<img src="docs/propuestas/ramp-1-inicio.png" width="230" alt="Inicio">
-<img src="docs/propuestas/ramp-2-facturas.png" width="230" alt="Facturas">
-<img src="docs/propuestas/ramp-4-nueva.png" width="230" alt="Nueva factura">
+<img src="docs/01-inicio.png" width="200" alt="Inicio: cuánto apartar para el SAT">
+<img src="docs/02-facturas.png" width="200" alt="Facturas con filtros">
+<img src="docs/03-declarar.png" width="200" alt="Declaración mensual ISR e IVA">
+<img src="docs/04-sat.png" width="200" alt="Borrador para el facturador del SAT">
+<img src="docs/05-ajustes.png" width="200" alt="Ajustes">
+<img src="docs/06-nueva-factura.png" width="200" alt="Nueva factura">
 </p>
 
-Hay tres temas para elegir con `?tema=ramp` (el predeterminado), `?tema=crema` o `?tema=noche`; ver las capturas de cada uno en `docs/propuestas/`.
+Puedes añadirla a la pantalla de inicio del teléfono (Compartir → "Añadir a pantalla de inicio") y se abre como una app.
 
 ## 1. Crear el proyecto en Supabase
 1. Crea una cuenta en supabase.com y un proyecto nuevo (plan Free).

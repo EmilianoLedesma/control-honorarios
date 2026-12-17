@@ -1,17 +1,15 @@
-/* Estructura móvil primero. Los colores y la forma viven en variables; css/themes/*.css las sobrescribe. */
-@font-face { font-family: "Geist"; src: url(../fonts/geist-latin-wght-normal.woff2) format("woff2-variations"); font-weight: 100 900; font-display: swap; }
-@font-face { font-family: "DM Mono"; src: url(../fonts/dm-mono-latin-400-normal.woff2) format("woff2"); font-weight: 400; font-display: swap; }
-@font-face { font-family: "DM Mono"; src: url(../fonts/dm-mono-latin-500-normal.woff2) format("woff2"); font-weight: 500; font-display: swap; }
+/* Diseño "Crema": móvil primero, lienzo crema, tinta negra, píldoras y arcos orbitales naranjas. Ver DESIGN.md */
+@font-face { font-family: "Instrument Sans"; src: url(../fonts/instrument-sans-latin-wght-normal.woff2) format("woff2-variations"); font-weight: 400 700; font-display: swap; }
 
 :root {
-  /* Base = tema "ramp": casi monocromo, hueso cálido y un solo verde lima ácido */
-  --bg: #ffffff; --surface: #f4f2f0; --raise: #ffffff; --ink: #0c0a08; --muted: #5f5d5b; --line: #d2cecb; --card-line: #dfdddb; --field: #8d8985;
-  --accent: #e4f222; --accent-ink: #0c0a08; --accent-soft: #f1f7a8; --dark: #1a1919; --dark-ink: #ffffff; --link: #0c0a08;
-  --good: #1d6b35; --good-soft: #d8f1d9; --warn: #7d4a00; --warn-soft: #ffe9b5; --bad: #b3261e; --bad-soft: #fde0dc;
-  --hero-bg: #e4f222; --hero-ink: #0c0a08; --hero-muted: #3d3b2a;
-  --body: "Geist", system-ui, sans-serif; --display: "Geist", system-ui, sans-serif; --mono: "DM Mono", ui-monospace, monospace;
-  --r-card: 14px; --r-btn: 10px; --r-field: 10px; --r-chip: 6px; --r-sheet: 22px; --r-hero: 18px;
-  --shadow: none; --nav-h: 68px; color-scheme: light;
+  --bg: #f3f0ee; --surface: #fcfbfa; --raise: #ffffff; --ink: #141413; --muted: #5c5c5c; --line: #d1cdc7; --card-line: transparent; --field: #7d7a76;
+  --accent: #141413; --accent-ink: #f3f0ee; --accent-soft: #f6e3d6; --dark: #141413; --dark-ink: #f3f0ee; --link: #9a3a0a;
+  --signal: #cf4500; --orbit: #f37338;
+  --good: #1d6b35; --good-soft: #dcebd4; --warn: #7a3300; --warn-soft: #fde3c8; --bad: #b3261e; --bad-soft: #f9d9d0;
+  --hero-bg: #141413; --hero-ink: #f3f0ee; --hero-muted: #c9c5bf;
+  --body: "Instrument Sans", system-ui, sans-serif; --display: "Instrument Sans", system-ui, sans-serif; --mono: var(--body);
+  --r-card: 28px; --r-btn: 99px; --r-field: 99px; --r-chip: 99px; --r-sheet: 32px; --r-hero: 40px;
+  --shadow: 0 8px 30px rgba(20,20,19,.07); --nav-h: 68px; color-scheme: light;
 }
 @media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation: none !important; transition: none !important; } }
 * { box-sizing: border-box; }
@@ -64,7 +62,7 @@ main.wrap { max-width: 640px; margin: 0 auto; padding: 8px 16px calc(var(--nav-h
 .stat .lbl { font: 500 .72rem/1.2 var(--mono); text-transform: uppercase; letter-spacing: .05em; color: var(--muted); }
 .stat .big { font: 400 1.55rem/1.1 var(--display); letter-spacing: -.03em; }
 .stat .sub { font-size: .82rem; color: var(--muted); }
-.bar-track { height: 8px; background: var(--line); border-radius: 99px; overflow: hidden; }
+.bar-track { height: 8px; background: var(--line); box-shadow: inset 0 0 0 1px var(--field); border-radius: 99px; overflow: hidden; }
 .bar-fill { height: 100%; background: var(--ink); border-radius: 99px; }
 .panel { background: var(--surface); border: 1px solid var(--card-line); border-radius: var(--r-card); padding: 18px; display: grid; gap: 14px; box-shadow: var(--shadow); }
 .panel > header, .sec-h { display: flex; flex-wrap: wrap; gap: 8px 14px; align-items: center; justify-content: space-between; }
@@ -139,3 +137,39 @@ details summary { min-height: 44px; display: flex; align-items: center; cursor: 
 
 /* escritorio: mismo diseño, columna más ancha */
 @media (min-width: 900px) { main.wrap, .top { max-width: 720px; } .stats { grid-template-columns: repeat(3, 1fr); } .stat.wide { grid-column: auto; } }
+
+/* Carácter propio */
+body { font-weight: 450; }
+h1, h2, h3, .amt, .stat .big { font-weight: 500; letter-spacing: -.025em; }
+.eyebrow, .stat .lbl { font: 700 .75rem/1 var(--body); letter-spacing: .06em; display: flex; align-items: center; gap: 8px; }
+.eyebrow::before, .stat .lbl::before { content: ""; width: 7px; height: 7px; border-radius: 50%; background: var(--signal); flex: none; }
+.tag { background: transparent; color: var(--ink); border: 1.5px solid var(--ink); font-family: var(--body); font-weight: 700; }
+.nav { background: #fff; color: var(--ink); box-shadow: 0 4px 24px rgba(20,20,19,.12); }
+.nav button[aria-current="page"] { background: var(--ink); color: var(--bg); }
+.fab { background: var(--signal); color: #fff; }
+.hero { padding: 28px 26px 26px; isolation: isolate; }
+.hero::before, .hero::after { content: ""; position: absolute; z-index: -1; border-radius: 50%; border: 1.5px solid var(--orbit); pointer-events: none; }
+.hero::before { width: 300px; height: 300px; right: -225px; top: -175px; opacity: .9; }
+.hero::after { width: 190px; height: 190px; right: -140px; top: -80px; opacity: .5; border-style: dashed; }
+.hero .amount { font-weight: 450; }
+.hero .btn.primary { background: #f3f0ee; color: #141413; border-color: #f3f0ee; }
+.stat { border-radius: 28px; padding: 18px 20px; }
+.item { border-radius: 999px; }
+.item-main { padding: 14px 26px; }
+.item.has-actions { border-radius: 32px; }
+.item-actions { padding: 0 20px 16px; }
+.panel { border-radius: 32px; padding: 22px; }
+.btn { border: 1.5px solid var(--ink); background: #fff; font-weight: 500; }
+.btn.primary { background: var(--ink); color: var(--bg); border-color: var(--ink); }
+.btn.danger { background: transparent; border-color: var(--signal); color: #9a3a0a; }
+.fchip { border: 1.5px solid var(--ink); background: transparent; }
+.fchip[aria-pressed="true"] { background: var(--ink); color: var(--bg); }
+input, select, textarea { border: 1px solid var(--field); }
+textarea { border-radius: 24px; }
+.bar-fill { background: var(--signal); }
+.callout { border-radius: 24px; }
+.sheet::before { background: var(--line); }
+.chip.good { background: #dcebd4; } .chip.warn { background: #fde3c8; color: #7a3300; } .chip.bad { background: #f9d9d0; }
+.toast { background: var(--ink); }
+
+@media (min-width: 900px) { #banner .banner { max-width: 688px; margin-inline: auto; } .top { max-width: 720px; } }

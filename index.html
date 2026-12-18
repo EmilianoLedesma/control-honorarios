@@ -19,6 +19,7 @@
 </head>
 <body>
   <a class="skip" href="#inicio">Saltar al contenido</a>
+  <div class="prog" aria-hidden="true"></div>
   <header class="bar"><div class="wrap">
     <a class="logo" href="./"><i aria-hidden="true"></i>Control de honorarios</a>
     <nav aria-label="Secciones"><a href="#funciones">Qué hace</a><a href="#como">Cómo funciona</a><a href="#privacidad">Privacidad</a><a href="#preguntas">Preguntas</a></nav>
@@ -29,11 +30,11 @@
     <div class="wrap hero">
       <div>
         <span class="eyebrow">Para quien cobra por honorarios · RESICO</span>
-        <h1>Sabe cuánto <em>apartar</em> antes de que llegue el 17.</h1>
-        <p class="lead">Registra tus facturas y cobros, y la app calcula tu ISR e IVA del mes con la tabla de RESICO. Un número claro, sin hojas de cálculo.</p>
-        <p class="que"><strong>¿Qué es RESICO?</strong> Un régimen fiscal simplificado para personas físicas: pagas un porcentaje bajo sobre lo que realmente cobras, sin IVA de por medio en el cálculo del ISR.</p>
-        <div class="cta"><a class="btn signal" href="app/?registro=1">Crear mi cuenta</a><a class="btn" href="app/?demo=1">Ver cómo funciona</a></div>
-        <p class="note">Gratis para uso personal. El ejemplo usa datos ficticios y no se guarda nada.</p>
+        <h1 aria-label="Sabe cuánto apartar antes de que llegue el 17."><span class="w" style="--i:0" aria-hidden="true">Sabe</span> <span class="w" style="--i:1" aria-hidden="true">cuánto</span> <em class="w" style="--i:2" aria-hidden="true">apartar</em> <span class="w" style="--i:3" aria-hidden="true">antes</span> <span class="w" style="--i:4" aria-hidden="true">de</span> <span class="w" style="--i:5" aria-hidden="true">que</span> <span class="w" style="--i:6" aria-hidden="true">llegue</span> <span class="w" style="--i:7" aria-hidden="true">el&nbsp;17.</span></h1>
+        <p class="lead fx" style="--d:.55s">Registra tus facturas y cobros, y la app calcula tu ISR e IVA del mes con la tabla de RESICO. Un número claro, sin hojas de cálculo.</p>
+        <p class="que fx" style="--d:.65s"><strong>¿Qué es RESICO?</strong> Un régimen fiscal simplificado para personas físicas: pagas un porcentaje bajo sobre lo que realmente cobras, sin IVA de por medio en el cálculo del ISR.</p>
+        <div class="cta fx" style="--d:.75s"><a class="btn signal" href="app/?registro=1">Crear mi cuenta</a><a class="btn" href="app/?demo=1">Ver cómo funciona</a></div>
+        <p class="note fx" style="--d:.85s">Gratis para uso personal. El ejemplo usa datos ficticios y no se guarda nada.</p>
       </div>
       <div class="stage" aria-hidden="true">
         <div class="phone"><img src="img/app-resumen.webp" alt="" width="1170" height="2340"></div>
@@ -88,9 +89,34 @@
     </div></section>
   </main>
 
-  <footer><div class="wrap">
-    <p>Herramienta de apoyo para llevar tu control; no constituye asesoría fiscal, contable ni legal. Las cifras dependen de los datos que captures y de las tasas vigentes del SAT.</p>
-    <p>Hecho en Querétaro por <a href="https://github.com/EmilianoLedesma/control-honorarios">Emiliano Ledesma</a>.</p>
+  <footer class="foot"><div class="wrap">
+    <div class="foot-top">
+      <div class="foot-brand">
+        <a class="logo" href="./"><i aria-hidden="true"></i>Control de honorarios</a>
+        <p>Sabe cuánto apartar para el SAT, mes a mes. Hecho en Querétaro por una persona que también cobra por honorarios.</p>
+        <a class="btn signal" href="app/?registro=1">Crear mi cuenta</a>
+      </div>
+      <nav class="foot-cols" aria-label="Pie de página">
+        <div><h3>Producto</h3><a href="#funciones">Qué hace</a><a href="#como">Cómo funciona</a><a href="#preguntas">Preguntas</a></div>
+        <div><h3>La app</h3><a href="app/">Entrar</a><a href="app/?registro=1">Crear cuenta</a><a href="app/?demo=1">Ver ejemplo</a></div>
+        <div><h3>Proyecto</h3><a href="privacidad/">Aviso de privacidad</a><a href="https://github.com/EmilianoLedesma/control-honorarios" rel="noopener">Código en GitHub</a></div>
+      </nav>
+    </div>
+    <div class="foot-bot">
+      <p>Herramienta de apoyo para llevar tu control; no constituye asesoría fiscal, contable ni legal. Las cifras dependen de los datos que captures y de las tasas vigentes del SAT.</p>
+      <p>© 2026 Emiliano Ledesma · Querétaro, México</p>
+    </div>
   </div></footer>
+
+  <script>
+  // Respaldo para navegadores sin animaciones por scroll en CSS: IntersectionObserver
+  (function () {
+    if (CSS.supports('animation-timeline', 'view()') || matchMedia('(prefers-reduced-motion: reduce)').matches || !('IntersectionObserver' in window)) return;
+    var els = document.querySelectorAll('.head, .card, .pasos li, .priv, .desk, details, .final > *');
+    document.documentElement.classList.add('io');
+    var io = new IntersectionObserver(function (es) { es.forEach(function (e) { if (e.isIntersecting) { e.target.classList.add('in'); io.unobserve(e.target); } }); }, { threshold: .15 });
+    els.forEach(function (el, i) { el.style.transitionDelay = ((i % 4) * 70) + 'ms'; io.observe(el); });
+  })();
+  </script>
 </body>
 </html>

@@ -23,7 +23,7 @@ if (/^sb_secret_/.test(key)) { console.error('Esa es una clave secret. Usa la an
 
 fs.rmSync(out, { recursive: true, force: true });
 fs.mkdirSync(out, { recursive: true });
-for (const f of ['index.html', 'app', 'manifest.webmanifest', 'css', 'js', 'vendor', 'fonts', 'icons', 'img', 'robots.txt']) fs.cpSync(path.join(root, f), path.join(out, f), { recursive: true });
+for (const f of ['index.html', 'app', 'manifest.webmanifest', 'css', 'js', 'vendor', 'fonts', 'icons', 'img', 'privacidad', 'robots.txt']) fs.cpSync(path.join(root, f), path.join(out, f), { recursive: true });
 fs.writeFileSync(path.join(out, 'js', 'config.js'),
   'window.CONFIG = ' + JSON.stringify({ SUPABASE_URL: url.replace(/\/$/, ''), SUPABASE_ANON_KEY: key }, null, 2) + ';\n');
 console.log('Listo: dist/ generado con tu configuración de Supabase.');

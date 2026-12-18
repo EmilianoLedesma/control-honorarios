@@ -59,13 +59,22 @@
     const st = S().settings;
     if (!fs.length) {
       const ok1 = !!(st.rfc && st.cp), ok2 = S().clientes.length > 0;
-      const li = (ok, txt, btn) => '<li class="step' + (ok ? ' done' : '') + '"><span class="dot ' + (ok ? 'done' : '') + '">' + (ok ? '✓' : '') + '</span><span class="step-t">' + txt + '</span>' + (btn && !ok ? btn : '') + '</li>';
-      const ir = (txt, dest) => '<a class="btn small" href="#' + dest + '">' + txt + '</a>';
-      return '<section class="panel"><h2>Empieza aquí</h2><p class="muted">Todavía no hay facturas. Tres pasos y ya llevas tu control.</p>' +
-        '<ul class="checklist">' +
-        li(ok1, 'Completa tu RFC y C.P.', ir('Ir a Ajustes', 'ajustes')) +
-        li(ok2, 'Agrega a quien te paga (tu cliente)', ir('Agregar cliente', 'clientes')) +
-        li(false, 'Registra tu primera factura con el botón “Factura”') + '</ul></section>';
+      const hecho = [ok1, ok2].filter(Boolean).length;
+      const paso = (n, ok, t, d, btn) => '<li class="onb-step' + (ok ? ' done' : '') + '"><span class="onb-n" aria-hidden="true">' + (ok ? '✓' : n) + '</span><div><h3>' + t + (ok ? '<span class="sr"> (listo)</span>' : '') + '</h3><p>' + d + '</p></div>' + (ok ? '' : btn) + '</li>';
+      const ir = (txt, dest, pri) => '<a class="btn' + (pri ? ' primary' : '') + '" href="#' + dest + '">' + txt + '</a>';
+      const sig = !ok1 ? 1 : !ok2 ? 2 : 3;
+      return '<section class="hero onb-hero"><p class="eyebrow">Empieza aquí</p><h2>Configura Diecisiete en tres pasos</h2>' +
+        '<p>Con esto ya sabrás cuánto apartar de cada pago y qué declarar cada mes.</p>' +
+        '<div class="prog" role="progressbar" aria-label="Pasos completados" aria-valuemin="0" aria-valuemax="3" aria-valuenow="' + hecho + '"><i style="width:' + Math.round(hecho / 3 * 100) + '%"></i></div>' +
+        '<p class="prog-t">' + hecho + ' de 3 listos</p></section>' +
+        '<ol class="onb-steps">' +
+        paso(1, ok1, 'Tus datos fiscales', 'Tu RFC y el código postal de tu domicilio fiscal. Van en el borrador para el SAT.', ir('Completar datos', 'ajustes', sig === 1)) +
+        paso(2, ok2, 'Quién te paga', 'Agrega tu cliente: su RFC y si te retiene ISR e IVA, según su constancia de situación fiscal.', ir('Agregar cliente', 'clientes', sig === 2)) +
+        paso(3, false, 'Tu primera factura', 'Registra lo que cobraste o vas a cobrar. También puedes importar el XML timbrado.', '<button class="btn' + (sig === 3 ? ' primary' : '') + '" data-act="nuevaFactura">Nueva factura</button>') +
+        '</ol>' +
+        '<section class="how" aria-label="Cómo funciona"><div><b>Cobra</b><p>Registra cada factura y marca cuándo te pagan. El ISR se calcula sobre lo que realmente cobras.</p></div>' +
+        '<div><b>Aparta</b><p>Diecisiete te dice cuánto de cada depósito guardar para ISR e IVA, para que el día 17 no te falte.</p></div>' +
+        '<div><b>Declara</b><p>Antes del día 17 presentas en el portal del SAT. Aquí tienes el resumen listo para copiar.</p></div></section>';
     }
     const dec = declaracion(mes, fs, c, { ivaAcreditable: Store.getMes(mes).iva_acreditable });
     const pend = fs.filter((f) => !f.cancelada && !f.fecha_cobro);
@@ -114,8 +123,9 @@
       (meses.length > 1 ? '<label class="field"><span>Mes de emisión</span><select data-chg="fMes"><option value="">Todos los meses</option>' +
         meses.map((m) => '<option value="' + m + '"' + (m === ui.fMes ? ' selected' : '') + '>' + esc(mesLabel(m)) + '</option>').join('') + '</select></label>' : '');
     if (!vis.length) {
-      return h + '<div class="empty"><p>' + (fs.length ? 'No hay facturas con ese filtro.' : 'Aún no registras facturas.') + '</p>' +
-        (fs.length ? '' : '<button class="btn primary" data-act="nuevaFactura">Registrar la primera</button>') + '</div>';
+      if (fs.length) return h + '<div class="empty"><p>No hay facturas con ese filtro.</p></div>';
+      return h + '<section class="start"><div class="start-card"><h3>Registrar a mano</h3><p>Captura cliente, concepto y monto. Diecisiete calcula el depósito neto y cuánto apartar.</p><button class="btn primary" data-act="nuevaFactura">Registrar la primera</button></div>' +
+        '<div class="start-card"><h3>Importar un XML</h3><p>Si ya timbraste en el portal del SAT, sube el XML: se llena solo, con las retenciones reales.</p><button class="btn" data-act="importXml">Importar XML</button></div></section>';
     }
     h += '<div class="list">' + vis.map((f) => {
       const e = estado(f), acts = (e.k === 'pendiente' ? '<button class="btn small dark" data-act="cobrar" data-id="' + esc(f.id) + '">Registrar cobro</button>' : '') +
@@ -258,7 +268,8 @@
   function vClientes() {
     const cl = clis();
     let h = '<div class="sec-h"><h2>Clientes</h2><button class="btn primary" data-act="nuevoCliente">Nuevo cliente</button></div>';
-    if (!cl.length) return h + '<section class="panel"><div class="empty"><p>Agrega a quien te paga: empresa, escuela u organismo. Sus datos fiscales salen de su constancia de situación fiscal.</p><button class="btn primary" data-act="nuevoCliente">Agregar mi primer cliente</button></div></section>';
+    if (!cl.length) return h + '<section class="start"><div class="start-card"><h3>Agrega a quien te paga</h3><p>Una empresa, escuela u organismo. Con su cliente guardado, cada factura se llena en segundos.</p><button class="btn primary" data-act="nuevoCliente">Agregar mi primer cliente</button></div>' +
+      '<div class="start-card"><h3>Qué datos necesitas</h3><p>RFC, código postal y régimen fiscal: salen de su constancia de situación fiscal. Y si te retiene ISR o también IVA.</p></div></section>';
     return h + '<section class="panel"><div class="list">' + cl.map((x) => '<div class="item">' + itemBtn('editCliente', 'data-id="' + esc(x.id) + '"', esc(x.nombre), esc([x.rfc, x.cp, [x.ret_isr ? 'retiene ISR' : '', x.ret_iva ? 'retiene IVA' : ''].filter(Boolean).join(' + ')].filter(Boolean).join(' · ')), '', '') + '</div>').join('') + '</div></section>';
   }
 

@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
 import { activado, autenticar, disponible, guardarActivado } from '../lib/biometric';
+import { recordatorioActivo, setRecordatorio } from '../lib/avisos';
 import { Alert, Share, StyleSheet, Switch, Text, View } from 'react-native';
 import * as Haptics from 'expo-haptics';
 import { supabase } from '../lib/supabase';
@@ -68,6 +69,16 @@ export function AjustesScreen() {
     Haptics.selectionAsync().catch(() => {});
   }
 
+  // ---- Recordatorio del día 17 (notificación local; pide permiso la primera vez)
+  const [rec, setRec] = useState(false);
+  useEffect(() => { recordatorioActivo().then(setRec); }, []);
+  async function cambiarRec(on: boolean) {
+    const ok = await setRecordatorio(on);
+    if (on && !ok) { Alert.alert('Activa las notificaciones', 'Permite las notificaciones de Diecisiete en los ajustes del teléfono para recibir el aviso antes del día 17.'); setRec(false); return; }
+    setRec(on);
+    Haptics.selectionAsync().catch(() => {});
+  }
+
   // ---- Respaldo y cuenta
   const respaldo = () => Share.share({ title: 'Respaldo de Diecisiete', message: JSON.stringify({ version: 1, exportado: new Date().toISOString(), datos: data }, null, 2) });
   const [delOpen, setDelOpen] = useState(false);
@@ -117,6 +128,7 @@ export function AjustesScreen() {
         <Label>Respaldo y sesión</Label>
         <Body muted>El plan gratis de Supabase no hace respaldos por ti. Exporta tus datos después de cada declaración.</Body>
         {bioOk && <Row t="Bloquear con huella o rostro" v={bio} on={cambiarBio} />}
+        <Row t="Recordarme el día 17 (aviso a las 9:00)" v={rec} on={cambiarRec} />
         <Button title="Respaldo completo (JSON)" onPress={respaldo} />
         <Button title="Cerrar sesión" onPress={() => supabase.auth.signOut()} />
         <Body muted>Sesión: {email}</Body>

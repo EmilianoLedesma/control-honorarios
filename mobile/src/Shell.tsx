@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { Alert, ScrollView, StyleSheet, View } from 'react-native';
 import { fmtFecha, money, todayStr } from './lib/format';
 import Animated, { FadeInDown } from 'react-native-reanimated';
@@ -8,6 +8,8 @@ import { DeclararScreen } from './screens/DeclararScreen';
 import { SatScreen } from './screens/SatScreen';
 import { AjustesScreen } from './screens/AjustesScreen';
 import { supabase } from './lib/supabase';
+import { Calc } from './lib/logic';
+import { reprogramar } from './lib/avisos';
 import { useStore } from './store';
 import { TabBar, Tab, TABS } from './components/TabBar';
 import { HomeSkeleton } from './components/motion';
@@ -42,6 +44,12 @@ export function Shell() {
       { text: 'Registrar', onPress: () => saveFactura({ ...f, fecha_cobro: todayStr() }).catch((e) => Alert.alert('No se pudo guardar', String(e.message ?? e))) },
     ]);
   };
+
+  // Reprograma los avisos del día 17 cuando cambian los datos (no hace nada si el recordatorio está apagado).
+  useEffect(() => {
+    if (loading || error) return;
+    reprogramar(Calc.avisosPendientes(todayStr(), data.meses, data.facturas, Calc.config(data.settings)), money);
+  }, [loading, error, data.meses, data.facturas, data.settings]);
 
   const ok = !loading && !error;
   return (

@@ -478,3 +478,20 @@ body.sin-sesion .top { position: absolute; left: 0; top: 0; background: transpar
   #view.centrado > .sec-h { margin-bottom: 4px; }
 }
 .seg { margin-inline: 0; padding-inline: 0; flex-wrap: wrap; overflow: visible; }
+
+/* Pantallas muy angostas (320 px): el botón de cuenta queda como ícono y nada desborda */
+@media (max-width: 400px) {
+  .top { gap: 8px; padding-right: 12px; }
+  .acct span { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+  .acct { padding: 0 11px; }
+  .fab { padding: 0 14px 0 10px; }
+}
+
+.sheet-group { break-inside: avoid; }
+#view[data-tab="clientes"] .list .item { background: var(--surface); box-shadow: var(--shadow); }
+@media (min-width: 1100px) {
+  .sheet-cols { column-count: 2; column-gap: 48px; }
+  .sheet-group { margin-bottom: 8px; }
+}
+.sheet-group { padding-top: 10px; }
+.sheet-group .sheetgroup { margin-top: 0; }

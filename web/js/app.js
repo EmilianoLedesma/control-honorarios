@@ -241,21 +241,21 @@
       candidatas.map((x) => '<option value="' + esc(x.id) + '"' + (x.id === f.id ? ' selected' : '') + '>' + esc((x.folio || 's/f') + ' · ' + x.cliente_nombre + ' · ' + money(x.subtotal)) + '</option>').join('') + '</select></label></header>' +
       notaSat();
     if (!cl.cp || !cl.regimen || !cl.rfc) h += '<div class="callout warn">Al cliente le faltan datos fiscales (RFC, C.P. o régimen). Pídelos a quien te paga, que salen de su constancia, y complétalos en Ajustes.</div>';
-    h += '<h3 class="sheetgroup">Receptor (tu cliente)</h3>' +
+    h += '<div class="sheet-cols"><div class="sheet-group"><h3 class="sheetgroup">Receptor (tu cliente)</h3>' +
       row('RFC', cl.rfc || f.cliente_rfc) + row('Nombre o razón social', cl.nombre || f.cliente_nombre) + row('Código postal fiscal', cl.cp) + row('Régimen fiscal del receptor', cl.regimen) + row('Uso del CFDI', cl.uso_cfdi) +
-      '<h3 class="sheetgroup">Comprobante</h3>' +
+      '</div><div class="sheet-group"><h3 class="sheetgroup">Comprobante</h3>' +
       row('Tipo de comprobante', 'Ingreso (I)', false) + row('Moneda', 'MXN', false) + row('Forma de pago', forma + ' ' + FORMAS[forma], false) + row('Método de pago', metodo + ' ' + METODOS[metodo], false) +
       row('Lugar de expedición (tu C.P.)', st.cp) + row('Folio interno', f.folio) +
-      '<h3 class="sheetgroup">Concepto</h3>' +
+      '</div><div class="sheet-group"><h3 class="sheetgroup">Concepto</h3>' +
       row('Descripción', f.concepto) + row('Clave de producto o servicio', sat.claveProd) + row('Clave de unidad', sat.claveUnidad || 'E48') + row('Cantidad', '1', false) +
       row('Valor unitario', f.subtotal.toFixed(2)) + row('Objeto de impuesto', '02 Sí objeto de impuesto', false) +
-      '<h3 class="sheetgroup">Impuestos del concepto</h3>' +
+      '</div><div class="sheet-group"><h3 class="sheetgroup">Impuestos del concepto</h3>' +
       row('IVA trasladado, tasa ' + tasa(c.iva), f.iva.toFixed(2)) +
       (f.ret_isr_on ? row('Retención de ISR, tasa ' + tasa(c.retIsr), f.ret_isr.toFixed(2)) : '') +
       (f.ret_iva_on ? row('Retención de IVA, tasa ' + tasa(c.retIva), f.ret_iva.toFixed(2)) : '') +
-      '<h3 class="sheetgroup">Totales que debe mostrar</h3>' +
+      '</div><div class="sheet-group"><h3 class="sheetgroup">Totales que debe mostrar</h3>' +
       row('Subtotal', f.subtotal.toFixed(2)) + row('Total (lo que te depositan)', f.total.toFixed(2)) +
-      '<div class="row"><button class="btn" data-act="editFactura" data-id="' + esc(f.id) + '">Editar datos</button><button class="btn primary" data-act="importXml">Ya la timbré: importar el XML</button></div>';
+      '</div></div><div class="row"><button class="btn" data-act="editFactura" data-id="' + esc(f.id) + '">Editar datos</button><button class="btn primary" data-act="importXml">Ya la timbré: importar el XML</button></div>';
     if (metodo === 'PPD') h += '<div class="callout warn">Con PPD tendrás que emitir un complemento de pago cuando te paguen. Si te pagan en una sola exhibición, usa PUE.</div>';
     h += '</section>';
     return h;
@@ -270,7 +270,7 @@
     let h = '<div class="sec-h"><h2>Clientes</h2><button class="btn primary" data-act="nuevoCliente">Nuevo cliente</button></div>';
     if (!cl.length) return h + '<section class="start"><div class="start-card"><h3>Agrega a quien te paga</h3><p>Una empresa, escuela u organismo. Con su cliente guardado, cada factura se llena en segundos.</p><button class="btn primary" data-act="nuevoCliente">Agregar mi primer cliente</button></div>' +
       '<div class="start-card"><h3>Qué datos necesitas</h3><p>Todos salen de su constancia de situación fiscal.</p><ul class="need"><li>RFC</li><li>Código postal</li><li>Régimen fiscal</li><li>Si te retiene ISR</li><li>Si también te retiene IVA</li></ul></div></section>';
-    return h + '<section class="panel"><div class="list">' + cl.map((x) => '<div class="item">' + itemBtn('editCliente', 'data-id="' + esc(x.id) + '"', esc(x.nombre), esc([x.rfc, x.cp, [x.ret_isr ? 'retiene ISR' : '', x.ret_iva ? 'retiene IVA' : ''].filter(Boolean).join(' + ')].filter(Boolean).join(' · ')), '', '') + '</div>').join('') + '</div></section>';
+    return h + '<div class="list">' + cl.map((x) => '<div class="item">' + itemBtn('editCliente', 'data-id="' + esc(x.id) + '"', esc(x.nombre), esc([x.rfc, x.cp, [x.ret_isr ? 'retiene ISR' : '', x.ret_iva ? 'retiene IVA' : ''].filter(Boolean).join(' + ')].filter(Boolean).join(' · ')), '', '') + '</div>').join('') + '</div>';
   }
 
   // ---------------------------------------------------------------- Ajustes

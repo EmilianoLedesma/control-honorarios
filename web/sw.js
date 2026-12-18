@@ -1,7 +1,7 @@
 /* Service worker: red primero (siempre la versión más nueva); si no hay conexión, usa lo último que se vio.
    Solo guarda archivos propios del sitio. Las llamadas a Supabase (otro dominio) nunca pasan por la caché. */
 const CACHE = 'honorarios-v1';
-const SHELL = ['./app/', './css/styles.css', './css/landing.css', './js/calc.js', './js/cfdi.js', './js/store.js', './js/app.js', './js/actions.js', './vendor/supabase.js', './fonts/instrument-sans-latin-wght-normal.woff2', './icons/icon.svg', './manifest.webmanifest'];
+const SHELL = ['./app/', './css/styles.css', './css/landing.css', './js/tema.js', './js/calc.js', './js/cfdi.js', './js/store.js', './js/app.js', './js/actions.js', './vendor/supabase.js', './fonts/instrument-sans-latin-wght-normal.woff2', './icons/icon.svg', './manifest.webmanifest'];
 
 self.addEventListener('install', (e) => {
   e.waitUntil(caches.open(CACHE).then((c) => c.addAll(SHELL).catch(() => {})).then(() => self.skipWaiting()));

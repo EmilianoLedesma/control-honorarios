@@ -294,6 +294,9 @@
       '<div class="row"><button class="btn primary" data-act="saveAjustes">Guardar ajustes</button><button class="btn" data-act="resetTasas">Restablecer tasas RESICO</button></div></section>';
 
 
+    const tema = (root.Tema && root.Tema.get()) || 'auto';
+    h += '<section class="panel"><header><h2>Apariencia</h2></header><p class="muted">Elige cómo se ve la app en este dispositivo.</p><div class="chips seg" role="group" aria-label="Tema">' +
+      [['auto', 'Automático'], ['claro', 'Claro'], ['oscuro', 'Oscuro']].map(([v, t]) => '<button class="fchip" data-act="tema" data-v="' + v + '" aria-pressed="' + (v === tema) + '">' + t + '</button>').join('') + '</div></section>';
     h += '<section class="panel"><header><h2>Respaldo</h2></header><p class="muted">El plan gratis de Supabase no hace respaldos por ti. Exporta tus datos después de cada declaración.</p>' +
       '<div class="row"><button class="btn" data-act="csv">Exportar facturas (CSV)</button><button class="btn" data-act="json">Respaldo completo (JSON)</button>' +
       '</div></section>';

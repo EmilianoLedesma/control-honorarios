@@ -13,7 +13,7 @@
 }
 
 @media (prefers-color-scheme: dark) {
-  :root {
+  :root:not([data-tema="light"]) {
     --bg: #0f0f0e; --surface: #1b1a18; --raise: #262523; --ink: #f3f0ee; --muted: #b4b0aa; --line: #3a3835; --field: #8f8b85;
     --accent: #f3f0ee; --accent-ink: #141413; --accent-soft: #3a2314; --dark: #f3f0ee; --dark-ink: #141413; --link: #ff9a63;
     --signal: #ff6a1f; --orbit: #f37338;
@@ -21,6 +21,14 @@
     --hero-bg: #24211e; --hero-ink: #f3f0ee; --hero-muted: #c9c5bf;
     --shadow: 0 8px 30px rgba(0,0,0,.45); color-scheme: dark;
   }
+}
+:root[data-tema="dark"] {
+    --bg: #0f0f0e; --surface: #1b1a18; --raise: #262523; --ink: #f3f0ee; --muted: #b4b0aa; --line: #3a3835; --field: #8f8b85;
+    --accent: #f3f0ee; --accent-ink: #141413; --accent-soft: #3a2314; --dark: #f3f0ee; --dark-ink: #141413; --link: #ff9a63;
+    --signal: #ff6a1f; --orbit: #f37338;
+    --good: #86d79f; --good-soft: #17301f; --warn: #ffb680; --warn-soft: #3a2412; --bad: #ff948a; --bad-soft: #3a1a16;
+    --hero-bg: #24211e; --hero-ink: #f3f0ee; --hero-muted: #c9c5bf;
+    --shadow: 0 8px 30px rgba(0,0,0,.45); color-scheme: dark;
 }
 @media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation: none !important; transition: none !important; } }
 * { box-sizing: border-box; }
@@ -296,7 +304,8 @@ textarea { border-radius: 24px; }
 
 .hint.warn { color: var(--warn); font-weight: 500; }
 
-@media (prefers-color-scheme: dark) { .fab, .dot.done { color: #141413; } }
+@media (prefers-color-scheme: dark) { :root:not([data-tema="light"]) .fab, :root:not([data-tema="light"]) .dot.done { color: #141413; } }
+:root[data-tema="dark"] .fab, :root[data-tema="dark"] .dot.done { color: #141413; }
 
 /* ---- Acceso: entrar, crear cuenta, recuperar */
 .auth { max-width: 400px; margin: 24px auto 40px; }
@@ -461,5 +470,11 @@ body.sin-sesion .top { position: absolute; left: 0; top: 0; background: transpar
 .need li { display: flex; align-items: center; gap: 10px; font-weight: 500; }
 .need li::before { content: ""; width: 8px; height: 8px; border-radius: 50%; background: var(--orbit); flex: none; }
 @media (min-width: 1024px) {
-  .start-card { min-height: clamp(300px, 50vh, 520px); align-content: start; }
+  .start-card { min-height: 280px; align-content: start; }
 }
+
+@media (min-width: 1024px) {
+  #view.centrado { min-height: calc(100dvh - 190px); align-content: center; }
+  #view.centrado > .sec-h { margin-bottom: 4px; }
+}
+.seg { margin-inline: 0; padding-inline: 0; flex-wrap: wrap; overflow: visible; }

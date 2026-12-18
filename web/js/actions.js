@@ -84,6 +84,7 @@
     v.dataset.tab = ui.tab;
     v.classList.toggle('enter', cambio);   // la animación de entrada solo al cambiar de pestaña
     v.innerHTML = fn();
+    v.classList.toggle('centrado', !!v.querySelector('.start'));   // pantallas casi vacías: contenido al centro
     if (cambio) countUp();
   }
   let prevTab = null;
@@ -458,6 +459,7 @@
       if (ok) { closeModal(); render(); }
     },
     irAjustes: () => go('ajustes'),
+    tema: (b) => { Tema.set(b.dataset.v); render(); },
     verLogin: () => showLogin(),
     verPass: (b) => { const i = b.closest('.pw').querySelector('input'), ver = i.type === 'password'; i.type = ver ? 'text' : 'password'; b.textContent = ver ? 'Ocultar' : 'Mostrar'; b.setAttribute('aria-pressed', ver ? 'true' : 'false'); b.setAttribute('aria-label', ver ? 'Ocultar contraseña' : 'Mostrar contraseña'); },
     verRegistro: () => showSignup(),

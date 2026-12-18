@@ -12,6 +12,7 @@ export function LockScreen({ onUnlock }: { onUnlock: () => void }) {
   return (
     <View style={s.wrap}>
       <Text style={s.title}>Diecisiete</Text>
+      <Text style={s.lema}>Sabe cuánto apartar antes del 17</Text>
       <Card>
         <Label>Bloqueada</Label>
         <Body muted>Usa tu huella o rostro para ver tus facturas.</Body>
@@ -24,5 +25,6 @@ export function LockScreen({ onUnlock }: { onUnlock: () => void }) {
 
 const s = StyleSheet.create({
   wrap: { flex: 1, padding: space.xl, gap: space.lg, justifyContent: 'center', backgroundColor: color.bg },
-  title: { fontFamily: font.bold, fontSize: 28, color: color.ink },
+  title: { fontFamily: font.bold, fontSize: 32, color: color.ink },
+  lema: { fontFamily: font.regular, fontSize: 15, color: color.muted },
 });

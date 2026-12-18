@@ -1,6 +1,7 @@
 import { StatusBar } from 'expo-status-bar';
 import { useEffect, useRef, useState } from 'react';
-import { AppState, SafeAreaView, StyleSheet } from 'react-native';
+import { AppState, StyleSheet } from 'react-native';
+import { SafeAreaProvider, SafeAreaView } from 'react-native-safe-area-context';
 import { useFonts } from 'expo-font';
 import * as SplashScreen from 'expo-splash-screen';
 import type { Session } from '@supabase/supabase-js';
@@ -43,6 +44,7 @@ export default function App() {
   if (!ready) return null;
 
   return (
+    <SafeAreaProvider>
     <SafeAreaView style={s.root}>
       <StatusBar style="dark" />
       {session && locked ? <LockScreen onUnlock={() => setLocked(false)} /> : session ? (
@@ -50,6 +52,7 @@ export default function App() {
         <DataProvider key={session.user.id} userId={session.user.id} email={session.user.email ?? ''}><Shell /></DataProvider>
       ) : <AuthScreen onSignedIn={() => setLocked(false)} />}
     </SafeAreaView>
+    </SafeAreaProvider>
   );
 }
 

@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { Alert, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
-import Animated, { FadeInDown, FadeOut, LinearTransition } from 'react-native-reanimated';
+import Animated, { FadeIn, FadeOut, LinearTransition } from 'react-native-reanimated';
 import { Calc } from '../lib/logic';
 import { estado, fmtFecha, money, sum, todayStr } from '../lib/format';
 import * as Haptics from 'expo-haptics';
@@ -70,7 +70,7 @@ export function FacturasScreen() {
       {!vis.length ? <Body muted>{fs.length ? 'No hay facturas con ese filtro.' : 'Aún no registras facturas.'}</Body> : vis.map((f) => {
         const e = estado(f);
         return (
-          <Animated.View key={f.id} layout={LinearTransition.springify().damping(20)} entering={FadeInDown.duration(220)} exiting={FadeOut.duration(150)} style={[s.item, f.cancelada && { opacity: 0.6 }]}>
+          <Animated.View key={f.id} layout={LinearTransition.duration(180)} entering={FadeIn.duration(140)} exiting={FadeOut.duration(100)} style={[s.item, f.cancelada && { opacity: 0.6 }]}>
             <Pressable style={s.main} onPress={() => setEditing(f)} accessibilityRole="button" accessibilityLabel={`Editar factura de ${f.cliente_nombre}`}>
               <View style={{ flex: 1 }}>
                 <Text style={s.t1}>{f.cliente_nombre}</Text>

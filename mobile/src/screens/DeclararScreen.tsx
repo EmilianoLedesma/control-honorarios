@@ -3,7 +3,7 @@ import { Alert, Pressable, ScrollView, Share, StyleSheet, Text, View } from 'rea
 import { Calc, Declaracion } from '../lib/logic';
 import { fmtFecha, money, plazoMes, todayStr } from '../lib/format';
 import { useStore } from '../store';
-import { Body, Button, Card, Chip, Field, Label } from '../components/ui';
+import { Body, Button, Card, Chip, Field, Label, Seccion } from '../components/ui';
 import { Cumplimiento, Historial } from '../components/Cumplimiento';
 import { color, font, num, radius, space } from '../theme';
 
@@ -102,15 +102,14 @@ export function DeclararScreen({ mes: mesIn }: { mes: string | null }) {
       {d.isrFavor > 0 && <Body muted>Te retuvieron más ISR del que causaste este mes. Ese saldo a favor se puede aplicar contra pagos siguientes; confirma en el portal cómo lo toma el SAT.</Body>}
       <Body muted>IVA acreditable: solo cuenta el IVA de gastos de tu actividad con factura (CFDI) y que sí pagaste. Con RESICO no hay deducciones para el ISR. Si tienes dudas, pregunta a un contador.</Body>
 
-      <Card>
-        <Label>Cómo presentarla en el portal del SAT</Label>
+      <Seccion titulo="Cómo presentarla en el portal del SAT">
         {['Entra con tu RFC y contraseña al portal del SAT, sección Declaraciones.',
           'Elige el pago provisional mensual de ISR de RESICO. El SAT precarga tus facturas emitidas: compara sus ingresos con los de arriba.',
           'Presenta también la declaración de IVA del mismo mes.',
           'Si sale cantidad a pagar, el portal te da una línea de captura para pagar en banca en línea. Guarda el acuse.',
           'Regresa aquí, marca la declaración como presentada y registra tu pago.'].map((t, i) => <Body key={i}>{i + 1}. {t}</Body>)}
         <Body muted>Los nombres exactos del menú cambian de vez en cuando. Esta herramienta es un apoyo de control, no una asesoría fiscal.</Body>
-      </Card>
+      </Seccion>
       <Historial meses={data.meses} onPick={setMes} />
     </View>
   );

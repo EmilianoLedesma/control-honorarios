@@ -6,7 +6,7 @@ import * as Haptics from 'expo-haptics';
 import { supabase } from '../lib/supabase';
 import { Calc, Settings } from '../lib/logic';
 import { useStore } from '../store';
-import { Body, Button, Card, Field, Label, Sheet } from '../components/ui';
+import { Body, Button, Card, Field, Label, Seccion, Sheet } from '../components/ui';
 import { color, font, radius, space } from '../theme';
 import type { Cliente } from '../types';
 
@@ -90,7 +90,13 @@ export function AjustesScreen() {
       <Text style={s.h2}>Ajustes</Text>
 
       <Card>
-        <Label>Tus datos</Label>
+        <Label>Seguridad y avisos</Label>
+        {bioOk ? <Row t="Bloquear con huella o rostro" v={bio} on={cambiarBio} />
+          : <Body muted>Para bloquear la app con huella o rostro, primero configúralos en los ajustes del teléfono.</Body>}
+        <Row t="Recordarme el día 17 (aviso a las 9:00)" v={rec} on={cambiarRec} />
+      </Card>
+
+      <Seccion titulo="Tus datos y tasas">
         <Field label="Nombre" value={nombre} onChangeText={setNombre} autoComplete="name" />
         <Field label="Tu RFC" value={rfc} onChangeText={setRfc} autoCapitalize="characters" maxLength={13} />
         <Field label="Tu C.P. fiscal (lugar de expedición)" value={cp} onChangeText={setCp} keyboardType="number-pad" maxLength={5} />
@@ -108,10 +114,10 @@ export function AjustesScreen() {
           </View>
         ))}
         <View style={s.actions}><Button kind="primary" title="Guardar ajustes" onPress={guardar} busy={busy} /><Button title="Restablecer tasas" onPress={restablecer} /></View>
-      </Card>
+      </Seccion>
 
-      <Card>
-        <View style={s.head}><Label>Clientes</Label><Button small kind="primary" title="Nuevo cliente" onPress={() => abrir()} /></View>
+      <Seccion titulo="Clientes">
+        <Button small kind="primary" title="Nuevo cliente" onPress={() => abrir()} />
         {!data.clientes.length ? <Body muted>Agrega a quien te paga: empresa, escuela u organismo. Sus datos fiscales salen de su constancia de situación fiscal.</Body> :
           data.clientes.slice().sort((a, b) => a.nombre.localeCompare(b.nombre, 'es')).map((c) => (
             <View key={c.id} style={s.cli}>
@@ -122,23 +128,19 @@ export function AjustesScreen() {
               <Button small title="Editar" onPress={() => abrir(c)} />
             </View>
           ))}
-      </Card>
+      </Seccion>
 
-      <Card>
-        <Label>Respaldo y sesión</Label>
+      <Seccion titulo="Respaldo y sesión">
         <Body muted>El plan gratis de Supabase no hace respaldos por ti. Exporta tus datos después de cada declaración.</Body>
-        {bioOk && <Row t="Bloquear con huella o rostro" v={bio} on={cambiarBio} />}
-        <Row t="Recordarme el día 17 (aviso a las 9:00)" v={rec} on={cambiarRec} />
         <Button title="Respaldo completo (JSON)" onPress={respaldo} />
         <Button title="Cerrar sesión" onPress={() => supabase.auth.signOut()} />
         <Body muted>Sesión: {email}</Body>
-      </Card>
+      </Seccion>
 
-      <Card>
-        <Label>Borrar mi cuenta</Label>
+      <Seccion titulo="Borrar mi cuenta">
         <Body muted>Elimina tu cuenta y todos tus datos de forma permanente.</Body>
         <Button kind="danger" title="Borrar mi cuenta" onPress={() => { setDelMail(''); setDelOpen(true); }} />
-      </Card>
+      </Seccion>
 
       <Sheet visible={!!cli} onClose={() => setCli(null)}>
         <Label>{cli?.id ? 'Editar cliente' : 'Nuevo cliente'}</Label>

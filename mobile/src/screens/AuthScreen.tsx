@@ -1,7 +1,7 @@
-import { useState } from 'react';
-import { Alert, KeyboardAvoidingView, Linking, Platform, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { ComponentRef, useRef, useState } from 'react';
+import { Alert, KeyboardAvoidingView, Linking, Platform, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
 import { supabase, WEB_URL } from '../lib/supabase';
-import { Body, Button, Card, Field, Label } from '../components/ui';
+import { Button, Card, Field, Label, PasswordField } from '../components/ui';
 import { color, font, space } from '../theme';
 
 type Mode = 'login' | 'signup';
@@ -21,6 +21,7 @@ export function AuthScreen({ onSignedIn }: { onSignedIn?: () => void }) {
   const [email, setEmail] = useState('');
   const [pass, setPass] = useState('');
   const [busy, setBusy] = useState(false);
+  const passRef = useRef<ComponentRef<typeof TextInput>>(null);
   const [msg, setMsg] = useState<string | null>(null);
   const [info, setInfo] = useState<string | null>(null);
 
@@ -56,20 +57,22 @@ export function AuthScreen({ onSignedIn }: { onSignedIn?: () => void }) {
     <KeyboardAvoidingView style={{ flex: 1 }} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
       <ScrollView contentContainerStyle={s.wrap} keyboardShouldPersistTaps="handled">
         <Text style={s.title}>Diecisiete</Text>
+        <Text style={s.lema}>Sabe cuánto apartar antes del 17</Text>
         <Card>
           <Label>{login ? 'Entrar' : 'Crear cuenta'}</Label>
-          <Field label="Correo" value={email} onChangeText={setEmail} keyboardType="email-address" autoCapitalize="none" autoComplete="email" textContentType="username" />
-          <Field label={login ? 'Contraseña' : 'Contraseña (mínimo 8 caracteres)'} value={pass} onChangeText={setPass} secureTextEntry
-            autoComplete={login ? 'current-password' : 'new-password'} textContentType={login ? 'password' : 'newPassword'} />
-          {msg && <View style={[s.note, { backgroundColor: color.warnSoft }]}><Text style={[s.noteTxt, { color: color.warn }]}>{msg}</Text></View>}
+          <Field label="Correo" value={email} onChangeText={setEmail} keyboardType="email-address" autoCapitalize="none" autoComplete="email" textContentType="username"
+            returnKeyType="next" blurOnSubmit={false} onSubmitEditing={() => passRef.current?.focus()} />
+          <PasswordField inputRef={passRef} label={login ? 'Contraseña' : 'Contraseña (mínimo 8 caracteres)'} value={pass} onChangeText={setPass}
+            autoComplete={login ? 'current-password' : 'new-password'} textContentType={login ? 'password' : 'newPassword'}
+            returnKeyType="go" onSubmitEditing={() => { if (email.trim() && pass.length >= (login ? 1 : 8) && !busy) submit(); }} />
+          {msg && <View style={[s.note, { backgroundColor: color.badSoft }]} accessibilityRole="alert"><Text style={[s.noteTxt, { color: color.bad }]}>{msg}</Text></View>}
           {info && <View style={[s.note, { backgroundColor: color.goodSoft }]}><Text style={[s.noteTxt, { color: color.good }]}>{info}</Text></View>}
           <Button kind="primary" title={login ? 'Entrar' : 'Crear cuenta'} onPress={submit} busy={busy} disabled={!email.trim() || pass.length < (login ? 1 : 8)} />
         </Card>
         <View style={s.links}>
           <Button small title={login ? 'Crear cuenta' : 'Ya tengo cuenta'} onPress={() => { setMode(login ? 'signup' : 'login'); setMsg(null); setInfo(null); }} />
-          {login && <Button small title="Olvidé mi contraseña" onPress={recuperar} />}
+          {login && <Button small title="Olvidé mi contraseña (web)" onPress={recuperar} />}
         </View>
-        {login && <Body muted style={{ textAlign: 'center' }}>La recuperación se hace en la web: abre el enlace, pide el correo y vuelve aquí a entrar.</Body>}
       </ScrollView>
     </KeyboardAvoidingView>
   );
@@ -77,7 +80,8 @@ export function AuthScreen({ onSignedIn }: { onSignedIn?: () => void }) {
 
 const s = StyleSheet.create({
   wrap: { padding: space.xl, gap: space.lg, justifyContent: 'center', flexGrow: 1 },
-  title: { fontFamily: font.bold, fontSize: 28, color: color.ink, marginBottom: space.sm },
+  title: { fontFamily: font.bold, fontSize: 32, color: color.ink },
+  lema: { fontFamily: font.regular, fontSize: 15, color: color.muted, marginBottom: space.sm },
   links: { flexDirection: 'row', flexWrap: 'wrap', gap: space.sm, justifyContent: 'center' },
   note: { borderRadius: 20, padding: space.md },
   noteTxt: { fontFamily: font.medium, fontSize: 14 },

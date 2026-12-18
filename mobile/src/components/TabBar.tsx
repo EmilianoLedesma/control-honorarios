@@ -1,10 +1,10 @@
 import { useEffect, useState } from 'react';
 import { LayoutChangeEvent, Pressable, StyleSheet, Text, View } from 'react-native';
-import Animated, { useAnimatedStyle, useSharedValue, withSpring } from 'react-native-reanimated';
+import Animated, { Easing, useAnimatedStyle, useSharedValue, withTiming } from 'react-native-reanimated';
 import * as Haptics from 'expo-haptics';
 import { color, font, radius, space } from '../theme';
 
-// Barra inferior flotante: píldora blanca; la píldora tinta de la pestaña activa se desliza con resorte.
+// Barra inferior flotante: píldora blanca; la píldora tinta de la pestaña activa se desliza rápido y sin rebote.
 export const TABS = [['inicio', 'Inicio'], ['facturas', 'Facturas'], ['declarar', 'Declarar'], ['sat', 'SAT'], ['ajustes', 'Ajustes']] as const;
 export type Tab = (typeof TABS)[number][0];
 const PAD = space.xs;
@@ -14,7 +14,7 @@ export function TabBar({ tab, onChange }: { tab: Tab; onChange: (t: Tab) => void
   const idx = TABS.findIndex((t) => t[0] === tab);
   const tabW = w ? (w - PAD * 2) / TABS.length : 0;
   const x = useSharedValue(0);
-  useEffect(() => { x.value = withSpring(idx * tabW, { damping: 18, stiffness: 220 }); }, [idx, tabW, x]);
+  useEffect(() => { x.value = withTiming(idx * tabW, { duration: 160, easing: Easing.out(Easing.cubic) }); }, [idx, tabW, x]);
   const pill = useAnimatedStyle(() => ({ transform: [{ translateX: x.value }] }));
 
   return (

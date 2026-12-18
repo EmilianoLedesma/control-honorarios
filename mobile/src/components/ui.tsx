@@ -1,4 +1,4 @@
-import { ReactNode } from 'react';
+import { ComponentRef, ReactNode, Ref, useState } from 'react';
 import { ActivityIndicator, Modal, Pressable, ScrollView, StyleProp, StyleSheet, Text, TextInput, TextInputProps, View, ViewStyle } from 'react-native';
 import Animated, { useAnimatedStyle, useSharedValue, withSpring } from 'react-native-reanimated';
 import * as Haptics from 'expo-haptics';
@@ -41,12 +41,44 @@ export const Body = ({ children, muted, style }: { children: ReactNode; muted?: 
 export const Money = ({ children, style }: { children: ReactNode; style?: object }) =>
   <Text style={[{ fontFamily: font.bold, fontSize: 20, color: color.ink }, num, style]}>{children}</Text>;
 
-export function Field({ label: l, ...p }: TextInputProps & { label: string }) {
+export function Field({ label: l, inputRef, ...p }: TextInputProps & { label: string; inputRef?: Ref<ComponentRef<typeof TextInput>> }) {
   return (
     <View style={{ gap: space.xs }}>
       <Text style={[label, { color: color.muted }]}>{l}</Text>
-      <TextInput placeholderTextColor={color.muted} {...p} style={[s.input, p.style]} />
+      <TextInput ref={inputRef} placeholderTextColor={color.muted} {...p} style={[s.input, p.style]} />
     </View>
+  );
+}
+
+// Contraseña con botón para mostrarla u ocultarla (área táctil ≥ 44 px).
+export function PasswordField({ label: l, inputRef, ...p }: Omit<TextInputProps, 'secureTextEntry'> & { label: string; inputRef?: Ref<ComponentRef<typeof TextInput>> }) {
+  const [show, setShow] = useState(false);
+  return (
+    <View style={{ gap: space.xs }}>
+      <Text style={[label, { color: color.muted }]}>{l}</Text>
+      <View>
+        <TextInput ref={inputRef} placeholderTextColor={color.muted} autoCapitalize="none" autoCorrect={false} {...p} secureTextEntry={!show} style={[s.input, p.style, { paddingRight: 84 }]} />
+        <Pressable onPress={() => setShow((v) => !v)} accessibilityRole="button" accessibilityLabel={show ? 'Ocultar contraseña' : 'Mostrar contraseña'}
+          style={{ position: 'absolute', right: 0, top: 0, bottom: 0, minWidth: 76, alignItems: 'center', justifyContent: 'center' }}>
+          <Text style={{ fontFamily: font.semibold, fontSize: 13, color: color.link }}>{show ? 'Ocultar' : 'Mostrar'}</Text>
+        </Pressable>
+      </View>
+    </View>
+  );
+}
+
+// Sección que se abre y se cierra: baja la cantidad de contenido visible a la vez.
+export function Seccion({ titulo, children, abierta = false }: { titulo: string; children: ReactNode; abierta?: boolean }) {
+  const [open, setOpen] = useState(abierta);
+  return (
+    <Card>
+      <Pressable onPress={() => setOpen((o) => !o)} accessibilityRole="button" accessibilityState={{ expanded: open }}
+        style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', minHeight: 44 }}>
+        <Label>{titulo}</Label>
+        <Text style={{ fontFamily: font.semibold, fontSize: 20, color: color.muted }}>{open ? '−' : '+'}</Text>
+      </Pressable>
+      {open && children}
+    </Card>
   );
 }
 

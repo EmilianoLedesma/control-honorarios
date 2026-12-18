@@ -1,4 +1,4 @@
-# CLAUDE.md — Control de honorarios (RESICO)
+# CLAUDE.md — Diecisiete (control de honorarios RESICO)
 
 App personal para controlar facturas por honorarios en RESICO (ISR mensual sobre lo cobrado, IVA, retenciones).
 Web estática (HTML/CSS/JS sin framework ni bundler) + Supabase (Postgres con RLS por `user_id`).

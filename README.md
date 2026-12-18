@@ -100,7 +100,7 @@ Despliegue actual: **Cloudflare Workers (static assets)**, con `wrangler.jsonc` 
 - Variables: `SUPABASE_URL` y `SUPABASE_ANON_KEY`
 - Cada push a `main` despliega solo.
 
-Alternativas: Cloudflare Pages o Vercel (`vercel.json` incluido; el plan Hobby es para uso personal no comercial).
+Cada release (ver abajo) queda registrado en GitHub; el sitio se actualiza solo con cada push a `main`.
 </details>
 
 <details>
@@ -144,3 +144,9 @@ Los datos viven en tu proyecto de Supabase, aislados por usuario. Detalle en [pr
 <div align="center">
 <sub>Hecho por <a href="https://github.com/EmilianoLedesma">Emiliano Ledesma</a> · Querétaro, México</sub>
 </div>
+
+## Releases
+
+1. Sube `version` en `mobile/app.json` y `mobile/package.json` si cambió la app.
+2. `git tag vX.Y.Z && git push origin vX.Y.Z`: el workflow `release` crea el release con notas automáticas.
+3. App: adjunta el APK con `gh release upload vX.Y.Z app.apk`.

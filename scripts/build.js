@@ -1,10 +1,10 @@
 #!/usr/bin/env node
 // Copia la app a dist/ e inyecta SUPABASE_URL y SUPABASE_ANON_KEY desde variables de entorno o .env
-// Uso: node scripts/build.js   (en Vercel: Build Command = node scripts/build.js, Output Directory = dist)
+// Uso: node scripts/build.js   (Cloudflare: Build Command = node scripts/build.js, salida en dist/)
 const fs = require('fs'), path = require('path');
 const root = path.join(__dirname, '..'), src = path.join(root, 'web'), out = path.join(root, 'dist');
 
-// .env local (opcional). Las variables ya definidas en el entorno (Vercel) tienen prioridad.
+// .env local (opcional). Las variables ya definidas en el entorno (Cloudflare) tienen prioridad.
 try {
   for (const l of fs.readFileSync(path.join(root, '.env'), 'utf8').split(/\r?\n/)) {
     const m = l.match(/^\s*([A-Z_]+)\s*=\s*(.*?)\s*$/);

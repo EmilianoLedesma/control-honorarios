@@ -6,7 +6,6 @@
 # Dependencias y build
 node_modules/
 dist/
-.vercel/
 .wrangler/
 
 # Claude Code: configuración local y worktrees

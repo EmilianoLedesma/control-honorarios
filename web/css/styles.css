@@ -297,3 +297,52 @@ textarea { border-radius: 24px; }
 .hint.warn { color: var(--warn); font-weight: 500; }
 
 @media (prefers-color-scheme: dark) { .fab, .dot.done { color: #141413; } }
+
+/* ---- Acceso: entrar, crear cuenta, recuperar */
+.auth { display: grid; gap: 18px; max-width: 460px; margin: 12px auto 40px; }
+.auth-art { display: none; }
+.auth-card { padding: 26px 22px; gap: 16px; }
+.auth-card h2 { font-size: 1.75rem; }
+.auth-form { display: grid; gap: 14px; }
+.auth .field > label { color: var(--muted); font-weight: 500; }
+.pw { position: relative; display: flex; }
+.pw input { padding-right: 104px; }
+.pw-t { position: absolute; right: 4px; top: 50%; transform: translateY(-50%); min-height: 44px; padding: 0 14px; border: 0; border-radius: 99px; background: transparent; color: var(--ink); font: inherit; font-size: .9rem; font-weight: 600; cursor: pointer; }
+.pw-t:hover { background: var(--bg); }
+.auth-forgot { display: flex; justify-content: flex-end; margin-top: -6px; }
+.btn.big { min-height: 54px; font-size: 1.02rem; }
+.auth-sep { display: flex; align-items: center; gap: 12px; color: var(--muted); font-size: .85rem; }
+.auth-sep::before, .auth-sep::after { content: ""; flex: 1; height: 1px; background: var(--line); }
+.auth-alt { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+.auth-alt.one { grid-template-columns: 1fr; }
+.auth-legal { display: flex; flex-wrap: wrap; gap: 8px; justify-content: center; }
+.auth-legal .btn { border-color: transparent; color: var(--muted); font-weight: 500; }
+.auth-legal .btn:hover { color: var(--ink); background: var(--bg); }
+.auth-card .check { align-items: flex-start; }
+@media (min-width: 1024px) {
+  body.sin-sesion .top { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); padding: 0; }
+  body.sin-sesion main.wrap { max-width: 1120px; }
+  .auth { max-width: 1040px; grid-template-columns: 1.05fr 1fr; gap: 22px; margin-top: 6vh; align-items: stretch; }
+  .auth-art { display: flex; flex-direction: column; justify-content: space-between; position: relative; overflow: hidden; isolation: isolate; min-height: 560px; padding: 40px; border-radius: var(--r-hero); background: var(--hero-bg); color: var(--hero-ink); }
+  .auth-art::before, .auth-art::after { content: ""; position: absolute; z-index: -1; border-radius: 50%; border: 1.5px solid var(--orbit); pointer-events: none; }
+  .auth-art::before { width: 420px; height: 420px; right: -140px; top: -120px; }
+  .auth-art::after { width: 300px; height: 300px; left: -90px; bottom: -110px; border-style: dashed; opacity: .6; }
+  .auth-brand { display: flex; align-items: center; gap: 12px; font-weight: 600; font-size: 1.15rem; }
+  .auth-brand i { width: 34px; height: 22px; background: radial-gradient(circle at 11px 11px, var(--signal) 0 11px, transparent 11.5px), radial-gradient(circle at 23px 11px, var(--orbit) 0 11px, transparent 11.5px); background-repeat: no-repeat; }
+  .auth-slogan { margin: 0; font-size: clamp(3.2rem, 5.2vw, 4.8rem); line-height: 1; font-weight: 500; letter-spacing: -.035em; }
+  .auth-slogan em { font-style: normal; color: var(--orbit); }
+  .auth-sub { margin: 0; color: var(--hero-muted); }
+  .auth-card { align-self: center; padding: 36px 34px; }
+}
+@media (prefers-reduced-motion: no-preference) { .auth { animation: rise .45s cubic-bezier(.2,.8,.2,1) both; } }
+
+/* ---- Botón de cuenta siempre visible */
+.acct { margin-left: auto; display: inline-flex; align-items: center; gap: 8px; min-height: 44px; padding: 0 14px 0 10px; border-radius: 99px; border: 1px solid var(--field); background: var(--raise); color: var(--ink); font: inherit; font-size: .9rem; font-weight: 600; cursor: pointer; }
+.acct svg { width: 20px; height: 20px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; }
+.acct:hover { background: var(--bg); }
+.acct[hidden] { display: none; }
+.menu { display: grid; gap: 8px; margin: 4px 0 12px; }
+.menu .btn { justify-content: center; text-decoration: none; }
+@media (min-width: 1024px) {
+  .acct { position: fixed; z-index: 11; left: 16px; bottom: 88px; width: calc(var(--side) - 32px); justify-content: center; margin: 0; min-height: 48px; }
+}

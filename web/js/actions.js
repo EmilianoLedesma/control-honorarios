@@ -68,7 +68,9 @@
   function render() {
     document.body.classList.toggle('sin-sesion', !ready);
     const tabs = $('#tabs');
-    if (!ready) { tabs.hidden = true; $('#fab').hidden = true; return; }
+    if (!ready) { tabs.hidden = true; $('#fab').hidden = true; $('#acct').hidden = true; return; }
+    const ac = $('#acct'); ac.hidden = false;
+    $('#acct-t').textContent = Store.mode === 'remote' ? 'Cuenta' : 'Ejemplo';
     tabs.hidden = false;
     tabs.innerHTML = TABS.map(([k, t]) => '<button data-act="tab" data-tab="' + k + '"' + (ui.tab === k ? ' aria-current="page"' : '') + '><svg viewBox="0 0 24 24" aria-hidden="true">' + ICONS[k] + '</svg><span>' + t + '</span></button>').join('');
     $('#fab').hidden = !(ui.tab === 'resumen' || ui.tab === 'facturas') || !(S().clientes.length || S().facturas.length);
@@ -115,30 +117,38 @@
       '<p class="muted">Mientras tanto puedes recorrer la app con datos de ejemplo. No se guarda nada.</p>' +
       '<div class="row"><button class="btn primary" data-act="demo">Ver con datos de ejemplo</button></div></section>';
   }
-  function showLogin(msg) {
+  // ---- Acceso: una sola estructura para entrar, crear cuenta y recuperar contraseña
+  function authView(id, titulo, sub, campos, boton, msg, ok, pie) {
     ready = false; render();
-    $('#view').innerHTML = '<section class="panel login"><h2>Entrar</h2><form id="f-login" style="display:grid;gap:12px">' +
-      '<label class="field"><span>Correo</span><input id="l-mail" type="email" autocomplete="username" required></label>' +
-      '<label class="field"><span>Contraseña</span><input id="l-pass" type="password" autocomplete="current-password" required></label>' +
-      (msg ? '<div class="callout warn">' + esc(msg) + '</div>' : '') +
-      '<button class="btn primary" type="submit">Entrar</button></form>' +
-      '<div class="row"><button class="btn small" data-act="verRegistro">Crear cuenta</button><button class="btn small" data-act="verOlvide">Olvidé mi contraseña</button></div></section>';
+    $('#view').innerHTML = '<div class="auth">' +
+      '<aside class="auth-art" aria-hidden="true"><div class="auth-brand"><i></i>Diecisiete</div>' +
+      '<p class="auth-slogan">Cobra.<br><em>Aparta.</em><br>Declara.</p><p class="auth-sub">ISR e IVA de RESICO, mes a mes.</p></aside>' +
+      '<section class="panel auth-card"><h2>' + esc(titulo) + '</h2>' + (sub ? '<p class="muted">' + esc(sub) + '</p>' : '') +
+      '<form id="' + id + '" class="auth-form">' + campos +
+      (msg ? '<div class="callout' + (ok ? '' : ' warn') + '" role="' + (ok ? 'status' : 'alert') + '">' + esc(msg) + '</div>' : '') +
+      '<button class="btn primary big" type="submit">' + esc(boton) + '</button></form>' + (pie || '') + '</section></div>';
+    const f = $('#' + id + ' input:not([type=hidden])'); if (f && !msg) f.focus();
   }
-  // Pantalla de acceso genérica: título, campos, texto del botón, aviso y enlace para volver.
-  function showAuth(id, titulo, campos, boton, msg, ok) {
-    ready = false; render();
-    $('#view').innerHTML = '<section class="panel login"><h2>' + esc(titulo) + '</h2><form id="' + id + '" style="display:grid;gap:12px">' + campos +
-      (msg ? '<div class="callout' + (ok ? '' : ' warn') + '">' + esc(msg) + '</div>' : '') +
-      '<button class="btn primary" type="submit">' + esc(boton) + '</button></form>' +
-      '<div class="row"><button class="btn small" data-act="verLogin">Volver a entrar</button></div></section>';
+  const mailField = (id, val) => '<div class="field"><label for="' + id + '">Correo</label><input id="' + id + '" type="email" inputmode="email" autocomplete="username" autocapitalize="off" spellcheck="false" required value="' + esc(val || '') + '"></div>';
+  const passField = (id, lbl, ac, extra) => '<div class="field"><label for="' + id + '">' + lbl + '</label><div class="pw"><input id="' + id + '" type="password" autocomplete="' + ac + '"' + (extra || '') + ' required>' +
+    '<button type="button" class="pw-t" data-act="verPass" aria-pressed="false" aria-label="Mostrar contraseña">Mostrar</button></div></div>';
+  const pieLegal = '<div class="auth-legal"><a class="btn small" href="../privacidad/" target="_blank" rel="noopener">Aviso de privacidad</a><a class="btn small" href="../">Ir al inicio</a></div>';
+  function showLogin(msg, mail, ok) {
+    authView('f-login', 'Bienvenido de vuelta', 'Entra para ver cuánto apartar este mes.',
+      mailField('l-mail', mail) + passField('l-pass', 'Contraseña', 'current-password') +
+      '<div class="auth-forgot"><button type="button" class="btn small" data-act="verOlvide">Olvidé mi contraseña</button></div>',
+      'Entrar', msg, ok,
+      '<div class="auth-sep"><span>¿Aún sin cuenta?</span></div><div class="auth-alt"><button type="button" class="btn" data-act="verRegistro">Crear cuenta</button><button type="button" class="btn" data-act="demo">Ver ejemplo</button></div>' + pieLegal);
   }
-  const campoMail = '<label class="field"><span>Correo</span><input id="a-mail" type="email" autocomplete="username" required></label>';
-  const campoPass = (lbl) => '<label class="field"><span>' + lbl + '</span><input id="a-pass" type="password" autocomplete="new-password" minlength="8" required></label>';
+  const pieVolver = '<div class="auth-sep"><span>¿Ya tienes cuenta?</span></div><div class="auth-alt one"><button type="button" class="btn" data-act="verLogin">Entrar</button></div>' + pieLegal;
+  function showAuth(id, titulo, sub, campos, boton, msg, ok) { authView(id, titulo, sub, campos, boton, msg, ok, pieVolver); }
+  const campoMail = mailField('a-mail');
+  const campoPass = (lbl) => passField('a-pass', lbl, 'new-password', ' minlength="8"');
   const avisoPriv = '<div class="hint"><strong>Aviso de privacidad (resumen).</strong> Responsable: Emiliano Ledesma. Usamos tu correo y los datos fiscales que captures solo para darte el servicio y calcular tus pagos. No los vendemos ni los transferimos; los procesan Supabase y Cloudflare. Puedes exportar, corregir o borrar todo desde Ajustes. Domicilio, contacto y detalle en el <a href="../privacidad/" target="_blank" rel="noopener">aviso completo</a>.</div>' +
     '<label class="check"><input type="checkbox" id="a-priv" required><span>Leí el aviso de privacidad y acepto el tratamiento de mis datos, incluidos los financieros, para esas finalidades.</span></label>';
-  const showSignup = (msg, ok) => showAuth('f-signup', 'Crear cuenta', campoMail + campoPass('Contraseña (mínimo 8 caracteres)') + avisoPriv, 'Crear cuenta', msg, ok);
-  const showForgot = (msg, ok) => showAuth('f-forgot', 'Recuperar contraseña', campoMail, 'Enviar enlace', msg, ok);
-  const showNewPass = (msg) => showAuth('f-newpass', 'Nueva contraseña', campoPass('Nueva contraseña (mínimo 8 caracteres)'), 'Guardar contraseña', msg);
+  const showSignup = (msg, ok) => showAuth('f-signup', 'Crea tu cuenta', 'Gratis. Tus datos son solo tuyos.', campoMail + campoPass('Contraseña (mínimo 8 caracteres)') + avisoPriv, 'Crear cuenta', msg, ok);
+  const showForgot = (msg, ok) => showAuth('f-forgot', 'Recupera tu contraseña', 'Te enviamos un enlace al correo de tu cuenta.', campoMail, 'Enviar enlace', msg, ok);
+  const showNewPass = (msg) => showAuth('f-newpass', 'Elige una contraseña nueva', '', campoPass('Nueva contraseña (mínimo 8 caracteres)'), 'Guardar contraseña', msg);
   const authMsg = (e) => {
     const m = String((e && e.message) || e);
     if (/already registered/i.test(m)) return 'Ese correo ya tiene cuenta. Entra o recupera tu contraseña.';
@@ -147,21 +157,21 @@
     return m;
   };
   async function authSubmit(form, fn) {
-    const btn = $('button[type=submit]', form); btn.disabled = true;
+    const btn = $('button[type=submit]', form); btn.disabled = true; btn.textContent = 'Un momento…';
     try { await fn(); } catch (e) { btn.disabled = false; return authMsg(e); }
   }
   async function signup(form) {
     const mail = $('#a-mail', form).value.trim(), pass = $('#a-pass', form).value;
-    if (!$('#a-priv', form).checked) { showSignup('Para crear tu cuenta acepta el aviso de privacidad.'); return; }
+    if (!$('#a-priv', form).checked) { showSignup('Para crear tu cuenta acepta el aviso de privacidad.'); $('#a-mail').value = mail; return; }
     let conSesion = false;
     const err = await authSubmit(form, async () => { conSesion = await Store.signUp(mail, pass); });
-    if (err) { showSignup(err); return; }
-    if (conSesion) await start(); else showLogin('Te enviamos un correo para confirmar tu cuenta. Ábrelo y luego entra aquí.');
+    if (err) { showSignup(err); $('#a-mail').value = mail; return; }
+    if (conSesion) await start(); else showLogin('Te enviamos un correo para confirmar tu cuenta. Ábrelo y luego entra aquí.', mail, true);
   }
   async function forgot(form) {
     const mail = $('#a-mail', form).value.trim();
     const err = await authSubmit(form, () => Store.resetPassword(mail));
-    if (err) showForgot(err); else showForgot('Si ese correo tiene cuenta, te enviamos un enlace para cambiar la contraseña.', true);
+    if (err) { showForgot(err); $('#a-mail').value = mail; } else showForgot('Si ese correo tiene cuenta, te enviamos un enlace para cambiar la contraseña.', true);
   }
   async function newPass(form) {
     const pass = $('#a-pass', form).value;
@@ -173,7 +183,7 @@
     b.disabled = true;
     const ok = await guarded(() => Store.deleteAccount(), 'No se pudo borrar la cuenta');
     if (ok === undefined) { b.disabled = false; return; }
-    closeModal(); showLogin('Tu cuenta y todos tus datos se borraron.');
+    closeModal(); showLogin('Tu cuenta y todos tus datos se borraron.', '', true);
   }
   function askDeleteAccount() {
     const mail = (Store.user && Store.user.email) || '';
@@ -184,11 +194,10 @@
   }
   async function login(form) {
     const mail = $('#l-mail', form).value.trim(), pass = $('#l-pass', form).value;
-    const btn = $('button[type=submit]', form); btn.disabled = true;
+    const btn = $('button[type=submit]', form); btn.disabled = true; btn.textContent = 'Entrando…';
     try { await Store.signIn(mail, pass); await start(); } catch (e) {
-      btn.disabled = false;
       const m = String((e && e.message) || e);
-      showLogin(/invalid login/i.test(m) ? 'Correo o contraseña incorrectos.' : 'No se pudo entrar: ' + m);
+      showLogin(/invalid login/i.test(m) ? 'Correo o contraseña incorrectos.' : 'No se pudo entrar: ' + m, mail);
     }
   }
   async function start() { await Store.loadAll(); ready = true; fromHash(); render(); }
@@ -450,12 +459,27 @@
       const ok = await guarded(() => Store.saveFactura(Object.assign({}, f, { cancelada: !f.cancelada })));
       if (ok) { closeModal(); render(); }
     },
+    cuenta: () => {
+      const remoto = Store.mode === 'remote', mail = Store.user && Store.user.email;
+      modal('<h2>' + (remoto ? 'Tu cuenta' : 'Modo ejemplo') + '</h2>' +
+        (remoto ? '<p class="muted">' + (mail ? 'Sesión iniciada como <strong>' + esc(mail) + '</strong>.' : 'Sesión iniciada.') + '</p>'
+          : '<p class="muted">Estás viendo datos de ejemplo. Nada se guarda.</p>') +
+        '<div class="menu">' +
+        '<button class="btn" data-act="irAjustes">Ajustes y clientes</button>' +
+        '<button class="btn" data-act="irAjustes">Exportar mis datos</button>' +
+        '<a class="btn" href="../privacidad/" target="_blank" rel="noopener">Aviso de privacidad</a>' +
+        (remoto ? '<button class="btn danger" data-act="logout">Cerrar sesión</button>'
+          : '<button class="btn primary" data-act="salirDemo">Crear cuenta o entrar</button>') +
+        '</div><div class="row"><button class="btn" data-act="closeModal">Cerrar</button></div>');
+    },
+    irAjustes: () => { closeModal(); ui.tab = 'ajustes'; render(); },
     verLogin: () => showLogin(),
+    verPass: (b) => { const i = b.closest('.pw').querySelector('input'), ver = i.type === 'password'; i.type = ver ? 'text' : 'password'; b.textContent = ver ? 'Ocultar' : 'Mostrar'; b.setAttribute('aria-pressed', ver ? 'true' : 'false'); b.setAttribute('aria-label', ver ? 'Ocultar contraseña' : 'Mostrar contraseña'); },
     verRegistro: () => showSignup(),
     verOlvide: () => showForgot(),
     borrarCuenta: askDeleteAccount,
     delCuenta: deleteAccount,
-    logout: async () => { await guarded(() => Store.signOut(), 'No se pudo cerrar sesión'); showLogin(); },
+    logout: async () => { closeModal(); await guarded(() => Store.signOut(), 'No se pudo cerrar sesión'); showLogin(); },
   };
   document.addEventListener('click', (e) => {
     const b = e.target.closest('[data-act]'); if (!b) return;

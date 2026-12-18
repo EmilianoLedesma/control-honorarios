@@ -55,3 +55,8 @@ Conecta el repositorio de GitHub a uno de estos, con Build command `node scripts
 
 ## Pruebas
 `node tests/calc.test.js` (cálculo). `tests/ui.smoke.js` requiere jsdom: `NODE_PATH=<ruta a node_modules> node tests/ui.smoke.js`.
+
+
+## Estructura web
+- `/` es la landing; la app vive en `/app/`. En Supabase → Authentication → URL Configuration agrega `https://TU-DOMINIO/app/` (o el comodín `https://TU-DOMINIO/**`) en Redirect URLs.
+- Escritorio (≥1024 px): barra lateral y cuadrícula. Móvil: barra inferior flotante.

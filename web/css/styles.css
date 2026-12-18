@@ -362,3 +362,5 @@ body.sin-sesion .top { position: absolute; left: 0; top: 0; background: transpar
   .nav button[data-tab="ajustes"]::before { content: ""; position: absolute; left: 18px; right: 18px; top: -8px; height: 1px; background: var(--line); }
   .nav button svg { width: 22px; height: 22px; }
 }
+.acct span { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; max-width: 150px; }
+@media (min-width: 1024px) { .acct span { max-width: 170px; } }

@@ -266,7 +266,11 @@
   function vAjustes() {
     const st = S().settings, c = cfg();
     const t = c.tabla;
-    let h = '<section class="panel"><header><h2>Tus datos</h2></header><form id="f-ajustes" class="grid2">' +
+    const remoto = Store.mode === 'remote', mail = Store.user && Store.user.email;
+    let h = '<section class="panel"><header><h2>Cuenta</h2></header>' +
+      (remoto ? '<p class="muted">Sesión iniciada como <strong>' + esc(mail || '') + '</strong>.</p><div class="row"><button class="btn" data-act="logout">Cerrar sesión</button><a class="btn" href="../privacidad/" target="_blank" rel="noopener">Aviso de privacidad</a></div>'
+        : '<p class="muted">Estás viendo datos de ejemplo. Nada se guarda.</p><div class="row"><button class="btn primary" data-act="salirDemo">Crear cuenta o entrar</button><a class="btn" href="../privacidad/" target="_blank" rel="noopener">Aviso de privacidad</a></div>') + '</section>';
+    h += '<section class="panel"><header><h2>Tus datos</h2></header><form id="f-ajustes" class="grid2">' +
       '<label class="field"><span>Nombre</span><input id="s-nombre" value="' + esc(st.nombre) + '" autocomplete="name"></label>' +
       '<label class="field"><span>Tu RFC</span><input id="s-rfc" value="' + esc(st.rfc) + '" autocapitalize="characters" maxlength="13"></label>' +
       '<label class="field"><span>Tu C.P. fiscal (lugar de expedición)</span><input id="s-cp" value="' + esc(st.cp) + '" inputmode="numeric" maxlength="5"></label>' +
@@ -279,10 +283,9 @@
       '<div class="row"><button class="btn primary" data-act="saveAjustes">Guardar ajustes</button><button class="btn" data-act="resetTasas">Restablecer tasas RESICO</button></div></section>';
 
 
-    h += '<section class="panel"><header><h2>Respaldo y sesión</h2></header><p class="muted">El plan gratis de Supabase no hace respaldos por ti. Exporta tus datos después de cada declaración.</p>' +
+    h += '<section class="panel"><header><h2>Respaldo</h2></header><p class="muted">El plan gratis de Supabase no hace respaldos por ti. Exporta tus datos después de cada declaración.</p>' +
       '<div class="row"><button class="btn" data-act="csv">Exportar facturas (CSV)</button><button class="btn" data-act="json">Respaldo completo (JSON)</button>' +
-      (Store.mode === 'remote' ? '<button class="btn" data-act="logout">Cerrar sesión</button>' : '') + '</div>' +
-      (Store.user && Store.user.email ? '<p class="hint">Sesión: ' + esc(Store.user.email) + '</p>' : '') + '</section>';
+      '</div></section>';
     if (Store.mode === 'remote') h += '<section class="panel"><header><h2>Borrar mi cuenta</h2></header><p class="muted">Elimina tu cuenta y todos tus datos de forma permanente.</p>' +
       '<div class="row"><button class="btn danger" data-act="borrarCuenta">Borrar mi cuenta</button></div></section>';
     return h;

@@ -72,7 +72,7 @@
     const tabs = $('#tabs');
     if (!ready) { tabs.hidden = true; $('#fab').hidden = true; $('#acct').hidden = true; return; }
     const ac = $('#acct'); ac.hidden = false;
-    $('#acct-t').textContent = Store.mode === 'remote' ? 'Cuenta' : 'Ejemplo';
+    $('#acct-t').textContent = Store.mode === 'remote' ? ((Store.user && Store.user.email) || 'Cuenta') : 'Ejemplo';
     tabs.hidden = false;
     tabs.innerHTML = TABS.map(([k, t]) => '<button data-act="tab" data-tab="' + k + '"' + ((PADRE[ui.tab] || ui.tab) === k ? ' aria-current="page"' : '') + '><svg viewBox="0 0 24 24" aria-hidden="true">' + ICONS[k] + '</svg><span>' + t + '</span></button>').join('');
     $('#fab').hidden = !(ui.tab === 'resumen' || ui.tab === 'facturas') || !(S().clientes.length || S().facturas.length);
@@ -457,20 +457,7 @@
       const ok = await guarded(() => Store.saveFactura(Object.assign({}, f, { cancelada: !f.cancelada })));
       if (ok) { closeModal(); render(); }
     },
-    cuenta: () => {
-      const remoto = Store.mode === 'remote', mail = Store.user && Store.user.email;
-      modal('<h2>' + (remoto ? 'Tu cuenta' : 'Modo ejemplo') + '</h2>' +
-        (remoto ? '<p class="muted">' + (mail ? 'Sesión iniciada como <strong>' + esc(mail) + '</strong>.' : 'Sesión iniciada.') + '</p>'
-          : '<p class="muted">Estás viendo datos de ejemplo. Nada se guarda.</p>') +
-        '<div class="menu">' +
-        '<button class="btn" data-act="irAjustes">Ajustes</button>' +
-        '<button class="btn" data-act="irAjustes">Exportar mis datos</button>' +
-        '<a class="btn" href="../privacidad/" target="_blank" rel="noopener">Aviso de privacidad</a>' +
-        (remoto ? '<button class="btn danger" data-act="logout">Cerrar sesión</button>'
-          : '<button class="btn primary" data-act="salirDemo">Crear cuenta o entrar</button>') +
-        '</div><div class="row"><button class="btn" data-act="closeModal">Cerrar</button></div>');
-    },
-    irAjustes: () => { closeModal(); ui.tab = 'ajustes'; render(); },
+    irAjustes: () => go('ajustes'),
     verLogin: () => showLogin(),
     verPass: (b) => { const i = b.closest('.pw').querySelector('input'), ver = i.type === 'password'; i.type = ver ? 'text' : 'password'; b.textContent = ver ? 'Ocultar' : 'Mostrar'; b.setAttribute('aria-pressed', ver ? 'true' : 'false'); b.setAttribute('aria-label', ver ? 'Ocultar contraseña' : 'Mostrar contraseña'); },
     verRegistro: () => showSignup(),

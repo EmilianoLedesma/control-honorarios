@@ -20,6 +20,8 @@
       "predictiveBackGestureEnabled": false,
       "permissions": [
         "android.permission.USE_BIOMETRIC",
+        "android.permission.USE_FINGERPRINT",
+        "android.permission.USE_BIOMETRIC",
         "android.permission.USE_FINGERPRINT"
       ]
     },
@@ -43,6 +45,12 @@
         "projectId": "4bb2c42e-c1e6-4b9c-913b-131eb0fdbe5f"
       }
     },
-    "owner": "emilianoledesma24"
+    "owner": "emilianoledesma24",
+    "runtimeVersion": {
+      "policy": "appVersion"
+    },
+    "updates": {
+      "url": "https://u.expo.dev/4bb2c42e-c1e6-4b9c-913b-131eb0fdbe5f"
+    }
   }
 }

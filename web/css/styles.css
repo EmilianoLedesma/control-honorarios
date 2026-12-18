@@ -309,7 +309,22 @@ textarea { border-radius: 24px; }
 .auth-links { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 4px 16px; }
 .lnk { min-height: 44px; padding: 0 4px; border: 0; background: none; color: var(--ink); font: inherit; font-size: .92rem; text-decoration: underline; text-underline-offset: 3px; cursor: pointer; }
 .auth-card .check { align-items: flex-start; }
-@media (min-width: 1024px) { .auth { margin-top: 10vh; } }
+.auth-art { display: none; }
+@media (min-width: 1024px) {
+  body.sin-sesion .top { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); padding: 0; }
+  body.sin-sesion main.wrap { max-width: 1120px; }
+  .auth { max-width: 980px; display: grid; grid-template-columns: 1.05fr 1fr; gap: 22px; margin-top: 8vh; align-items: stretch; }
+  .auth-art { display: flex; flex-direction: column; justify-content: space-between; position: relative; overflow: hidden; isolation: isolate; min-height: 520px; padding: 40px; border-radius: var(--r-hero); background: var(--hero-bg); color: var(--hero-ink); }
+  .auth-art::before, .auth-art::after { content: ""; position: absolute; z-index: -1; border-radius: 50%; border: 1.5px solid var(--orbit); pointer-events: none; }
+  .auth-art::before { width: 420px; height: 420px; right: -140px; top: -120px; }
+  .auth-art::after { width: 300px; height: 300px; left: -90px; bottom: -110px; border-style: dashed; opacity: .6; }
+  .auth-brand { display: flex; align-items: center; gap: 12px; font-weight: 600; font-size: 1.15rem; }
+  .auth-brand i { width: 34px; height: 22px; background: radial-gradient(circle at 11px 11px, var(--signal) 0 11px, transparent 11.5px), radial-gradient(circle at 23px 11px, var(--orbit) 0 11px, transparent 11.5px); background-repeat: no-repeat; }
+  .auth-slogan { margin: 0; font-size: clamp(3.2rem, 5.2vw, 4.8rem); line-height: 1; font-weight: 500; letter-spacing: -.035em; }
+  .auth-slogan em { font-style: normal; color: var(--orbit); }
+  .auth-sub { margin: 0; color: var(--hero-muted); }
+  .auth-card { align-self: center; padding: 36px 34px; }
+}
 /* ---- Botón de cuenta siempre visible */
 .acct { margin-left: auto; display: inline-flex; align-items: center; gap: 8px; min-height: 44px; padding: 0 14px 0 10px; border-radius: 99px; border: 1px solid var(--field); background: var(--raise); color: var(--ink); font: inherit; font-size: .9rem; font-weight: 600; cursor: pointer; }
 .acct svg { width: 20px; height: 20px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; }

@@ -121,6 +121,8 @@
   function authView(id, titulo, sub, campos, boton, msg, ok, pie) {
     ready = false; render();
     $('#view').innerHTML = '<div class="auth">' +
+      '<aside class="auth-art" aria-hidden="true"><div class="auth-brand"><i></i>Diecisiete</div>' +
+      '<p class="auth-slogan">Cobra.<br><em>Aparta.</em><br>Declara.</p><p class="auth-sub">ISR e IVA de RESICO, mes a mes.</p></aside>' +
       '<section class="panel auth-card"><h2>' + esc(titulo) + '</h2>' + 
       '<form id="' + id + '" class="auth-form">' + campos +
       (msg ? '<div class="callout' + (ok ? '' : ' warn') + '" role="' + (ok ? 'status' : 'alert') + '">' + esc(msg) + '</div>' : '') +

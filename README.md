@@ -1,11 +1,11 @@
 <div align="center">
 
-<img src="web/img/og.png" alt="Diecisiete: sabe cuánto apartar antes del 17" width="100%">
+<img src="web/img/og.png" alt="Diecisiete: cobra, aparta, declara" width="100%">
 
 # Diecisiete
 
 **Facturas, cobros y el cálculo mensual de ISR e IVA en RESICO.**
-Sabe cuánto apartar antes del día 17.
+Cobra. Aparta. Declara.
 
 <p>
 <a href="https://control-honorarios.emilianoledesmaledesma.workers.dev"><img src="https://img.shields.io/badge/Ver_sitio-cf4500?style=for-the-badge&logoColor=white" alt="Ver sitio"></a>

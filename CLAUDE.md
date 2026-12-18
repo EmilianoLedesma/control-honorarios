@@ -23,11 +23,11 @@ Objetivo en curso: multiusuario (cada persona solo ve sus datos) y app nativa Re
 | `js/app.js` | Vistas (devuelven HTML): resumen, facturas, declaración, borrador SAT, ajustes |
 | `js/actions.js` | Eventos (`data-act`), modales, acceso (login/registro/recuperar), importar XML, exportar |
 | `js/config.js` | Placeholder; `scripts/build.js` lo regenera en `dist/` con las variables de entorno |
-| `css/styles.css` | Tema "Crema" de la app (ver `DESIGN.md`); móvil con barra inferior, ≥1024px barra lateral y cuadrícula |
+| `css/styles.css` | Tema "Crema" de la app (ver `docs/DESIGN.md`); móvil con barra inferior, ≥1024px barra lateral y cuadrícula |
 | `supabase/schema.sql` | Tablas `settings`, `clientes`, `facturas`, `meses` con RLS "propios" + funciones SQL |
 | `scripts/build.js` | Genera `dist/` e inyecta `SUPABASE_URL`/`SUPABASE_ANON_KEY`; rechaza claves secretas |
 | `tests/calc.test.js` | Pruebas de cálculo (`npm test`); `tests/ui.smoke.js` requiere jsdom |
-| `mobile/` | (pendiente) app Expo |
+| `mobile/` | App Android Expo + TypeScript (ver `mobile/README.md`) |
 
 ## Comandos
 - `npm run dev` — build + servidor en http://localhost:8000

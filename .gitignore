@@ -1,6 +1,30 @@
+# Secretos y entorno (solo se versiona .env.example)
 .env
 .env.*
 !.env.example
-dist/
+
+# Dependencias y build
 node_modules/
+dist/
 .vercel/
+.wrangler/
+
+# Claude Code: configuración local y worktrees
+.claude/worktrees/
+.claude/settings.local.json
+.mcp.json
+
+# Logs y temporales
+*.log
+npm-debug.log*
+*.tmp
+*.bak
+
+# Sistema operativo y editores
+.DS_Store
+Thumbs.db
+desktop.ini
+.idea/
+.vscode/*
+!.vscode/extensions.json
+*.swp

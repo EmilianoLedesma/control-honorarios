@@ -28,4 +28,4 @@ iOS, deep links, notificaciones, cambios de esquema, claves secretas en cualquie
 scaffold → cliente Supabase y adaptador → sync + cfdi → tema Crema → acceso → store → Inicio → Facturas → Declarar → SAT → Ajustes → importar XML → README y EAS.
 
 ## Del constructor
-Detalles visuales finos (espaciados, animaciones) siguiendo DESIGN.md.
+Detalles visuales finos (espaciados, animaciones) siguiendo docs/DESIGN.md.

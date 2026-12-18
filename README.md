@@ -139,7 +139,7 @@ NODE_PATH=<node_modules> node tests/ui.smoke.js   # interfaz con jsdom
 
 ## Privacidad y diseño
 
-Los datos viven en tu proyecto de Supabase, aislados por usuario. Detalle en [privacidad](privacidad/index.html). El sistema visual ("Crema") está en [DESIGN.md](DESIGN.md).
+Los datos viven en tu proyecto de Supabase, aislados por usuario. Detalle en [privacidad](privacidad/index.html). El sistema visual ("Crema") está en [DESIGN.md](docs/DESIGN.md).
 
 <div align="center">
 <sub>Hecho por <a href="https://github.com/EmilianoLedesma">Emiliano Ledesma</a> · Querétaro, México</sub>

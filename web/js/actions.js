@@ -121,9 +121,7 @@
   function authView(id, titulo, sub, campos, boton, msg, ok, pie) {
     ready = false; render();
     $('#view').innerHTML = '<div class="auth">' +
-      '<aside class="auth-art" aria-hidden="true"><div class="auth-brand"><i></i>Diecisiete</div>' +
-      '<p class="auth-slogan">Cobra.<br><em>Aparta.</em><br>Declara.</p><p class="auth-sub">ISR e IVA de RESICO, mes a mes.</p></aside>' +
-      '<section class="panel auth-card"><h2>' + esc(titulo) + '</h2>' + (sub ? '<p class="muted">' + esc(sub) + '</p>' : '') +
+      '<section class="panel auth-card"><h2>' + esc(titulo) + '</h2>' + 
       '<form id="' + id + '" class="auth-form">' + campos +
       (msg ? '<div class="callout' + (ok ? '' : ' warn') + '" role="' + (ok ? 'status' : 'alert') + '">' + esc(msg) + '</div>' : '') +
       '<button class="btn primary big" type="submit">' + esc(boton) + '</button></form>' + (pie || '') + '</section></div>';
@@ -132,15 +130,11 @@
   const mailField = (id, val) => '<div class="field"><label for="' + id + '">Correo</label><input id="' + id + '" type="email" inputmode="email" autocomplete="username" autocapitalize="off" spellcheck="false" required value="' + esc(val || '') + '"></div>';
   const passField = (id, lbl, ac, extra) => '<div class="field"><label for="' + id + '">' + lbl + '</label><div class="pw"><input id="' + id + '" type="password" autocomplete="' + ac + '"' + (extra || '') + ' required>' +
     '<button type="button" class="pw-t" data-act="verPass" aria-pressed="false" aria-label="Mostrar contraseña">Mostrar</button></div></div>';
-  const pieLegal = '<div class="auth-legal"><a class="btn small" href="../privacidad/" target="_blank" rel="noopener">Aviso de privacidad</a><a class="btn small" href="../">Ir al inicio</a></div>';
   function showLogin(msg, mail, ok) {
-    authView('f-login', 'Bienvenido de vuelta', 'Entra para ver cuánto apartar este mes.',
-      mailField('l-mail', mail) + passField('l-pass', 'Contraseña', 'current-password') +
-      '<div class="auth-forgot"><button type="button" class="btn small" data-act="verOlvide">Olvidé mi contraseña</button></div>',
-      'Entrar', msg, ok,
-      '<div class="auth-sep"><span>¿Aún sin cuenta?</span></div><div class="auth-alt"><button type="button" class="btn" data-act="verRegistro">Crear cuenta</button><button type="button" class="btn" data-act="demo">Ver ejemplo</button></div>' + pieLegal);
+    authView('f-login', 'Entrar', '', mailField('l-mail', mail) + passField('l-pass', 'Contraseña', 'current-password'), 'Entrar', msg, ok,
+      '<div class="auth-links"><button type="button" class="lnk" data-act="verRegistro">Crear cuenta</button><button type="button" class="lnk" data-act="verOlvide">Olvidé mi contraseña</button></div>');
   }
-  const pieVolver = '<div class="auth-sep"><span>¿Ya tienes cuenta?</span></div><div class="auth-alt one"><button type="button" class="btn" data-act="verLogin">Entrar</button></div>' + pieLegal;
+  const pieVolver = '<div class="auth-links"><button type="button" class="lnk" data-act="verLogin">Ya tengo cuenta</button></div>';
   function showAuth(id, titulo, sub, campos, boton, msg, ok) { authView(id, titulo, sub, campos, boton, msg, ok, pieVolver); }
   const campoMail = mailField('a-mail');
   const campoPass = (lbl) => passField('a-pass', lbl, 'new-password', ' minlength="8"');

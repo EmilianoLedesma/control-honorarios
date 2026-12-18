@@ -1,14 +1,15 @@
 import { StatusBar } from 'expo-status-bar';
 import { useEffect, useState } from 'react';
-import { SafeAreaView, StyleSheet, View } from 'react-native';
+import { SafeAreaView, StyleSheet } from 'react-native';
 import { useFonts } from 'expo-font';
 import * as SplashScreen from 'expo-splash-screen';
 import type { Session } from '@supabase/supabase-js';
 import { InstrumentSans_400Regular, InstrumentSans_500Medium, InstrumentSans_600SemiBold, InstrumentSans_700Bold } from '@expo-google-fonts/instrument-sans';
 import { supabase } from './src/lib/supabase';
 import { AuthScreen } from './src/screens/AuthScreen';
-import { Body, Button, Card, Label } from './src/components/ui';
-import { color, space } from './src/theme';
+import { DataProvider } from './src/store';
+import { Shell } from './src/Shell';
+import { color } from './src/theme';
 
 SplashScreen.preventAutoHideAsync();
 
@@ -30,16 +31,11 @@ export default function App() {
     <SafeAreaView style={s.root}>
       <StatusBar style="dark" />
       {session ? (
-        <View style={s.pad}>
-          <Card>
-            <Label>Honorarios</Label>
-            <Body muted>Sesión: {session.user.email}. Pantallas en construcción.</Body>
-            <Button title="Cerrar sesión" onPress={() => supabase.auth.signOut()} />
-          </Card>
-        </View>
+        // key: al cambiar de usuario se descartan los datos del anterior.
+        <DataProvider key={session.user.id} userId={session.user.id} email={session.user.email ?? ''}><Shell /></DataProvider>
       ) : <AuthScreen />}
     </SafeAreaView>
   );
 }
 
-const s = StyleSheet.create({ root: { flex: 1, backgroundColor: color.bg }, pad: { padding: space.xl } });
+const s = StyleSheet.create({ root: { flex: 1, backgroundColor: color.bg } });

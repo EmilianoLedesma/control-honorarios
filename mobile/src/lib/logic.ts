@@ -1,0 +1,29 @@
+// Lógica compartida con la web (copiada por `npm run sync`). Se carga con require porque son módulos UMD.
+import { DOMParser } from '@xmldom/xmldom';
+import type { Factura } from '../types';
+
+export type Settings = { nombre?: string; rfc?: string; cp?: string; limite?: number; iva?: number; retIsr?: number; retIva?: number; tabla?: [number, number][] };
+export type Cfg = { iva: number; retIsr: number; retIva: number; limite: number; tabla: [number, number][] };
+export type Montos = { subtotal: number; iva: number; retIsr: number; retIva: number; total: number };
+export type Declaracion = {
+  mes: string; cobradas: Factura[]; ingresos: number; ivaCobrado: number; retIsr: number; retIva: number; tasa: number;
+  isrCausado: number; isrPagar: number; isrFavor: number; ivaAcreditable: number; ivaPagar: number; ivaFavor: number; totalPagar: number; sinCobros: boolean;
+};
+type CalcT = {
+  r2(n: number): number; config(s?: Settings): Cfg;
+  montos(monto: number, o: { ivaIncluido?: boolean; retIsrOn?: boolean; retIvaOn?: boolean }, c?: Cfg): Montos;
+  mesDe(f?: string | null): string; nextMes(k: string): string; prevMes(k: string): string; mesLabel(k: string): string; fechaLarga(s: string): string; diasEntre(a: string, b: string): number;
+  limite17(mes: string): { fecha: string; movida: boolean };
+  declaracion(mes: string, facturas: Factura[], cfg: Cfg, extra: { ivaAcreditable?: number }): Declaracion;
+};
+export type CfdiResult = {
+  error?: string; uuid: string; fecha: string; folio: string; subtotal: number; iva: number; retIsr: number; retIva: number; total: number; concepto: string; emisorRfc: string;
+  receptor: { rfc: string; nombre: string; cp: string; regimen: string; uso: string } | null;
+};
+
+export const Calc: CalcT = require('../shared/calc.js');
+const CfdiMod: { parse(xml: string, P?: unknown): CfdiResult } = require('../shared/cfdi.js');
+// El XML manda: se importan tal cual vienen sus impuestos.
+export const parseCfdi = (xml: string): CfdiResult => {
+  try { return CfdiMod.parse(xml, DOMParser); } catch { return { error: 'El archivo no es un XML válido.' } as CfdiResult; }
+};

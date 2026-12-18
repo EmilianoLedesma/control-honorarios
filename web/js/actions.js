@@ -5,15 +5,17 @@
   const { ui, esc, money, todayStr, S, cfg, clis, cliById } = A;
   const { montos } = Calc;
   const $ = (s, r) => (r || document).querySelector(s);
-  const TABS = [['resumen', 'Inicio'], ['facturas', 'Facturas'], ['declaracion', 'Declarar'], ['borrador', 'SAT'], ['ajustes', 'Ajustes']];
+  const TABS = [['resumen', 'Inicio'], ['facturas', 'Facturas'], ['clientes', 'Clientes'], ['declaracion', 'Declarar'], ['ajustes', 'Ajustes']];
+  // Pantallas que no tienen pestaña propia y qué pestaña se marca mientras estás en ellas
+  const PADRE = { borrador: 'facturas' };
   const ICONS = {
     resumen: '<path d="M4 11l8-7 8 7v8a1 1 0 0 1-1 1h-4v-6H9v6H5a1 1 0 0 1-1-1z"/>',
-    facturas: '<path d="M8 6h12M8 12h12M8 18h12M4 6h.01M4 12h.01M4 18h.01"/>',
-    declaracion: '<rect x="4" y="5" width="16" height="15" rx="2"/><path d="M4 10h16M9 3v4M15 3v4"/>',
-    borrador: '<path d="M7 3h8l4 4v14H7z"/><path d="M15 3v4h4M10 12h6M10 16h6"/>',
-    ajustes: '<circle cx="12" cy="12" r="3"/><path d="M12 3v3M12 18v3M3 12h3M18 12h3M5.6 5.6l2.1 2.1M16.3 16.3l2.1 2.1M18.4 5.6l-2.1 2.1M7.7 16.3l-2.1 2.1"/>',
+    facturas: '<path d="M6 3h12v18l-3-2-3 2-3-2-3 2z"/><path d="M9 8h6M9 12h6"/>',
+    clientes: '<circle cx="9" cy="8" r="3.5"/><path d="M2.5 20c.5-3.5 3.2-5.5 6.5-5.5s6 2 6.5 5.5"/><circle cx="17" cy="9" r="2.5"/><path d="M17.5 14.5c2.2.3 3.6 1.9 4 4.5"/>',
+    declaracion: '<rect x="4" y="5" width="16" height="15" rx="2"/><path d="M4 10h16M9 3v4M15 3v4M9 14.5l2 2 4-4"/>',
+    ajustes: '<path d="M4 7h9M17 7h3M4 17h3M11 17h9"/><circle cx="15" cy="7" r="2"/><circle cx="9" cy="17" r="2"/>',
   };
-  const KEYS = TABS.map((t) => t[0]);
+  const KEYS = TABS.map((t) => t[0]).concat(Object.keys(PADRE));
   let ready = false, recovering = false;
 
   // ---------------------------------------------------------------- utilidades
@@ -72,11 +74,11 @@
     const ac = $('#acct'); ac.hidden = false;
     $('#acct-t').textContent = Store.mode === 'remote' ? 'Cuenta' : 'Ejemplo';
     tabs.hidden = false;
-    tabs.innerHTML = TABS.map(([k, t]) => '<button data-act="tab" data-tab="' + k + '"' + (ui.tab === k ? ' aria-current="page"' : '') + '><svg viewBox="0 0 24 24" aria-hidden="true">' + ICONS[k] + '</svg><span>' + t + '</span></button>').join('');
+    tabs.innerHTML = TABS.map(([k, t]) => '<button data-act="tab" data-tab="' + k + '"' + ((PADRE[ui.tab] || ui.tab) === k ? ' aria-current="page"' : '') + '><svg viewBox="0 0 24 24" aria-hidden="true">' + ICONS[k] + '</svg><span>' + t + '</span></button>').join('');
     $('#fab').hidden = !(ui.tab === 'resumen' || ui.tab === 'facturas') || !(S().clientes.length || S().facturas.length);
-    document.title = 'Diecisiete · ' + (TABS.find((x) => x[0] === ui.tab) || [])[1];
+    document.title = 'Diecisiete · ' + (TABS.find((x) => x[0] === (PADRE[ui.tab] || ui.tab)) || [])[1];
     banner();
-    const fn = { resumen: A.vResumen, facturas: A.vFacturas, declaracion: A.vDeclaracion, borrador: A.vBorrador, ajustes: A.vAjustes }[ui.tab] || A.vResumen;
+    const fn = { resumen: A.vResumen, facturas: A.vFacturas, declaracion: A.vDeclaracion, borrador: A.vBorrador, clientes: A.vClientes, ajustes: A.vAjustes }[ui.tab] || A.vResumen;
     const v = $('#view'), cambio = prevTab !== ui.tab;
     prevTab = ui.tab;
     v.dataset.tab = ui.tab;
@@ -235,7 +237,7 @@
   function openFactura(id) {
     const f = id ? S().facturas.find((x) => x.id === id) : null;
     const cl = clis();
-    if (!f && !cl.length) { toast('Primero agrega un cliente en Ajustes.'); go('ajustes'); return; }
+    if (!f && !cl.length) { toast('Primero agrega un cliente.'); go('clientes'); return; }
     const xml = !!(f && f.uuid_cfdi);
     const v = f || { fecha: todayStr(), folio: nextFolio(), concepto: '', monto: '', iva_incluido: false, ret_isr_on: cl[0].ret_isr, ret_iva_on: cl[0].ret_iva, fecha_cobro: null, notas: '', cliente_id: cl[0].id, sat: {} };
     const sat = v.sat || {};
@@ -461,7 +463,7 @@
         (remoto ? '<p class="muted">' + (mail ? 'Sesión iniciada como <strong>' + esc(mail) + '</strong>.' : 'Sesión iniciada.') + '</p>'
           : '<p class="muted">Estás viendo datos de ejemplo. Nada se guarda.</p>') +
         '<div class="menu">' +
-        '<button class="btn" data-act="irAjustes">Ajustes y clientes</button>' +
+        '<button class="btn" data-act="irAjustes">Ajustes</button>' +
         '<button class="btn" data-act="irAjustes">Exportar mis datos</button>' +
         '<a class="btn" href="../privacidad/" target="_blank" rel="noopener">Aviso de privacidad</a>' +
         (remoto ? '<button class="btn danger" data-act="logout">Cerrar sesión</button>'

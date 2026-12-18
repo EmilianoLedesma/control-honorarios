@@ -60,11 +60,11 @@
     if (!fs.length) {
       const ok1 = !!(st.rfc && st.cp), ok2 = S().clientes.length > 0;
       const li = (ok, txt, btn) => '<li class="step' + (ok ? ' done' : '') + '"><span class="dot ' + (ok ? 'done' : '') + '">' + (ok ? '✓' : '') + '</span><span class="step-t">' + txt + '</span>' + (btn && !ok ? btn : '') + '</li>';
-      const ir = (txt) => '<a class="btn small" href="#ajustes">' + txt + '</a>';
+      const ir = (txt, dest) => '<a class="btn small" href="#' + dest + '">' + txt + '</a>';
       return '<section class="panel"><h2>Empieza aquí</h2><p class="muted">Todavía no hay facturas. Tres pasos y ya llevas tu control.</p>' +
         '<ul class="checklist">' +
-        li(ok1, 'Completa tu RFC y C.P.', ir('Ir a Ajustes')) +
-        li(ok2, 'Agrega a quien te paga (tu cliente)', ir('Agregar cliente')) +
+        li(ok1, 'Completa tu RFC y C.P.', ir('Ir a Ajustes', 'ajustes')) +
+        li(ok2, 'Agrega a quien te paga (tu cliente)', ir('Agregar cliente', 'clientes')) +
         li(false, 'Registra tu primera factura con el botón “Factura”') + '</ul></section>';
     }
     const dec = declaracion(mes, fs, c, { ivaAcreditable: Store.getMes(mes).iva_acreditable });
@@ -254,6 +254,14 @@
     return '<div class="callout">El facturador gratuito del SAT no tiene conexión para apps. Hazlo así: copia estos datos al facturador, timbra, descarga el XML y súbelo aquí con “Importar XML”. Así tus montos quedan exactos y la factura queda ligada a su folio fiscal.</div>';
   }
 
+  // ---------------------------------------------------------------- Clientes
+  function vClientes() {
+    const cl = clis();
+    let h = '<div class="sec-h"><h2>Clientes</h2><button class="btn primary" data-act="nuevoCliente">Nuevo cliente</button></div>';
+    if (!cl.length) return h + '<section class="panel"><div class="empty"><p>Agrega a quien te paga: empresa, escuela u organismo. Sus datos fiscales salen de su constancia de situación fiscal.</p><button class="btn primary" data-act="nuevoCliente">Agregar mi primer cliente</button></div></section>';
+    return h + '<section class="panel"><div class="list">' + cl.map((x) => '<div class="item">' + itemBtn('editCliente', 'data-id="' + esc(x.id) + '"', esc(x.nombre), esc([x.rfc, x.cp, [x.ret_isr ? 'retiene ISR' : '', x.ret_iva ? 'retiene IVA' : ''].filter(Boolean).join(' + ')].filter(Boolean).join(' · ')), '', '') + '</div>').join('') + '</div></section>';
+  }
+
   // ---------------------------------------------------------------- Ajustes
   function vAjustes() {
     const st = S().settings, c = cfg();
@@ -270,11 +278,6 @@
       '<div class="grid2">' + t.map((r, i) => '<div class="row"><label class="field" style="flex:2"><span>Hasta ($)</span><input id="t-h-' + i + '" type="number" step="0.01" value="' + r[0] + '"></label><label class="field" style="flex:1"><span>Tasa (%)</span><input id="t-p-' + i + '" type="number" step="0.01" value="' + r[1] + '"></label></div>').join('') + '</div></div>' +
       '<div class="row"><button class="btn primary" data-act="saveAjustes">Guardar ajustes</button><button class="btn" data-act="resetTasas">Restablecer tasas RESICO</button></div></section>';
 
-    h += '<section class="panel"><header><h2>Clientes</h2><button class="btn primary" data-act="nuevoCliente">Nuevo cliente</button></header>';
-    const cl = clis();
-    if (!cl.length) h += '<p class="muted">Agrega a quien te paga: empresa, escuela u organismo. Sus datos fiscales salen de su constancia de situación fiscal.</p>';
-    else h += '<div class="list">' + cl.map((x) => '<div class="item">' + itemBtn('editCliente', 'data-id="' + esc(x.id) + '"', esc(x.nombre), esc([x.rfc, x.cp, [x.ret_isr ? 'retiene ISR' : '', x.ret_iva ? 'retiene IVA' : ''].filter(Boolean).join(' + ')].filter(Boolean).join(' · ')), '', '') + '</div>').join('') + '</div>';
-    h += '</section>';
 
     h += '<section class="panel"><header><h2>Respaldo y sesión</h2></header><p class="muted">El plan gratis de Supabase no hace respaldos por ti. Exporta tus datos después de cada declaración.</p>' +
       '<div class="row"><button class="btn" data-act="csv">Exportar facturas (CSV)</button><button class="btn" data-act="json">Respaldo completo (JSON)</button>' +
@@ -285,5 +288,5 @@
     return h;
   }
 
-  root.App = { ui, esc, money, todayStr, fmtFecha, S, cfg, facs, clis, cliById, estado, textoDeclaracion, vResumen, vFacturas, vDeclaracion, vBorrador, vAjustes, FORMAS, METODOS, sum, mesesDisponibles };
+  root.App = { ui, esc, money, todayStr, fmtFecha, S, cfg, facs, clis, cliById, estado, textoDeclaracion, vResumen, vFacturas, vDeclaracion, vBorrador, vClientes, vAjustes, FORMAS, METODOS, sum, mesesDisponibles };
 })(typeof self !== 'undefined' ? self : this);

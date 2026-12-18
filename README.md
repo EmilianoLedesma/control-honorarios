@@ -149,4 +149,4 @@ Los datos viven en tu proyecto de Supabase, aislados por usuario. Detalle en [pr
 
 1. Sube `version` en `mobile/app.json` y `mobile/package.json` si cambió la app.
 2. `git tag vX.Y.Z && git push origin vX.Y.Z`: el workflow `release` crea el release con notas automáticas.
-3. App: adjunta el APK con `gh release upload vX.Y.Z app.apk`.
+3. App: adjunta el APK con `gh release upload vX.Y.Z app.apk`. Para cambios solo de JS basta `eas update` (ver `mobile/README.md`).

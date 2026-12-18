@@ -17,35 +17,73 @@
   </div></header>
   <main id="contenido" tabindex="-1"><div class="wrap doc">
     <a class="btn small back" href="../">← Volver al inicio</a>
-    <h1>Aviso de privacidad</h1>
-    <p class="aviso"><strong>Borrador.</strong> Este texto describe cómo funciona la app hoy y está pendiente de revisión por una persona con conocimiento legal. Última actualización: 18 de diciembre de 2026.</p>
+    <h1>Aviso de privacidad integral</h1>
+    <p class="aviso"><strong>Borrador.</strong> Redactado con base en la Ley Federal de Protección de Datos Personales en Posesión de los Particulares (2025). Pendiente de revisión por una persona con conocimiento legal; los campos marcados deben completarse antes de promover el sitio. Última actualización: 18 de diciembre de 2026.</p>
 
-    <h2>Quién es responsable</h2>
-    <p>Emiliano Ledesma, desde Querétaro, México, es quien mantiene Diecisiete, un proyecto personal de uso gratuito.</p>
+    <h2>1. Quién es el responsable</h2>
+    <p>Emiliano Ledesma (persona física) es responsable del tratamiento de tus datos personales en Diecisiete, un proyecto personal de uso gratuito.</p>
+    <p><strong>Domicilio:</strong> <mark>[completar: calle, número, colonia, C.P.]</mark>, Querétaro, México.<br>
+    <strong>Contacto para privacidad:</strong> <mark>[completar: correo electrónico]</mark></p>
 
-    <h2>Qué datos guarda la app</h2>
+    <h2>2. Datos personales que tratamos</h2>
+    <h3>Los que tú nos das</h3>
     <ul>
-      <li>Tu correo electrónico, para iniciar sesión.</li>
-      <li>Los datos que tú captures: nombre, RFC, código postal, tus clientes y sus datos fiscales, tus facturas, cobros y ajustes.</li>
+      <li>Correo electrónico y contraseña (la contraseña se guarda cifrada por el proveedor de autenticación; no la vemos).</li>
+      <li>Tu nombre o razón social, RFC, código postal y régimen, y tus ajustes fiscales.</li>
+      <li>Datos de tus clientes que captures: nombre o razón social, RFC y si te retienen ISR o IVA.</li>
+      <li>Tus facturas (folio, UUID, fechas, importes) y cobros, incluido el XML que importes.</li>
     </ul>
-    <p>No pedimos ni guardamos tu contraseña del SAT, tu e.firma ni datos bancarios.</p>
-
-    <h2>Para qué se usan</h2>
-    <p>Únicamente para mostrarte tu información y calcular tus pagos provisionales. No se venden, no se comparten con terceros con fines comerciales y no se usan para publicidad.</p>
-
-    <h2>Dónde se guardan</h2>
-    <p>En una base de datos de Supabase. Cada cuenta solo puede leer y modificar sus propios registros, y esa separación se aplica en la base de datos, no solo en la pantalla. El sitio se sirve desde Cloudflare.</p>
-
-    <h2>Tus derechos</h2>
+    <h3>Los que se generan al usar el sitio</h3>
     <ul>
-      <li><strong>Acceso:</strong> puedes exportar todo en CSV o JSON desde Ajustes.</li>
-      <li><strong>Rectificación:</strong> puedes editar tus datos en cualquier momento.</li>
-      <li><strong>Cancelación:</strong> puedes borrar tu cuenta y todos tus datos desde Ajustes.</li>
+      <li>Datos técnicos de conexión (como dirección IP y tipo de navegador) que registran el hosting y el proveedor de base de datos para operar y proteger el servicio.</li>
+      <li>Una sesión guardada en tu navegador para mantenerte dentro, y una copia de la interfaz para abrirla sin conexión. No usamos cookies de publicidad ni de análisis.</li>
     </ul>
-    <p>Para cualquier duda o solicitud, abre un tema en el <a href="https://github.com/EmilianoLedesma/control-honorarios/issues" rel="noopener">repositorio del proyecto</a>.</p>
+    <h3>Lo que no pedimos</h3>
+    <p>No pedimos datos personales sensibles (salud, origen étnico, religión, entre otros), tu contraseña del SAT, tu e.firma ni números de cuenta o tarjeta. Te pedimos no capturarlos en campos libres.</p>
+    <p>Si capturas datos de tus clientes, tú eres quien decide hacerlo para tu propia contabilidad; asegúrate de poder usarlos para ese fin.</p>
 
-    <h2>Cambios a este aviso</h2>
-    <p>Si cambia, se actualizará esta página con una nueva fecha.</p>
+    <h2>3. Para qué usamos tus datos</h2>
+    <p><strong>Finalidades necesarias</strong> (sin ellas no podemos darte el servicio):</p>
+    <ul>
+      <li>Crear y mantener tu cuenta e iniciar sesión.</li>
+      <li>Mostrarte tus facturas y cobros y calcular tus pagos provisionales de ISR e IVA.</li>
+      <li>Generar los respaldos y exportaciones que tú pidas.</li>
+      <li>Enviarte correos del servicio (confirmar cuenta, recuperar contraseña).</li>
+      <li>Mantener la seguridad y el funcionamiento del sitio.</li>
+    </ul>
+    <p><strong>Finalidades adicionales:</strong> no hay. No usamos tus datos para publicidad, perfiles comerciales ni venta.</p>
+    <p>Al crear tu cuenta, tu consentimiento para las finalidades anteriores es tácito, a partir de que este aviso está disponible desde la pantalla de registro. Si no estás de acuerdo, no crees una cuenta.</p>
+
+    <h2>4. Con quién se comparten</h2>
+    <p>No vendemos ni cedemos tus datos. Usamos proveedores que los procesan por nuestra cuenta, solo para operar el servicio:</p>
+    <ul>
+      <li><strong>Supabase:</strong> base de datos y autenticación.</li>
+      <li><strong>Cloudflare:</strong> hosting y entrega del sitio.</li>
+    </ul>
+    <p>Estos proveedores pueden procesar datos fuera de México. Solo compartiremos tus datos con una autoridad cuando una ley o una orden de autoridad competente lo exija.</p>
+
+    <h2>5. Cuánto tiempo los conservamos</h2>
+    <p>Mientras tu cuenta exista. Cuando la borras desde Ajustes, se eliminan tus registros de la base de datos. Los respaldos que tú descargaste quedan en tu poder.</p>
+
+    <h2>6. Tus derechos (ARCO) y cómo ejercerlos</h2>
+    <p>Puedes ejercer en cualquier momento tus derechos de <strong>acceso, rectificación, cancelación y oposición</strong>, y revocar tu consentimiento o pedir que limitemos el uso de tus datos.</p>
+    <ul>
+      <li><strong>Acceso:</strong> exporta todo en CSV o JSON desde Ajustes.</li>
+      <li><strong>Rectificación:</strong> edita tus datos en cualquier momento.</li>
+      <li><strong>Cancelación:</strong> borra tu cuenta y tus datos desde Ajustes.</li>
+      <li><strong>Oposición, revocación o limitación:</strong> escribe al contacto de la sección 1.</li>
+    </ul>
+    <p>Si prefieres una solicitud por escrito, indica tu nombre y el correo de tu cuenta, qué derecho quieres ejercer y los datos a los que se refiere. Responderemos en los plazos que marca la ley. No uses el repositorio público de GitHub para solicitudes: es visible para todos.</p>
+    <p>Si crees que se vulneraron tus derechos, puedes acudir a la Secretaría Anticorrupción y Buen Gobierno, autoridad en materia de protección de datos personales en posesión de particulares.</p>
+
+    <h2>7. Seguridad</h2>
+    <p>Cada cuenta solo puede leer y modificar sus propios registros; esa separación se aplica en la base de datos, no solo en la pantalla. La conexión es cifrada. Ningún sistema es infalible: si ocurriera una vulneración que afecte tus derechos, te lo informaremos.</p>
+
+    <h2>8. Menores de edad</h2>
+    <p>El servicio está pensado para personas mayores de 18 años con actividad fiscal propia.</p>
+
+    <h2>9. Cambios a este aviso</h2>
+    <p>Cualquier cambio se publicará en esta página con una nueva fecha de actualización y, si es relevante, se avisará dentro de la app.</p>
   </div></main>
   <footer class="foot"><div class="wrap"><div class="foot-bot" style="margin:0;border:0;padding:0"><p>Herramienta de apoyo; no constituye asesoría fiscal, contable ni legal.</p><p>© 2026 Emiliano Ledesma · Querétaro, México</p></div></div></footer>
 </body>

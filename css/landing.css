@@ -148,3 +148,5 @@ details p { color:var(--muted); padding-bottom:22px; max-width:70ch; }
 .doc p, .doc li { color:#3d3d3b; } .doc ul { padding-left:20px; display:grid; gap:8px; margin:0; }
 .doc .aviso { background:var(--soft); border-radius:24px; padding:14px 18px; font-size:.95rem; }
 .doc .back { justify-self:start; }
+.doc h3 { font-size:1.05rem; margin-top:6px; }
+.doc mark { background:#ffe3d1; color:var(--ink,#141413); padding:0 .3em; border-radius:6px; }

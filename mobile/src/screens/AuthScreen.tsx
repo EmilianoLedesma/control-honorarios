@@ -11,7 +11,7 @@ const traducir = (m: string) => {
   if (/already registered/i.test(m)) return 'Ese correo ya tiene cuenta. Entra o recupera tu contraseña.';
   if (/password/i.test(m) && /(least|short|weak)/i.test(m)) return 'La contraseña es muy débil o muy corta (mínimo 8 caracteres).';
   if (/rate limit|too many/i.test(m)) return 'Demasiados intentos. Espera unos minutos.';
-  if (/network|fetch/i.test(m)) return 'Sin conexión. Revisa tu internet.';
+  if (/network|fetch/i.test(m)) return 'Sin conexión con el servidor. Revisa tu internet o prueba con datos móviles.';
   return m;
 };
 

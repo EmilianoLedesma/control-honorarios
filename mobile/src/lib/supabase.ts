@@ -11,7 +11,17 @@ if (/^sb_secret_/.test(key)) throw new Error('Esa es una clave secret. Usa la pu
 
 export const WEB_URL = process.env.EXPO_PUBLIC_WEB_URL ?? '';
 
+// RN no pone timeout a fetch: en una red que bloquea el dominio la petición queda colgada para siempre.
+const fetchConTiempo: typeof fetch = async (input, init) => {
+  const ctl = new AbortController();
+  const t = setTimeout(() => ctl.abort(), 15_000);
+  try { return await fetch(input, { ...init, signal: init?.signal ?? ctl.signal }); }
+  catch (e) { if (ctl.signal.aborted) throw new Error('network timeout: el servidor no respondió en 15 s'); throw e; }
+  finally { clearTimeout(t); }
+};
+
 export const supabase = createClient(url, key, {
+  global: { fetch: fetchConTiempo },
   auth: { storage: secureStorage, autoRefreshToken: true, persistSession: true, detectSessionInUrl: false },
 });
 

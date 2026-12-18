@@ -89,4 +89,28 @@ t('límite día 17 y fin de semana', () => {
   assert.deepStrictEqual(C.limite17('2027-01'), { fecha: '2027-02-17', movida: false });
 });
 
+t('desde neto: 23,000 sin retención de IVA', () => {
+  const m = C.desdeNeto(23000, { retIsrOn: true }, cfg);
+  assert.strictEqual(m.subtotal, 20043.57);
+  assert.strictEqual(m.total, 23000);
+  assert.strictEqual(m.exacto, true);
+});
+
+t('desde neto: 23,000 con retención de ISR e IVA', () => {
+  const m = C.desdeNeto(23000, { retIsrOn: true, retIvaOn: true }, cfg);
+  assert.strictEqual(m.total, 23000);
+  assert.strictEqual(m.subtotal, 22097.68); // con .69 el total sería 23000.01
+});
+
+t('desde neto es el inverso de montos (barrido de importes)', () => {
+  for (const o of [{}, { retIsrOn: true }, { retIsrOn: true, retIvaOn: true }]) {
+    for (let neto = 1000; neto <= 90000; neto += 1234.57) {
+      const m = C.desdeNeto(neto, o, cfg);
+      const v = C.montos(m.subtotal, o, cfg);
+      assert.strictEqual(v.total, m.total);
+      assert(Math.abs(m.total - C.r2(neto)) <= 0.02, 'neto ' + neto + ' dio ' + m.total);
+    }
+  }
+});
+
 console.log('\n' + n + ' pruebas pasaron');

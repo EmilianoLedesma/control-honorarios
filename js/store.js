@@ -20,8 +20,11 @@
     async initRemote() {
       this.mode = 'remote';
       this.sb = root.supabase.createClient(root.CONFIG.SUPABASE_URL, root.CONFIG.SUPABASE_ANON_KEY, {
-        auth: { persistSession: true, autoRefreshToken: true, detectSessionInUrl: false },
+        // detectSessionInUrl: el enlace de "recuperar contraseña" regresa con el token en la URL.
+        auth: { persistSession: true, autoRefreshToken: true, detectSessionInUrl: true },
       });
+      // Lo emite supabase-js al abrir el enlace del correo de recuperación.
+      this.sb.auth.onAuthStateChange((ev) => { if (ev === 'PASSWORD_RECOVERY' && this.onRecovery) this.onRecovery(); });
       const { data, error } = await this.sb.auth.getSession();
       if (error) throw error;
       this.user = data.session ? data.session.user : null;
@@ -33,6 +36,35 @@
       if (error) throw error;
       this.user = data.user;
       return this.user;
+    },
+
+    /** Crea la cuenta. Devuelve true si ya hay sesión; false si falta confirmar el correo. */
+    async signUp(email, password) {
+      const { data, error } = await this.sb.auth.signUp({ email, password, options: { emailRedirectTo: appUrl() } });
+      if (error) throw error;
+      // Correo ya registrado: Supabase responde sin error y con identities vacío.
+      if (data.user && data.user.identities && !data.user.identities.length) throw new Error('User already registered');
+      this.user = data.session ? data.user : null;
+      return !!data.session;
+    },
+
+    async resetPassword(email) {
+      const { error } = await this.sb.auth.resetPasswordForEmail(email, { redirectTo: appUrl() });
+      if (error) throw error;
+    },
+
+    async updatePassword(password) {
+      const { error } = await this.sb.auth.updateUser({ password });
+      if (error) throw error;
+    },
+
+    /** Borra la cuenta y todos sus datos (función SQL delete_my_account) y cierra la sesión. */
+    async deleteAccount() {
+      const { error } = await this.sb.rpc('delete_my_account');
+      if (error) throw error;
+      await this.sb.auth.signOut({ scope: 'local' });
+      this.user = null;
+      this.data = { settings: {}, clientes: [], facturas: [], meses: [] };
     },
 
     async signOut() {
@@ -117,6 +149,7 @@
     },
   };
 
+  const appUrl = () => root.location.origin + root.location.pathname;
   function normFactura(f) {
     const n = { ...f };
     ['monto', 'subtotal', 'iva', 'ret_isr', 'ret_iva', 'total'].forEach((k) => { n[k] = Number(n[k]) || 0; });

@@ -259,6 +259,8 @@
       '<div class="row"><button class="btn" data-act="csv">Exportar facturas (CSV)</button><button class="btn" data-act="json">Respaldo completo (JSON)</button>' +
       (Store.mode === 'remote' ? '<button class="btn" data-act="logout">Cerrar sesión</button>' : '') + '</div>' +
       (Store.user && Store.user.email ? '<p class="hint">Sesión: ' + esc(Store.user.email) + '</p>' : '') + '</section>';
+    if (Store.mode === 'remote') h += '<section class="panel"><header><h2>Borrar mi cuenta</h2></header><p class="muted">Elimina tu cuenta y todos tus datos de forma permanente.</p>' +
+      '<div class="row"><button class="btn danger" data-act="borrarCuenta">Borrar mi cuenta</button></div></section>';
     return h;
   }
 

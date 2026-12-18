@@ -21,8 +21,8 @@ Puedes añadirla a la pantalla de inicio del teléfono (Compartir → "Añadir a
 ## 1. Crear el proyecto en Supabase
 1. Crea una cuenta en supabase.com y un proyecto nuevo (plan Free).
 2. En **SQL Editor**, pega y ejecuta todo `supabase/schema.sql`.
-3. En **Authentication → Users**, crea tu usuario con correo y contraseña (marca "Auto confirm").
-4. En **Authentication → Sign In / Providers**, desactiva "Allow new users to sign up" para que nadie más se registre.
+3. La app permite **crear cuenta** (correo y contraseña), **recuperar contraseña** y **borrar mi cuenta** (Ajustes). Cada persona solo ve sus datos (RLS). En **Authentication → Sign In / Providers** deja activo "Allow new users to sign up" y el proveedor Email.
+4. En **Authentication → URL Configuration**, pon tu URL publicada en *Site URL* y en *Redirect URLs* (también `http://localhost:8000` para desarrollo): ahí regresan los enlaces de confirmar correo y recuperar contraseña. El correo integrado de Supabase tiene un límite de envíos por hora; configura un SMTP propio si crece el uso.
 5. En **Project Settings → API**, copia la *Project URL* y la clave **anon / publishable**.
 
 ## 2. Configurar con variables de entorno

@@ -14,7 +14,7 @@
     ajustes: '<circle cx="12" cy="12" r="3"/><path d="M12 3v3M12 18v3M3 12h3M18 12h3M5.6 5.6l2.1 2.1M16.3 16.3l2.1 2.1M18.4 5.6l-2.1 2.1M7.7 16.3l-2.1 2.1"/>',
   };
   const KEYS = TABS.map((t) => t[0]);
-  let ready = false;
+  let ready = false, recovering = false;
 
   // ---------------------------------------------------------------- utilidades
   let toastTimer;
@@ -94,7 +94,62 @@
       '<label class="field"><span>Contraseña</span><input id="l-pass" type="password" autocomplete="current-password" required></label>' +
       (msg ? '<div class="callout warn">' + esc(msg) + '</div>' : '') +
       '<button class="btn primary" type="submit">Entrar</button></form>' +
-      '<p class="hint">Tu usuario lo creas tú en Supabase (ver README). Aquí no hay registro abierto.</p></section>';
+      '<div class="row"><button class="btn small" data-act="verRegistro">Crear cuenta</button><button class="btn small" data-act="verOlvide">Olvidé mi contraseña</button></div></section>';
+  }
+  // Pantalla de acceso genérica: título, campos, texto del botón, aviso y enlace para volver.
+  function showAuth(id, titulo, campos, boton, msg, ok) {
+    ready = false; render();
+    $('#view').innerHTML = '<section class="panel login"><h2>' + esc(titulo) + '</h2><form id="' + id + '" style="display:grid;gap:12px">' + campos +
+      (msg ? '<div class="callout' + (ok ? '' : ' warn') + '">' + esc(msg) + '</div>' : '') +
+      '<button class="btn primary" type="submit">' + esc(boton) + '</button></form>' +
+      '<div class="row"><button class="btn small" data-act="verLogin">Volver a entrar</button></div></section>';
+  }
+  const campoMail = '<label class="field"><span>Correo</span><input id="a-mail" type="email" autocomplete="username" required></label>';
+  const campoPass = (lbl) => '<label class="field"><span>' + lbl + '</span><input id="a-pass" type="password" autocomplete="new-password" minlength="8" required></label>';
+  const showSignup = (msg, ok) => showAuth('f-signup', 'Crear cuenta', campoMail + campoPass('Contraseña (mínimo 8 caracteres)'), 'Crear cuenta', msg, ok);
+  const showForgot = (msg, ok) => showAuth('f-forgot', 'Recuperar contraseña', campoMail, 'Enviar enlace', msg, ok);
+  const showNewPass = (msg) => showAuth('f-newpass', 'Nueva contraseña', campoPass('Nueva contraseña (mínimo 8 caracteres)'), 'Guardar contraseña', msg);
+  const authMsg = (e) => {
+    const m = String((e && e.message) || e);
+    if (/already registered/i.test(m)) return 'Ese correo ya tiene cuenta. Entra o recupera tu contraseña.';
+    if (/password/i.test(m) && /(least|short|weak)/i.test(m)) return 'La contraseña es muy débil o muy corta (mínimo 8 caracteres).';
+    if (/rate limit|too many/i.test(m)) return 'Demasiados intentos. Espera unos minutos.';
+    return m;
+  };
+  async function authSubmit(form, fn) {
+    const btn = $('button[type=submit]', form); btn.disabled = true;
+    try { await fn(); } catch (e) { btn.disabled = false; return authMsg(e); }
+  }
+  async function signup(form) {
+    const mail = $('#a-mail', form).value.trim(), pass = $('#a-pass', form).value;
+    let conSesion = false;
+    const err = await authSubmit(form, async () => { conSesion = await Store.signUp(mail, pass); });
+    if (err) { showSignup(err); return; }
+    if (conSesion) await start(); else showLogin('Te enviamos un correo para confirmar tu cuenta. Ábrelo y luego entra aquí.');
+  }
+  async function forgot(form) {
+    const mail = $('#a-mail', form).value.trim();
+    const err = await authSubmit(form, () => Store.resetPassword(mail));
+    if (err) showForgot(err); else showForgot('Si ese correo tiene cuenta, te enviamos un enlace para cambiar la contraseña.', true);
+  }
+  async function newPass(form) {
+    const pass = $('#a-pass', form).value;
+    const err = await authSubmit(form, () => Store.updatePassword(pass));
+    if (err) { showNewPass(err); return; }
+    recovering = false; toast('Contraseña actualizada'); await start();
+  }
+  async function deleteAccount(b) {
+    b.disabled = true;
+    const ok = await guarded(() => Store.deleteAccount(), 'No se pudo borrar la cuenta');
+    if (ok === undefined) { b.disabled = false; return; }
+    closeModal(); showLogin('Tu cuenta y todos tus datos se borraron.');
+  }
+  function askDeleteAccount() {
+    const mail = (Store.user && Store.user.email) || '';
+    modal('<h3>Borrar mi cuenta</h3><p>Se borran para siempre tu cuenta, tus clientes y tus facturas. No se puede deshacer. Antes descarga tu respaldo (JSON) en Ajustes.</p>' +
+      '<label class="field"><span>Escribe <strong>' + esc(mail) + '</strong> para confirmar</span><input id="del-mail" autocomplete="off" autocapitalize="off"></label>' +
+      '<footer><button type="button" class="btn" data-act="closeModal">Cancelar</button><button type="button" class="btn danger" id="del-go" data-act="delCuenta" disabled>Borrar todo</button></footer>');
+    $('#del-mail').addEventListener('input', (e) => { $('#del-go').disabled = e.target.value.trim().toLowerCase() !== mail.toLowerCase(); });
   }
   async function login(form) {
     const mail = $('#l-mail', form).value.trim(), pass = $('#l-pass', form).value;
@@ -109,7 +164,9 @@
   async function boot() {
     fromHash();
     if (!Store.configured()) { showSetup(); return; }
-    try { const u = await Store.initRemote(); if (!u) { showLogin(); return; } await start(); } catch (e) {
+    // El enlace del correo de recuperación abre una sesión temporal: pedir contraseña nueva antes de entrar.
+    Store.onRecovery = () => { recovering = true; showNewPass(); };
+    try { const u = await Store.initRemote(); if (recovering) return; if (!u) { showLogin(); return; } await start(); } catch (e) {
       console.error(e);
       $('#view').innerHTML = '<section class="panel"><h2>No pude conectar con Supabase</h2><p class="muted">' + esc((e && e.message) || e) + '</p>' +
         '<p>Revisa la URL y la clave en <code>js/config.js</code>, y que tu proyecto no esté pausado (se reactiva desde el panel de Supabase).</p></section>';
@@ -329,6 +386,11 @@
       const ok = await guarded(() => Store.saveFactura(Object.assign({}, f, { cancelada: !f.cancelada })));
       if (ok) { closeModal(); render(); }
     },
+    verLogin: () => showLogin(),
+    verRegistro: () => showSignup(),
+    verOlvide: () => showForgot(),
+    borrarCuenta: askDeleteAccount,
+    delCuenta: deleteAccount,
     logout: async () => { await guarded(() => Store.signOut(), 'No se pudo cerrar sesión'); showLogin(); },
   };
   document.addEventListener('click', (e) => {
@@ -369,6 +431,9 @@
     if (f.id === 'f-factura') saveFacturaForm(f);
     else if (f.id === 'f-cliente') saveClienteForm(f);
     else if (f.id === 'f-login') login(f);
+    else if (f.id === 'f-signup') signup(f);
+    else if (f.id === 'f-forgot') forgot(f);
+    else if (f.id === 'f-newpass') newPass(f);
     else if (f.id === 'f-cobro') {
       const fac = S().facturas.find((x) => x.id === f.dataset.id);
       const ok = await guarded(() => Store.saveFactura(Object.assign({}, fac, { fecha_cobro: $('#fc-fecha').value || todayStr() })));

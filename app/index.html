@@ -1,0 +1,37 @@
+<!DOCTYPE html>
+<html lang="es-MX">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#f3f0ee">
+  <link rel="manifest" href="../manifest.webmanifest">
+  <link rel="icon" href="../icons/icon.svg" type="image/svg+xml">
+  <link rel="apple-touch-icon" href="../icons/icon-180.png">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-title" content="Honorarios">
+  <title>Control de honorarios</title>
+  <meta name="description" content="Control personal de facturas por honorarios en RESICO: cobros, declaración mensual de ISR e IVA, importación de XML y borrador para el facturador del SAT.">
+  <meta name="robots" content="noindex">
+  <link rel="stylesheet" href="../css/styles.css">
+</head>
+<body class="sin-sesion">
+  <header class="top">
+    <div class="brand"><h1>Control de honorarios</h1><span class="tag">RESICO</span></div>
+  </header>
+  <div id="banner"></div>
+  <main class="wrap" id="view" tabindex="-1"><div class="panel"><p class="muted">Cargando…</p></div></main>
+  <button class="fab" id="fab" data-act="nuevaFactura" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>Factura</button>
+  <nav class="nav" id="tabs" aria-label="Secciones" hidden></nav>
+  <div id="modal-root"></div>
+  <div class="toast" id="toast" role="status" hidden></div>
+  <input type="file" id="xmlfile" accept=".xml,text/xml,application/xml" multiple hidden>
+
+  <script src="../js/config.js"></script>
+  <script src="../vendor/supabase.js"></script>
+  <script src="../js/calc.js"></script>
+  <script src="../js/cfdi.js"></script>
+  <script src="../js/store.js"></script>
+  <script src="../js/app.js"></script>
+  <script src="../js/actions.js"></script>
+</body>
+</html>

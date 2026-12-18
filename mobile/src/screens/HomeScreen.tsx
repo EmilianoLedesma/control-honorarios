@@ -22,16 +22,42 @@ export function HomeScreen({ onTab, onOpenMes, onCobrar }: Props) {
 
   if (!fs.length) {
     const ok1 = !!(data.settings.rfc && data.settings.cp), ok2 = data.clientes.length > 0;
-    const li = (ok: boolean, txt: string) => <Body key={txt} muted={ok}>{ok ? '✓ ' : '○ '}{txt}</Body>;
+    const pasos: [boolean, string, string][] = [
+      [ok1, 'Tus datos', 'RFC y código postal, en Ajustes'],
+      [ok2, 'Quien te paga', 'Agrega tu primer cliente, en Ajustes'],
+      [false, 'Tu primera factura', 'Con ella se calcula todo lo demás'],
+    ];
+    const hechos = pasos.filter((p) => p[0]).length;
+    const mesDecl = Calc.limite17(Calc.prevMes(mes)).fecha >= hoy ? Calc.prevMes(mes) : mes;
     return (
-      <Card>
-        <Label>Empieza aquí</Label>
-        <Body muted>Todavía no hay facturas. Tres pasos y ya llevas tu control.</Body>
-        {li(ok1, 'Completa tu RFC y C.P. en Ajustes')}
-        {li(ok2, 'Agrega a quien te paga en Ajustes (cliente)')}
-        {li(false, 'Registra tu primera factura')}
-        <Button small title="Ir a Ajustes" onPress={() => onTab('ajustes')} />
-      </Card>
+      <View style={{ gap: space.lg }}>
+        <View style={s.hero}>
+          <View style={[s.arc, { width: 260, height: 260, top: -90, right: -90 }]} />
+          <View style={[s.arc, { width: 180, height: 180, top: -50, right: -40, opacity: 0.6 }]} />
+          <Label light>Bienvenida</Label>
+          <Text style={s.welcome}>Sabe cuánto apartar antes del 17</Text>
+          <Text style={s.heroTxt}>Registra tus facturas y cobros; Diecisiete calcula tu ISR e IVA de RESICO cada mes.</Text>
+        </View>
+
+        <Card>
+          <View style={s.head}><Label>Empieza aquí</Label><Text style={s.t2}>{hechos} de 3</Text></View>
+          <ProgressBar pct={(hechos / 3) * 100} />
+          {pasos.map(([ok, t, d]) => (
+            <View key={t} style={s.paso}>
+              <Text style={[s.check, ok && { color: color.good }]}>{ok ? '✓' : '○'}</Text>
+              <View style={{ flex: 1 }}><Text style={[s.t1, ok && { color: color.muted }]}>{t}</Text><Text style={s.t2}>{d}</Text></View>
+            </View>
+          ))}
+          <Button kind="primary" title={ok1 && ok2 ? 'Registrar mi primera factura' : 'Ir a Ajustes'} onPress={() => onTab(ok1 && ok2 ? 'facturas' : 'ajustes')} />
+        </Card>
+
+        <Card>
+          <Label>Tu próxima declaración</Label>
+          <Text style={s.t1}>{Calc.mesLabel(mesDecl)}</Text>
+          <Body muted>Se presenta a más tardar el {Calc.fechaLarga(Calc.limite17(mesDecl).fecha)}. Te avisamos con anticipación si activas el recordatorio en Ajustes.</Body>
+          <Chip text={plazoMes(mesDecl, getMes(mesDecl)).txt} tone={plazoMes(mesDecl, getMes(mesDecl)).tone} />
+        </Card>
+      </View>
     );
   }
 
@@ -103,6 +129,9 @@ const s = StyleSheet.create({
   amount: { fontFamily: font.bold, fontSize: 52, color: color.bg, lineHeight: 58 },
   cents: { fontSize: 26 },
   heroTxt: { fontFamily: font.regular, fontSize: 15, color: '#d9d4cf' },
+  welcome: { fontFamily: font.bold, fontSize: 28, lineHeight: 34, color: color.bg },
+  paso: { flexDirection: 'row', alignItems: 'center', gap: space.md, minHeight: 44 },
+  check: { fontFamily: font.bold, fontSize: 20, color: color.muted, width: 24, textAlign: 'center' },
   heroBtn: { backgroundColor: color.bg, marginTop: space.xs },
   stats: { flexDirection: 'row', gap: space.md },
   stat: { flex: 1, padding: space.lg },

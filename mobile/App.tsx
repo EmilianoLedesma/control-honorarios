@@ -1,12 +1,14 @@
 import { StatusBar } from 'expo-status-bar';
-import { useEffect, useState } from 'react';
-import { SafeAreaView, StyleSheet } from 'react-native';
+import { useEffect, useRef, useState } from 'react';
+import { AppState, SafeAreaView, StyleSheet } from 'react-native';
 import { useFonts } from 'expo-font';
 import * as SplashScreen from 'expo-splash-screen';
 import type { Session } from '@supabase/supabase-js';
 import { InstrumentSans_400Regular, InstrumentSans_500Medium, InstrumentSans_600SemiBold, InstrumentSans_700Bold } from '@expo-google-fonts/instrument-sans';
 import { supabase } from './src/lib/supabase';
 import { AuthScreen } from './src/screens/AuthScreen';
+import { LockScreen } from './src/screens/LockScreen';
+import { activado } from './src/lib/biometric';
 import { DataProvider } from './src/store';
 import { Shell } from './src/Shell';
 import { color } from './src/theme';
@@ -23,17 +25,30 @@ export default function App() {
     return () => sub.subscription.unsubscribe();
   }, []);
 
-  const ready = (loaded || error) && session !== undefined;
+  // Bloqueo biométrico (si está activado): al abrir y al volver tras 30 s en segundo plano.
+  const [locked, setLocked] = useState<boolean | undefined>(undefined);
+  const hiddenAt = useRef<number | null>(null);
+  useEffect(() => { activado().then(setLocked); }, []);
+  useEffect(() => {
+    const sub = AppState.addEventListener('change', async (st) => {
+      if (st === 'background') hiddenAt.current = Date.now();
+      else if (st === 'active' && hiddenAt.current && Date.now() - hiddenAt.current > 30_000 && (await activado())) setLocked(true);
+      if (st === 'active') hiddenAt.current = null;
+    });
+    return () => sub.remove();
+  }, []);
+
+  const ready = (loaded || error) && session !== undefined && locked !== undefined;
   useEffect(() => { if (ready) SplashScreen.hideAsync(); }, [ready]);
   if (!ready) return null;
 
   return (
     <SafeAreaView style={s.root}>
       <StatusBar style="dark" />
-      {session ? (
+      {session && locked ? <LockScreen onUnlock={() => setLocked(false)} /> : session ? (
         // key: al cambiar de usuario se descartan los datos del anterior.
         <DataProvider key={session.user.id} userId={session.user.id} email={session.user.email ?? ''}><Shell /></DataProvider>
-      ) : <AuthScreen />}
+      ) : <AuthScreen onSignedIn={() => setLocked(false)} />}
     </SafeAreaView>
   );
 }

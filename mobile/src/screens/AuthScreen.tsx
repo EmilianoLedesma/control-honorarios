@@ -15,7 +15,8 @@ const traducir = (m: string) => {
   return m;
 };
 
-export function AuthScreen() {
+// onSignedIn: quien acaba de escribir su contraseña no necesita pasar por el bloqueo biométrico.
+export function AuthScreen({ onSignedIn }: { onSignedIn?: () => void }) {
   const [mode, setMode] = useState<Mode>('login');
   const [email, setEmail] = useState('');
   const [pass, setPass] = useState('');
@@ -30,12 +31,14 @@ export function AuthScreen() {
       if (mode === 'login') {
         const { error } = await supabase.auth.signInWithPassword({ email: mail, password: pass });
         if (error) throw error;
+        onSignedIn?.();
       } else {
         const { data, error } = await supabase.auth.signUp({ email: mail, password: pass, options: { emailRedirectTo: WEB_URL || undefined } });
         if (error) throw error;
         // Correo ya registrado: Supabase responde sin error y con identities vacío.
         if (data.user?.identities && !data.user.identities.length) throw new Error('User already registered');
-        if (!data.session) { setMode('login'); setPass(''); setInfo('Te enviamos un correo para confirmar tu cuenta. Ábrelo y luego entra aquí.'); }
+        if (data.session) onSignedIn?.();
+        else { setMode('login'); setPass(''); setInfo('Te enviamos un correo para confirmar tu cuenta. Ábrelo y luego entra aquí.'); }
       }
     } catch (e) {
       setMsg(traducir(String((e as Error)?.message ?? e)));

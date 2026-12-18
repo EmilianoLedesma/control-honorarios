@@ -1,4 +1,5 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
+import { activado, autenticar, disponible, guardarActivado } from '../lib/biometric';
 import { Alert, Share, StyleSheet, Switch, Text, View } from 'react-native';
 import * as Haptics from 'expo-haptics';
 import { supabase } from '../lib/supabase';
@@ -57,6 +58,16 @@ export function AjustesScreen() {
   // RFC de 12 caracteres = persona moral: normalmente retiene (se sugiere, el usuario confirma).
   const cambiaRfc = (v: string) => setCli((c) => c && ({ ...c, rfc: v, ...(v.trim().length === 12 ? { ret_isr: true, ret_iva: true } : v.trim().length === 13 ? { ret_isr: false, ret_iva: false } : {}) }));
 
+  // ---- Bloqueo biométrico: activarlo exige identificarse una vez (así se sabe que el sensor funciona)
+  const [bio, setBio] = useState(false);
+  const [bioOk, setBioOk] = useState(false);
+  useEffect(() => { Promise.all([disponible(), activado()]).then(([d, a]) => { setBioOk(d); setBio(a); }); }, []);
+  async function cambiarBio(on: boolean) {
+    if (on && !(await autenticar('Confirma para activar el bloqueo'))) return;
+    await guardarActivado(on); setBio(on);
+    Haptics.selectionAsync().catch(() => {});
+  }
+
   // ---- Respaldo y cuenta
   const respaldo = () => Share.share({ title: 'Respaldo de honorarios', message: JSON.stringify({ version: 1, exportado: new Date().toISOString(), datos: data }, null, 2) });
   const [delOpen, setDelOpen] = useState(false);
@@ -105,6 +116,7 @@ export function AjustesScreen() {
       <Card>
         <Label>Respaldo y sesión</Label>
         <Body muted>El plan gratis de Supabase no hace respaldos por ti. Exporta tus datos después de cada declaración.</Body>
+        {bioOk && <Row t="Bloquear con huella o rostro" v={bio} on={cambiarBio} />}
         <Button title="Respaldo completo (JSON)" onPress={respaldo} />
         <Button title="Cerrar sesión" onPress={() => supabase.auth.signOut()} />
         <Body muted>Sesión: {email}</Body>

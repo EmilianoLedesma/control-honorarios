@@ -25,7 +25,13 @@
     "plugins": [
       "expo-secure-store",
       "expo-font",
-      "expo-splash-screen"
+      "expo-splash-screen",
+      [
+        "expo-local-authentication",
+        {
+          "faceIDPermission": "Permite que Honorarios use Face ID para desbloquear la app."
+        }
+      ]
     ]
   }
 }

@@ -6,6 +6,7 @@ import { HomeScreen } from './screens/HomeScreen';
 import { FacturasScreen } from './screens/FacturasScreen';
 import { DeclararScreen } from './screens/DeclararScreen';
 import { SatScreen } from './screens/SatScreen';
+import { AjustesScreen } from './screens/AjustesScreen';
 import { supabase } from './lib/supabase';
 import { useStore } from './store';
 import { TabBar, Tab, TABS } from './components/TabBar';
@@ -50,6 +51,7 @@ export function Shell() {
           : ok && tab === 'facturas' ? <FacturasScreen />
           : ok && tab === 'declarar' ? <DeclararScreen mes={mes} />
           : ok && tab === 'sat' ? <SatScreen onNueva={() => setTab('facturas')} />
+          : ok && tab === 'ajustes' ? <AjustesScreen />
           : <Pendiente tab={tab} mes={mes} />}
         </Animated.View>
       </ScrollView>

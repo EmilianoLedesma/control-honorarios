@@ -25,6 +25,14 @@ export function plazo(mes: string): { txt: string; tone: Tone } {
   return { txt: `Faltan ${d} d`, tone: d <= 5 ? 'warn' : 'off' };
 }
 
+// Chip del plazo según el cumplimiento del mes: pagada, presentada sin pago, o el plazo normal.
+export function plazoMes(mes: string, m: Mes): { txt: string; tone: Tone } {
+  const e = Calc.estadoMes(m);
+  if (e === 'pagada') return { txt: 'Pagada', tone: 'good' };
+  if (e === 'presentada') return { txt: 'Presentada · falta pagar', tone: 'warn' };
+  return plazo(mes);
+}
+
 // Meses ya terminados que siguen sin marcarse como declarados (más reciente primero, máx. 12).
 export function mesesPendientes(facturas: Factura[], getMes: (m: string) => Mes): string[] {
   const fs = facturas.filter((f) => !f.cancelada);

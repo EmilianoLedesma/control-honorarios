@@ -3,6 +3,8 @@ import { supabase } from './lib/supabase';
 import type { Settings } from './lib/logic';
 import type { Cliente, Factura, Mes } from './types';
 
+export const mesVacio = (mes: string): Mes => ({ mes, iva_acreditable: 0, declarada: false, fecha_presentacion: null, fecha_pago: null, monto_pagado: null, num_operacion: null });
+
 // Capa de datos móvil: mismas tablas y RLS que la web (cada usuario solo ve lo suyo).
 type Data = { settings: Settings; clientes: Cliente[]; facturas: Factura[]; meses: Mes[] };
 const EMPTY: Data = { settings: {}, clientes: [], facturas: [], meses: [] };
@@ -45,7 +47,7 @@ export function DataProvider({ userId, email, children }: { userId: string; emai
         settings: ((s.data?.[0] as { data?: Settings } | undefined)?.data) ?? {},
         clientes: (c.data ?? []) as Cliente[],
         facturas: ((f.data ?? []) as Factura[]).map(normFactura),
-        meses: ((m.data ?? []) as Mes[]).map((x) => ({ ...x, iva_acreditable: Number(x.iva_acreditable) || 0 })),
+        meses: ((m.data ?? []) as Mes[]).map((x) => ({ ...mesVacio(x.mes), ...x, iva_acreditable: Number(x.iva_acreditable) || 0, monto_pagado: x.monto_pagado == null ? null : Number(x.monto_pagado) })),
       });
     } catch (e) { setError(String((e as Error).message ?? e)); } finally { setLoading(false); }
   }, []);
@@ -81,9 +83,9 @@ export function DataProvider({ userId, email, children }: { userId: string; emai
       fail((await supabase.from('facturas').delete().eq('id', id)).error);
       setData((d) => ({ ...d, facturas: d.facturas.filter((f) => f.id !== id) }));
     },
-    getMes: (mes) => data.meses.find((m) => m.mes === mes) ?? { mes, iva_acreditable: 0, declarada: false },
+    getMes: (mes) => data.meses.find((m) => m.mes === mes) ?? mesVacio(mes),
     async saveMes(mes, patch) {
-      const row = { ...(data.meses.find((m) => m.mes === mes) ?? { mes, iva_acreditable: 0, declarada: false }), ...patch, mes };
+      const row = { ...(data.meses.find((m) => m.mes === mes) ?? mesVacio(mes)), ...patch, mes };
       fail((await supabase.from('meses').upsert({ ...row, user_id: userId })).error);
       setData((d) => ({ ...d, meses: d.meses.some((m) => m.mes === mes) ? d.meses.map((m) => (m.mes === mes ? row : m)) : [...d.meses, row] }));
     },

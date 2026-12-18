@@ -1,6 +1,6 @@
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { Calc } from '../lib/logic';
-import { estado, fmtFecha, mesesPendientes, money, plazo, sum, todayStr } from '../lib/format';
+import { estado, fmtFecha, mesesPendientes, money, plazoMes, sum, todayStr } from '../lib/format';
 import { useStore } from '../store';
 import { Body, Button, Card, Chip, Label, Money } from '../components/ui';
 import { ProgressBar, useCountUp } from '../components/motion';
@@ -43,7 +43,7 @@ export function HomeScreen({ onTab, onOpenMes, onCobrar }: Props) {
   const pendMeses = mesesPendientes(fs, getMes);
   const hm = pendMeses[0] ?? mes;
   const hd = hm === mes ? dec : decl(hm);
-  const pz = plazo(hm);
+  const pz = plazoMes(hm, getMes(hm));
   const mesNombre = Calc.mesLabel(mes).split(' de ')[0];
 
   return (
@@ -73,7 +73,7 @@ export function HomeScreen({ onTab, onOpenMes, onCobrar }: Props) {
 
       {pendMeses.slice(1).length > 0 && <Label>También pendientes</Label>}
       {pendMeses.slice(1).map((m) => {
-        const d = decl(m), p = plazo(m);
+        const d = decl(m), p = plazoMes(m, getMes(m));
         return (
           <Pressable key={m} style={s.row} onPress={() => onOpenMes(m)} accessibilityRole="button">
             <View style={{ flex: 1 }}><Text style={s.t1}>{Calc.mesLabel(m)}</Text><Text style={s.t2}>Límite {fmtFecha(Calc.limite17(m).fecha)}{d.sinCobros ? ' · sin cobros' : ''}</Text></View>

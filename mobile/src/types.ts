@@ -12,4 +12,7 @@ export type Factura = {
   sat: { formaPago?: string; metodoPago?: string; claveProd?: string; claveUnidad?: string };
 };
 
-export type Mes = { mes: string; iva_acreditable: number; declarada: boolean };
+export type Mes = {
+  mes: string; iva_acreditable: number; declarada: boolean;
+  fecha_presentacion: string | null; fecha_pago: string | null; monto_pagado: number | null; num_operacion: string | null;
+};

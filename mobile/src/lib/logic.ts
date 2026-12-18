@@ -1,6 +1,6 @@
 // Lógica compartida con la web (copiada por `npm run sync`). Se carga con require porque son módulos UMD.
 import { DOMParser } from '@xmldom/xmldom';
-import type { Factura } from '../types';
+import type { Factura, Mes } from '../types';
 
 export type Settings = { nombre?: string; rfc?: string; cp?: string; limite?: number; iva?: number; retIsr?: number; retIva?: number; tabla?: [number, number][] };
 export type Cfg = { iva: number; retIsr: number; retIva: number; limite: number; tabla: [number, number][] };
@@ -9,6 +9,7 @@ export type Declaracion = {
   mes: string; cobradas: Factura[]; ingresos: number; ivaCobrado: number; retIsr: number; retIva: number; tasa: number;
   isrCausado: number; isrPagar: number; isrFavor: number; ivaAcreditable: number; ivaPagar: number; ivaFavor: number; totalPagar: number; sinCobros: boolean;
 };
+export type Aviso = { id: string; mes: string; tipo: 'antes' | 'dia'; cuando: string; total: number };
 type CalcT = {
   r2(n: number): number; config(s?: Settings): Cfg;
   montos(monto: number, o: { ivaIncluido?: boolean; retIsrOn?: boolean; retIvaOn?: boolean }, c?: Cfg): Montos;
@@ -16,6 +17,10 @@ type CalcT = {
   mesDe(f?: string | null): string; nextMes(k: string): string; prevMes(k: string): string; mesLabel(k: string): string; fechaLarga(s: string): string; diasEntre(a: string, b: string): number;
   limite17(mes: string): { fecha: string; movida: boolean };
   declaracion(mes: string, facturas: Factura[], cfg: Cfg, extra: { ivaAcreditable?: number }): Declaracion;
+  sumaDias(fecha: string, n: number): string;
+  estadoMes(m: Pick<Mes, 'declarada' | 'fecha_pago'>): 'pendiente' | 'presentada' | 'pagada';
+  avisosPendientes(hoy: string, meses: Mes[], facturas: Factura[], cfg: Cfg, cuantos?: number): Aviso[];
+  icsDeclaracion(): string;
 };
 export type CfdiResult = {
   error?: string; uuid: string; fecha: string; folio: string; subtotal: number; iva: number; retIsr: number; retIva: number; total: number; concepto: string; emisorRfc: string;

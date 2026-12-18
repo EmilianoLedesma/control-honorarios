@@ -28,4 +28,6 @@ assert.strictEqual(r.iva, 160);       // solo el traslado global, no el del conc
 assert.strictEqual(r.retIsr, 12.5);
 assert.strictEqual(r.retIva, 0);      // el XML manda: no hay retención de IVA
 assert.strictEqual(Calc.r2(r.subtotal + r.iva - r.retIsr - r.retIva), 1147.5);
+assert.strictEqual(typeof Calc.estadoMes, 'function');       // el sync trae las funciones de cumplimiento
+assert.strictEqual(typeof Calc.avisosPendientes, 'function');
 console.log('ok - shared.test.js');

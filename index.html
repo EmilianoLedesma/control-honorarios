@@ -2,36 +2,126 @@
 <html lang="es-MX">
 <head>
   <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="theme-color" content="#f3f0ee">
+  <title>Diecisiete: cuánto apartar para el SAT en RESICO</title>
+  <meta name="description" content="Registra tus facturas y cobros, calcula tu ISR e IVA mensual en RESICO y sabe cuánto apartar antes del día 17. Para personas que cobran por honorarios.">
+  <link rel="canonical" href="https://control-honorarios.emilianoledesmaledesma.workers.dev/">
+  <meta property="og:type" content="website">
+  <meta property="og:locale" content="es_MX">
+  <meta property="og:title" content="Diecisiete: cuánto apartar para el SAT en RESICO">
+  <meta property="og:description" content="Facturas, cobros y declaración mensual de ISR e IVA en un solo lugar. Sin contador de por medio para llevar tu control.">
+  <meta property="og:url" content="https://control-honorarios.emilianoledesmaledesma.workers.dev/">
+  <meta property="og:image" content="https://control-honorarios.emilianoledesmaledesma.workers.dev/img/og.png">
+  <meta property="og:image:width" content="1200">
+  <meta property="og:image:height" content="630">
+  <meta property="og:image:alt" content="Diecisiete: sabe cuánto apartar antes de que llegue el 17">
+  <meta name="twitter:card" content="summary_large_image">
   <link rel="manifest" href="manifest.webmanifest">
   <link rel="icon" href="icons/icon.svg" type="image/svg+xml">
   <link rel="apple-touch-icon" href="icons/icon-180.png">
-  <meta name="apple-mobile-web-app-capable" content="yes">
-  <meta name="apple-mobile-web-app-title" content="Honorarios">
-  <title>Control de honorarios</title>
-  <meta name="description" content="Control personal de facturas por honorarios en RESICO: cobros, declaración mensual de ISR e IVA, importación de XML y borrador para el facturador del SAT.">
-  <meta name="robots" content="noindex">
-  <link rel="stylesheet" href="css/styles.css">
+  <link rel="stylesheet" href="css/landing.css">
 </head>
 <body>
-  <header class="top">
-    <div class="brand"><h1>Control de honorarios</h1><span class="tag">RESICO</span></div>
-  </header>
-  <div id="banner"></div>
-  <main class="wrap" id="view" tabindex="-1"><div class="panel"><p class="muted">Cargando…</p></div></main>
-  <button class="fab" id="fab" data-act="nuevaFactura" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>Factura</button>
-  <nav class="nav" id="tabs" aria-label="Secciones" hidden></nav>
-  <div id="modal-root"></div>
-  <div class="toast" id="toast" role="status" hidden></div>
-  <input type="file" id="xmlfile" accept=".xml,text/xml,application/xml" multiple hidden>
+  <a class="skip" href="#inicio">Saltar al contenido</a>
+  <div class="prog" aria-hidden="true"></div>
+  <header class="bar"><div class="wrap">
+    <a class="logo" href="./"><i aria-hidden="true"></i>Diecisiete</a>
+    <nav aria-label="Secciones"><a href="#funciones">Qué hace</a><a href="#como">Cómo funciona</a><a href="#privacidad">Privacidad</a><a href="#preguntas">Preguntas</a></nav>
+    <a class="btn dark" href="app/">Entrar</a>
+  </div></header>
 
-  <script src="js/config.js"></script>
-  <script src="vendor/supabase.js"></script>
-  <script src="js/calc.js"></script>
-  <script src="js/cfdi.js"></script>
-  <script src="js/store.js"></script>
-  <script src="js/app.js"></script>
-  <script src="js/actions.js"></script>
+  <main id="inicio" tabindex="-1">
+    <div class="wrap hero">
+      <div>
+        <span class="eyebrow">Para quien cobra por honorarios · RESICO</span>
+        <h1 aria-label="Sabe cuánto apartar antes de que llegue el 17."><span class="w" style="--i:0" aria-hidden="true">Sabe</span> <span class="w" style="--i:1" aria-hidden="true">cuánto</span> <em class="w" style="--i:2" aria-hidden="true">apartar</em> <span class="w" style="--i:3" aria-hidden="true">antes</span> <span class="w" style="--i:4" aria-hidden="true">de</span> <span class="w" style="--i:5" aria-hidden="true">que</span> <span class="w" style="--i:6" aria-hidden="true">llegue</span> <span class="w" style="--i:7" aria-hidden="true">el&nbsp;17.</span></h1>
+        <p class="lead fx" style="--d:.55s">Registra tus facturas y cobros, y la app calcula tu ISR e IVA del mes con la tabla de RESICO. Un número claro, sin hojas de cálculo.</p>
+        <p class="que fx" style="--d:.65s"><strong>¿Qué es RESICO?</strong> Un régimen fiscal simplificado para personas físicas: pagas un porcentaje bajo sobre lo que realmente cobras, sin IVA de por medio en el cálculo del ISR.</p>
+        <div class="cta fx" style="--d:.75s"><a class="btn signal" href="app/?registro=1">Crear mi cuenta</a><a class="btn" href="app/?demo=1">Ver cómo funciona</a></div>
+        <p class="note fx" style="--d:.85s">Gratis para uso personal. El ejemplo usa datos ficticios y no se guarda nada.</p>
+      </div>
+      <div class="stage" aria-hidden="true">
+        <div class="phone"><img src="img/app-resumen.webp" alt="" width="1170" height="2340"></div>
+        <div class="phone"><img src="img/app-declaracion.webp" alt="" width="1170" height="2340"></div>
+      </div>
+    </div>
+
+    <section id="funciones"><div class="wrap">
+      <div class="head"><span class="eyebrow">Qué hace</span><h2>Lo que necesitas cada mes, nada más.</h2><p>Pensada para quien acaba de empezar a emitir facturas y no quiere perderse entre porcentajes.</p></div>
+      <div class="grid">
+        <article class="card big"><span class="ico"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v18M17 7.5c0-1.9-2.2-3-5-3s-5 1.1-5 3 2.2 2.8 5 3.5 5 1.6 5 3.5-2.2 3-5 3-5-1.1-5-3"/></svg></span><h3>Cuánto apartar</h3><p>Al abrir la app ves el monto del mes: ISR más IVA, con la fecha límite y los días que faltan. Si el 17 cae en fin de semana, lo recorre al lunes.</p></article>
+        <article class="card"><span class="ico"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 6h12M8 12h12M8 18h12M4 6h.01M4 12h.01M4 18h.01"/></svg></span><h3>Facturas y cobros</h3><p>Lleva qué facturaste, qué ya te pagaron y qué sigue pendiente. En RESICO el ISR se calcula sobre lo cobrado, y aquí se ve así.</p></article>
+        <article class="card"><span class="ico"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8zM14 3v5h5M9 13h6M9 17h6"/></svg></span><h3>Importa tu XML</h3><p>Sube el XML timbrado y los montos quedan exactos, con sus retenciones reales. Si hay XML, manda el XML.</p></article>
+        <article class="card"><span class="ico"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="8" y="3" width="12" height="14" rx="2"/><path d="M16 17v2a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V9a2 2 0 0 1 2-2h2"/></svg></span><h3>Borrador para el facturador</h3><p>Datos listos para copiar al facturador gratuito del SAT, campo por campo, para que no se te pase nada.</p></article>
+        <article class="card"><span class="ico"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3M4.9 4.9l2.1 2.1M17 17l2.1 2.1M19.1 4.9 17 7M7 17l-2.1 2.1"/></svg></span><h3>Retenciones por cliente</h3><p>No todos retienen igual: unos solo ISR, otros también IVA. Lo configuras por cliente y no se supone nada.</p></article>
+      </div>
+      <div class="desk"><img src="img/escritorio.webp" alt="La app en escritorio: monto a apartar del mes, cobros y avance contra el tope anual" width="2560" height="1600" loading="lazy"></div>
+    </div></section>
+
+    <section id="como"><div class="wrap">
+      <div class="head"><span class="eyebrow">Cómo funciona</span><h2>Cuatro pasos y listo.</h2></div>
+      <ol class="pasos">
+        <li><h3>Crea tu cuenta</h3><p>Con tu correo. Captura tu RFC y código postal, y a quien te paga.</p></li>
+        <li><h3>Registra tu factura</h3><p>A mano o importando el XML que te da el SAT al timbrar.</p></li>
+        <li><h3>Marca cuando te paguen</h3><p>El cobro es lo que cuenta para el mes en RESICO.</p></li>
+        <li><h3>Declara con el número listo</h3><p>Copia el resumen, presenta en el portal del SAT y marca el mes como pagado.</p></li>
+      </ol>
+    </div></section>
+
+    <section id="privacidad"><div class="wrap"><div class="priv">
+      <div><span class="eyebrow" style="color:#c9c5bf">Privacidad</span><h2 style="margin-top:14px">Tus datos fiscales son solo tuyos.</h2><p>Cada cuenta ve únicamente su información: está aislada por usuario a nivel de base de datos, no solo en la pantalla.</p></div>
+      <ul>
+        <li>Nadie más que tú puede leer o modificar tus facturas, clientes y ajustes.</li>
+        <li>No pedimos tu contraseña del SAT ni tu e.firma. Nunca.</li>
+        <li>Exporta todo a CSV o JSON cuando quieras.</li>
+        <li>Puedes borrar tu cuenta y todos tus datos desde Ajustes.</li>
+      </ul>
+    </div></div></section>
+
+    <section id="preguntas"><div class="wrap">
+      <div class="head"><span class="eyebrow">Preguntas</span><h2>Lo que conviene saber.</h2></div>
+      <details><summary>¿Reemplaza a mi contador?</summary><p>No. Es una herramienta de control y cálculo personal. No es asesoría fiscal; si tu situación tiene casos especiales, consulta a un contador.</p></details>
+      <details><summary>¿Timbra mis facturas o se conecta al SAT?</summary><p>No. El facturador gratuito del SAT no ofrece conexión para apps. Aquí preparas los datos, timbras en el portal del SAT y luego importas el XML para que los montos queden exactos.</p></details>
+      <details><summary>¿Qué tasas usa?</summary><p>La tabla mensual de ISR de RESICO para personas físicas, IVA al 16 % y retención de ISR de 1.25 % cuando te paga una persona moral. Las tasas se pueden ajustar en la app si el SAT las actualiza. La retención de IVA no se asume: depende del cliente y del servicio.</p></details>
+      <details><summary>¿Funciona en el celular?</summary><p>Sí. Se usa desde el navegador y se puede instalar en la pantalla de inicio. También se trabaja en una app nativa para Android.</p></details>
+      <details><summary>¿Cuánto cuesta?</summary><p>Por ahora es un proyecto personal de uso gratuito.</p></details>
+    </div></section>
+
+    <section><div class="wrap final">
+      <h2>Que el 17 deje de dar susto.</h2>
+      <div class="cta" style="justify-content:center;margin:0"><a class="btn signal" href="app/?registro=1">Crear mi cuenta</a><a class="btn" href="app/">Ya tengo cuenta</a></div>
+    </div></section>
+  </main>
+
+  <footer class="foot"><div class="wrap">
+    <div class="foot-top">
+      <div class="foot-brand">
+        <a class="logo" href="./"><i aria-hidden="true"></i>Diecisiete</a>
+        <p>Sabe cuánto apartar para el SAT, mes a mes. Hecho en Querétaro por una persona que también cobra por honorarios.</p>
+        <a class="btn signal" href="app/?registro=1">Crear mi cuenta</a>
+      </div>
+      <nav class="foot-cols" aria-label="Pie de página">
+        <div><h3>Producto</h3><a href="#funciones">Qué hace</a><a href="#como">Cómo funciona</a><a href="#preguntas">Preguntas</a></div>
+        <div><h3>La app</h3><a href="app/">Entrar</a><a href="app/?registro=1">Crear cuenta</a><a href="app/?demo=1">Ver ejemplo</a></div>
+        <div><h3>Proyecto</h3><a href="privacidad/">Aviso de privacidad</a><a href="https://github.com/EmilianoLedesma/control-honorarios" rel="noopener">Código en GitHub</a></div>
+      </nav>
+    </div>
+    <div class="foot-bot">
+      <p>Herramienta de apoyo para llevar tu control; no constituye asesoría fiscal, contable ni legal. Las cifras dependen de los datos que captures y de las tasas vigentes del SAT.</p>
+      <p>© 2026 Emiliano Ledesma · Querétaro, México</p>
+    </div>
+  </div></footer>
+
+  <script>
+  // Respaldo para navegadores sin animaciones por scroll en CSS: IntersectionObserver
+  (function () {
+    if (CSS.supports('animation-timeline', 'view()') || matchMedia('(prefers-reduced-motion: reduce)').matches || !('IntersectionObserver' in window)) return;
+    var els = document.querySelectorAll('.head, .card, .pasos li, .priv, .desk, details, .final > *');
+    document.documentElement.classList.add('io');
+    var io = new IntersectionObserver(function (es) { es.forEach(function (e) { if (e.isIntersecting) { e.target.classList.add('in'); io.unobserve(e.target); } }); }, { threshold: .15 });
+    els.forEach(function (el, i) { el.style.transitionDelay = ((i % 4) * 70) + 'ms'; io.observe(el); });
+  })();
+  </script>
 </body>
 </html>

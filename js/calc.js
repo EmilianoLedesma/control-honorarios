@@ -44,6 +44,27 @@
     return { subtotal, iva, retIsr, retIva, total };
   }
 
+  /**
+   * Cálculo inverso: dado lo que te depositan (neto), obtiene el honorario sin IVA.
+   * Usa las mismas retenciones que `montos` y ajusta centavos para que el total coincida.
+   * Devuelve los mismos campos que `montos` más `exacto` (false si ningún subtotal da ese neto al centavo).
+   */
+  function desdeNeto(neto, opts, cfg) {
+    const o = opts || {};
+    const c = cfg || DEFAULTS;
+    const n = num(neto);
+    const factor = 1 + (c.iva - (o.retIsrOn ? c.retIsr : 0) - (o.retIvaOn ? c.retIva : 0)) / 100;
+    const base = r2(n / factor);
+    let mejor = null;
+    for (let d = -5; d <= 5; d++) {
+      const m = montos(r2(base + d / 100), { retIsrOn: o.retIsrOn, retIvaOn: o.retIvaOn }, c);
+      const dif = Math.abs(m.total - n);
+      if (!mejor || dif < mejor.dif - 1e-9) mejor = { m, dif };
+      if (dif < 0.005) break;
+    }
+    return Object.assign({}, mejor.m, { exacto: mejor.dif < 0.005 });
+  }
+
   /** Tasa mensual de ISR RESICO según el ingreso cobrado del mes. */
   function tasaIsr(ingresos, tabla) {
     const t = tabla || DEFAULTS.tabla;
@@ -107,5 +128,5 @@
     };
   }
 
-  return { r2, DEFAULTS, MESES, config, montos, tasaIsr, mesDe, nextMes, prevMes, mesLabel, fechaLarga, diasEntre, limite17, declaracion };
+  return { r2, DEFAULTS, MESES, config, montos, desdeNeto, tasaIsr, mesDe, nextMes, prevMes, mesLabel, fechaLarga, diasEntre, limite17, declaracion };
 });

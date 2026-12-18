@@ -62,20 +62,48 @@
   function banner() {
     const b = $('#banner');
     if (Store.mode === 'memory') {
-      b.innerHTML = '<div class="banner warn"><span>Estás viendo <strong>datos de ejemplo</strong>. Nada se guarda.</span><button class="btn small" data-act="salirDemo">Salir del ejemplo</button></div>';
+      b.innerHTML = '<div class="banner warn" role="region" aria-label="Modo demostración"><span>Estás viendo <strong>datos de ejemplo</strong>. Nada se guarda.</span><button class="btn small" data-act="salirDemo">Salir del ejemplo</button></div>';
     } else b.innerHTML = '';
   }
   function render() {
+    document.body.classList.toggle('sin-sesion', !ready);
     const tabs = $('#tabs');
     if (!ready) { tabs.hidden = true; $('#fab').hidden = true; return; }
     tabs.hidden = false;
     tabs.innerHTML = TABS.map(([k, t]) => '<button data-act="tab" data-tab="' + k + '"' + (ui.tab === k ? ' aria-current="page"' : '') + '><svg viewBox="0 0 24 24" aria-hidden="true">' + ICONS[k] + '</svg><span>' + t + '</span></button>').join('');
     $('#fab').hidden = !(ui.tab === 'resumen' || ui.tab === 'facturas') || !(S().clientes.length || S().facturas.length);
-    document.title = 'Control de honorarios · ' + (TABS.find((x) => x[0] === ui.tab) || [])[1];
+    document.title = 'Diecisiete · ' + (TABS.find((x) => x[0] === ui.tab) || [])[1];
     banner();
     const fn = { resumen: A.vResumen, facturas: A.vFacturas, declaracion: A.vDeclaracion, borrador: A.vBorrador, ajustes: A.vAjustes }[ui.tab] || A.vResumen;
-    $('#view').innerHTML = fn();
+    const v = $('#view'), cambio = prevTab !== ui.tab;
+    prevTab = ui.tab;
+    v.dataset.tab = ui.tab;
+    v.classList.toggle('enter', cambio);   // la animación de entrada solo al cambiar de pestaña
+    v.innerHTML = fn();
+    if (cambio) countUp();
   }
+  let prevTab = null;
+  const reduceMotion = () => window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches;
+  // El monto del héroe sube desde cero; al terminar se restaura el HTML original
+  function countUp() {
+    const el = $('#view .amount[data-v]');
+    if (!el || reduceMotion()) return;
+    const to = Number(el.dataset.v) || 0, html = el.innerHTML;
+    if (!to) return;
+    const F = new Intl.NumberFormat('es-MX', { style: 'currency', currency: 'MXN' });
+    const t0 = performance.now(), D = 900;
+    const step = (t) => {
+      if (!el.isConnected) return;
+      const k = Math.min(1, (t - t0) / D), e = 1 - Math.pow(1 - k, 3);
+      if (k >= 1) { el.innerHTML = html; return; }
+      const txt = F.format(to * e), i = txt.lastIndexOf('.');
+      el.innerHTML = i < 0 ? esc(txt) : esc(txt.slice(0, i)) + '<small>' + esc(txt.slice(i)) + '</small>';
+      requestAnimationFrame(step);
+    };
+    requestAnimationFrame(step);
+  }
+  // Transición suave entre pestañas donde el navegador la soporta
+  function swap(fn) { if (document.startViewTransition && !reduceMotion()) document.startViewTransition(fn); else fn(); }
   function fromHash() { const h = location.hash.slice(1); if (KEYS.includes(h)) ui.tab = h; }
   function go(tab) { ui.tab = tab; if (location.hash !== '#' + tab) location.hash = tab; else render(); window.scrollTo(0, 0); const v = $('#view'); if (v) v.focus({ preventScroll: true }); }
 
@@ -106,7 +134,8 @@
   }
   const campoMail = '<label class="field"><span>Correo</span><input id="a-mail" type="email" autocomplete="username" required></label>';
   const campoPass = (lbl) => '<label class="field"><span>' + lbl + '</span><input id="a-pass" type="password" autocomplete="new-password" minlength="8" required></label>';
-  const showSignup = (msg, ok) => showAuth('f-signup', 'Crear cuenta', campoMail + campoPass('Contraseña (mínimo 8 caracteres)'), 'Crear cuenta', msg, ok);
+  const avisoPriv = '<p class="hint">Al crear tu cuenta aceptas el <a href="../privacidad/" target="_blank" rel="noopener">aviso de privacidad</a>.</p>';
+  const showSignup = (msg, ok) => showAuth('f-signup', 'Crear cuenta', campoMail + campoPass('Contraseña (mínimo 8 caracteres)') + avisoPriv, 'Crear cuenta', msg, ok);
   const showForgot = (msg, ok) => showAuth('f-forgot', 'Recuperar contraseña', campoMail, 'Enviar enlace', msg, ok);
   const showNewPass = (msg) => showAuth('f-newpass', 'Nueva contraseña', campoPass('Nueva contraseña (mínimo 8 caracteres)'), 'Guardar contraseña', msg);
   const authMsg = (e) => {
@@ -163,10 +192,12 @@
   async function start() { await Store.loadAll(); ready = true; fromHash(); render(); }
   async function boot() {
     fromHash();
+    const q = new URLSearchParams(location.search);
+    if (q.has('demo')) { ACT.demo(); return; }  // enlace de la landing: recorrer con datos de ejemplo
     if (!Store.configured()) { showSetup(); return; }
     // El enlace del correo de recuperación abre una sesión temporal: pedir contraseña nueva antes de entrar.
     Store.onRecovery = () => { recovering = true; showNewPass(); };
-    try { const u = await Store.initRemote(); if (recovering) return; if (!u) { showLogin(); return; } await start(); } catch (e) {
+    try { const u = await Store.initRemote(); if (recovering) return; if (!u) { if (q.has('registro')) showSignup(); else showLogin(); return; } await start(); } catch (e) {
       console.error(e);
       $('#view').innerHTML = '<section class="panel"><h2>No pude conectar con Supabase</h2><p class="muted">' + esc((e && e.message) || e) + '</p>' +
         '<p>Revisa la URL y la clave en <code>js/config.js</code>, y que tu proyecto no esté pausado (se reactiva desde el panel de Supabase).</p></section>';
@@ -208,11 +239,12 @@
       '<form id="f-factura" data-id="' + (f ? esc(f.id) : '') + '" style="display:grid;gap:14px"><div class="grid2">' +
       '<label class="field"><span>Cliente</span><select id="ff-cliente"' + dis + '>' + cl.map((c) => '<option value="' + esc(c.id) + '"' + (c.id === v.cliente_id ? ' selected' : '') + '>' + esc(c.nombre) + '</option>').join('') + (huerfano ? '<option value="" selected>' + esc(f.cliente_nombre) + ' (ya no está en Clientes)</option>' : '') + '</select></label>' +
       '<label class="field"><span>Fecha de emisión</span><input id="ff-fecha" type="date" value="' + esc(v.fecha) + '" required' + dis + '></label>' +
-      '<label class="field"><span>Folio</span><input id="ff-folio" value="' + esc(v.folio) + '"></label>' +
+      '<label class="field"><span>Folio</span><input id="ff-folio" value="' + esc(v.folio) + '"><span class="hint warn" id="ff-folio-w" role="status" hidden></span></label>' +
       '<label class="field"><span>Monto ($)</span><input id="ff-monto" type="number" min="0" step="0.01" inputmode="decimal" value="' + esc(v.monto) + '" required' + dis + '></label>' +
       '<label class="field" style="grid-column:1/-1"><span>Concepto</span><textarea id="ff-concepto">' + esc(v.concepto) + '</textarea></label></div>' +
       '<div style="display:grid;gap:6px">' +
-      '<label class="check"><input type="checkbox" id="ff-incl"' + (v.iva_incluido ? ' checked' : '') + dis + '><span>El monto ya incluye IVA</span></label>' +
+      '<label class="field"><span>El monto que escribiste es…</span><select id="ff-modo"' + dis + '>' +
+        [['sin', 'El honorario, antes de IVA'], ['incl', 'El total con IVA incluido'], ['neto', 'Lo que me depositan (neto)']].map(([k, t]) => '<option value="' + k + '"' + (k === (v.iva_incluido ? 'incl' : 'sin') ? ' selected' : '') + '>' + t + '</option>').join('') + '</select></label>' +
       '<label class="check"><input type="checkbox" id="ff-risr"' + (v.ret_isr_on ? ' checked' : '') + dis + '><span>Me retienen ISR (1.25 % si paga una persona moral)</span></label>' +
       '<label class="check"><input type="checkbox" id="ff-riva"' + (v.ret_iva_on ? ' checked' : '') + dis + '><span>Me retienen parte del IVA</span></label></div>' +
       '<div class="preview" id="ff-prev"></div>' +
@@ -228,15 +260,30 @@
       '<footer><div class="left">' + (f ? '<button type="button" class="btn" data-act="toggleCancel" data-id="' + esc(f.id) + '">' + (f.cancelada ? 'Reactivar' : 'Marcar cancelada') + '</button>' +
         '<button type="button" class="btn danger" data-act="delAsk">Eliminar</button><span id="del-confirm" hidden>¿Seguro? <button type="button" class="btn danger small" data-act="delDo" data-id="' + esc(f.id) + '">Sí, eliminar</button></span>' : '') + '</div>' +
       '<button type="button" class="btn" data-act="closeModal">Cancelar</button><button type="submit" class="btn primary">Guardar</button></footer></form>');
-    updatePrev(f);
+    updatePrev(f); checkFolio();
+  }
+  // Aviso (no bloquea) si el folio ya lo usa otra factura
+  function checkFolio() {
+    const inp = $('#ff-folio'), w = $('#ff-folio-w'); if (!inp || !w) return;
+    const id = $('#f-factura').dataset.id, val = inp.value.trim();
+    const dup = val && S().facturas.find((x) => x.id !== id && String(x.folio).trim() === val);
+    w.hidden = !dup;
+    w.textContent = dup ? 'El folio ' + val + ' ya está en una factura de ' + dup.cliente_nombre + '. Puedes guardarlo igual.' : '';
+  }
+  // Montos según lo que el usuario dice que escribió (honorario, total con IVA o neto)
+  function montosForm() {
+    const modo = $('#ff-modo').value, o = { retIsrOn: $('#ff-risr').checked, retIvaOn: $('#ff-riva').checked }, monto = num('ff-monto');
+    if (modo === 'neto') return Calc.desdeNeto(monto, o, cfg());
+    return montos(monto, Object.assign({ ivaIncluido: modo === 'incl' }, o), cfg());
   }
   function updatePrev(f) {
     const box = $('#ff-prev'); if (!box) return;
     let m;
     if (f && f.uuid_cfdi) m = { subtotal: f.subtotal, iva: f.iva, retIsr: f.ret_isr, retIva: f.ret_iva, total: f.total };
-    else m = montos(num('ff-monto'), { ivaIncluido: $('#ff-incl').checked, retIsrOn: $('#ff-risr').checked, retIvaOn: $('#ff-riva').checked }, cfg());
+    else m = montosForm();
     const r = (t, x, neg) => '<div><span>' + t + '</span><span class="num">' + (neg && x ? '− ' : '') + money(x) + '</span></div>';
-    box.innerHTML = r('Honorario sin IVA', m.subtotal) + r('IVA', m.iva) + r('Retención de ISR', m.retIsr, true) + r('Retención de IVA', m.retIva, true) + '<div><strong>Te depositan</strong><strong class="num">' + money(m.total) + '</strong></div>';
+    box.innerHTML = r('Honorario sin IVA', m.subtotal) + r('IVA', m.iva) + r('Retención de ISR', m.retIsr, true) + r('Retención de IVA', m.retIva, true) + '<div><strong>Te depositan</strong><strong class="num">' + money(m.total) + '</strong></div>' +
+      (m.exacto === false ? '<p class="hint warn">No existe un honorario que dé exactamente ese neto al centavo; este es el más cercano.</p>' : '');
   }
   async function saveFacturaForm(form) {
     const id = form.dataset.id, f = id ? S().facturas.find((x) => x.id === id) : null;
@@ -254,9 +301,11 @@
       sat: { formaPago: $('#ff-forma').value, metodoPago: $('#ff-metodo').value, claveProd: $('#ff-prod').value.trim(), claveUnidad: $('#ff-unidad').value.trim() || 'E48' },
     });
     if (!xml) {
-      const o = { ivaIncluido: $('#ff-incl').checked, retIsrOn: $('#ff-risr').checked, retIvaOn: $('#ff-riva').checked };
-      const m = montos(monto, o, cfg());
-      Object.assign(row, { fecha: $('#ff-fecha').value, monto, iva_incluido: o.ivaIncluido, ret_isr_on: o.retIsrOn, ret_iva_on: o.retIvaOn, subtotal: m.subtotal, iva: m.iva, ret_isr: m.retIsr, ret_iva: m.retIva, total: m.total, origen: row.origen || 'manual' });
+      const modo = $('#ff-modo').value, o = { ivaIncluido: modo === 'incl', retIsrOn: $('#ff-risr').checked, retIvaOn: $('#ff-riva').checked };
+      const m = montosForm();
+      // En modo neto se guarda el honorario ya calculado (sin IVA): no cambia el esquema de la base
+      const montoGuardado = modo === 'neto' ? m.subtotal : monto;
+      Object.assign(row, { fecha: $('#ff-fecha').value, monto: montoGuardado, iva_incluido: o.ivaIncluido, ret_isr_on: o.retIsrOn, ret_iva_on: o.retIvaOn, subtotal: m.subtotal, iva: m.iva, ret_isr: m.retIsr, ret_iva: m.retIva, total: m.total, origen: row.origen || 'manual' });
     }
     if (!f) { delete row.id; row.cancelada = false; }
     const ok = await guarded(() => Store.saveFactura(row));
@@ -362,7 +411,7 @@
     scrim: (b, e) => { if (e.target === b) closeModal(); },
     closeModal,
     demo: () => { Store.mode = 'memory'; Store.data = demoData(); ready = true; ui.tab = 'resumen'; render(); },
-    salirDemo: () => location.reload(),
+    salirDemo: () => { location.href = location.pathname; },
     nuevaFactura: () => openFactura(),
     editFactura: (b) => openFactura(b.dataset.id),
     cobrar: (b) => openCobro(b.dataset.id),
@@ -418,11 +467,13 @@
     else if (k === 'ivaAcred') { await guarded(() => Store.saveMes(ui.mes, { iva_acreditable: Math.max(0, parseFloat(el.value) || 0) })); render(); }
     else if (k === 'declarada') { await guarded(() => Store.saveMes(ui.mes, { declarada: el.checked })); render(); }
     if (el.closest('#f-factura')) updatePrev(null);
+    if (el.id === 'ff-folio') checkFolio();
   });
   document.addEventListener('input', (e) => {
     if (e.target.closest && e.target.closest('#f-factura')) {
       const id = $('#f-factura').dataset.id;
       updatePrev(id ? S().facturas.find((x) => x.id === id) : null);
+      if (e.target.id === 'ff-folio') checkFolio();
     }
   });
   document.addEventListener('submit', async (e) => {
@@ -450,7 +501,7 @@
     if (e.shiftKey && document.activeElement === first) { e.preventDefault(); last.focus(); }
     else if (!e.shiftKey && document.activeElement === last) { e.preventDefault(); first.focus(); }
   });
-  window.addEventListener('hashchange', () => { fromHash(); if (ready) render(); });
+  window.addEventListener('hashchange', () => { fromHash(); if (ready) swap(render); });
 
   root.addEventListener('DOMContentLoaded', boot);
   root.AppTest = { render, demoData };

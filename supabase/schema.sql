@@ -1,4 +1,4 @@
--- Control de honorarios: esquema para Supabase (Postgres).
+-- Diecisiete (control de honorarios RESICO): esquema para Supabase (Postgres).
 -- Pégalo completo en Supabase > SQL Editor > New query > Run.
 -- Cada tabla tiene seguridad por fila (RLS): una persona solo ve y cambia sus propios datos.
 

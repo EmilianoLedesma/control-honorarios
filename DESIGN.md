@@ -1,4 +1,4 @@
-# DESIGN.md — Control de honorarios
+# DESIGN.md — Diecisiete
 
 Sistema visual "Crema". Móvil primero (uso principal: teléfono); se adapta a pantallas grandes con una columna centrada.
 Inspiración: tokens públicos de Mastercard en getdesign.md (lienzo crema, tinta, naranja señal, píldoras y marcos tipo estadio). Fuente: Instrument Sans (abierta, sustituye a la tipografía propietaria de la marca). No usa ningún logotipo ni activo de Mastercard.

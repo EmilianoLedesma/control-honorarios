@@ -238,11 +238,12 @@
       '<form id="f-factura" data-id="' + (f ? esc(f.id) : '') + '" style="display:grid;gap:14px"><div class="grid2">' +
       '<label class="field"><span>Cliente</span><select id="ff-cliente"' + dis + '>' + cl.map((c) => '<option value="' + esc(c.id) + '"' + (c.id === v.cliente_id ? ' selected' : '') + '>' + esc(c.nombre) + '</option>').join('') + (huerfano ? '<option value="" selected>' + esc(f.cliente_nombre) + ' (ya no está en Clientes)</option>' : '') + '</select></label>' +
       '<label class="field"><span>Fecha de emisión</span><input id="ff-fecha" type="date" value="' + esc(v.fecha) + '" required' + dis + '></label>' +
-      '<label class="field"><span>Folio</span><input id="ff-folio" value="' + esc(v.folio) + '"></label>' +
+      '<label class="field"><span>Folio</span><input id="ff-folio" value="' + esc(v.folio) + '"><span class="hint warn" id="ff-folio-w" role="status" hidden></span></label>' +
       '<label class="field"><span>Monto ($)</span><input id="ff-monto" type="number" min="0" step="0.01" inputmode="decimal" value="' + esc(v.monto) + '" required' + dis + '></label>' +
       '<label class="field" style="grid-column:1/-1"><span>Concepto</span><textarea id="ff-concepto">' + esc(v.concepto) + '</textarea></label></div>' +
       '<div style="display:grid;gap:6px">' +
-      '<label class="check"><input type="checkbox" id="ff-incl"' + (v.iva_incluido ? ' checked' : '') + dis + '><span>El monto ya incluye IVA</span></label>' +
+      '<label class="field"><span>El monto que escribiste es…</span><select id="ff-modo"' + dis + '>' +
+        [['sin', 'El honorario, antes de IVA'], ['incl', 'El total con IVA incluido'], ['neto', 'Lo que me depositan (neto)']].map(([k, t]) => '<option value="' + k + '"' + (k === (v.iva_incluido ? 'incl' : 'sin') ? ' selected' : '') + '>' + t + '</option>').join('') + '</select></label>' +
       '<label class="check"><input type="checkbox" id="ff-risr"' + (v.ret_isr_on ? ' checked' : '') + dis + '><span>Me retienen ISR (1.25 % si paga una persona moral)</span></label>' +
       '<label class="check"><input type="checkbox" id="ff-riva"' + (v.ret_iva_on ? ' checked' : '') + dis + '><span>Me retienen parte del IVA</span></label></div>' +
       '<div class="preview" id="ff-prev"></div>' +
@@ -258,15 +259,30 @@
       '<footer><div class="left">' + (f ? '<button type="button" class="btn" data-act="toggleCancel" data-id="' + esc(f.id) + '">' + (f.cancelada ? 'Reactivar' : 'Marcar cancelada') + '</button>' +
         '<button type="button" class="btn danger" data-act="delAsk">Eliminar</button><span id="del-confirm" hidden>¿Seguro? <button type="button" class="btn danger small" data-act="delDo" data-id="' + esc(f.id) + '">Sí, eliminar</button></span>' : '') + '</div>' +
       '<button type="button" class="btn" data-act="closeModal">Cancelar</button><button type="submit" class="btn primary">Guardar</button></footer></form>');
-    updatePrev(f);
+    updatePrev(f); checkFolio();
+  }
+  // Aviso (no bloquea) si el folio ya lo usa otra factura
+  function checkFolio() {
+    const inp = $('#ff-folio'), w = $('#ff-folio-w'); if (!inp || !w) return;
+    const id = $('#f-factura').dataset.id, val = inp.value.trim();
+    const dup = val && S().facturas.find((x) => x.id !== id && String(x.folio).trim() === val);
+    w.hidden = !dup;
+    w.textContent = dup ? 'El folio ' + val + ' ya está en una factura de ' + dup.cliente_nombre + '. Puedes guardarlo igual.' : '';
+  }
+  // Montos según lo que el usuario dice que escribió (honorario, total con IVA o neto)
+  function montosForm() {
+    const modo = $('#ff-modo').value, o = { retIsrOn: $('#ff-risr').checked, retIvaOn: $('#ff-riva').checked }, monto = num('ff-monto');
+    if (modo === 'neto') return Calc.desdeNeto(monto, o, cfg());
+    return montos(monto, Object.assign({ ivaIncluido: modo === 'incl' }, o), cfg());
   }
   function updatePrev(f) {
     const box = $('#ff-prev'); if (!box) return;
     let m;
     if (f && f.uuid_cfdi) m = { subtotal: f.subtotal, iva: f.iva, retIsr: f.ret_isr, retIva: f.ret_iva, total: f.total };
-    else m = montos(num('ff-monto'), { ivaIncluido: $('#ff-incl').checked, retIsrOn: $('#ff-risr').checked, retIvaOn: $('#ff-riva').checked }, cfg());
+    else m = montosForm();
     const r = (t, x, neg) => '<div><span>' + t + '</span><span class="num">' + (neg && x ? '− ' : '') + money(x) + '</span></div>';
-    box.innerHTML = r('Honorario sin IVA', m.subtotal) + r('IVA', m.iva) + r('Retención de ISR', m.retIsr, true) + r('Retención de IVA', m.retIva, true) + '<div><strong>Te depositan</strong><strong class="num">' + money(m.total) + '</strong></div>';
+    box.innerHTML = r('Honorario sin IVA', m.subtotal) + r('IVA', m.iva) + r('Retención de ISR', m.retIsr, true) + r('Retención de IVA', m.retIva, true) + '<div><strong>Te depositan</strong><strong class="num">' + money(m.total) + '</strong></div>' +
+      (m.exacto === false ? '<p class="hint warn">No existe un honorario que dé exactamente ese neto al centavo; este es el más cercano.</p>' : '');
   }
   async function saveFacturaForm(form) {
     const id = form.dataset.id, f = id ? S().facturas.find((x) => x.id === id) : null;
@@ -284,9 +300,11 @@
       sat: { formaPago: $('#ff-forma').value, metodoPago: $('#ff-metodo').value, claveProd: $('#ff-prod').value.trim(), claveUnidad: $('#ff-unidad').value.trim() || 'E48' },
     });
     if (!xml) {
-      const o = { ivaIncluido: $('#ff-incl').checked, retIsrOn: $('#ff-risr').checked, retIvaOn: $('#ff-riva').checked };
-      const m = montos(monto, o, cfg());
-      Object.assign(row, { fecha: $('#ff-fecha').value, monto, iva_incluido: o.ivaIncluido, ret_isr_on: o.retIsrOn, ret_iva_on: o.retIvaOn, subtotal: m.subtotal, iva: m.iva, ret_isr: m.retIsr, ret_iva: m.retIva, total: m.total, origen: row.origen || 'manual' });
+      const modo = $('#ff-modo').value, o = { ivaIncluido: modo === 'incl', retIsrOn: $('#ff-risr').checked, retIvaOn: $('#ff-riva').checked };
+      const m = montosForm();
+      // En modo neto se guarda el honorario ya calculado (sin IVA): no cambia el esquema de la base
+      const montoGuardado = modo === 'neto' ? m.subtotal : monto;
+      Object.assign(row, { fecha: $('#ff-fecha').value, monto: montoGuardado, iva_incluido: o.ivaIncluido, ret_isr_on: o.retIsrOn, ret_iva_on: o.retIvaOn, subtotal: m.subtotal, iva: m.iva, ret_isr: m.retIsr, ret_iva: m.retIva, total: m.total, origen: row.origen || 'manual' });
     }
     if (!f) { delete row.id; row.cancelada = false; }
     const ok = await guarded(() => Store.saveFactura(row));
@@ -448,11 +466,13 @@
     else if (k === 'ivaAcred') { await guarded(() => Store.saveMes(ui.mes, { iva_acreditable: Math.max(0, parseFloat(el.value) || 0) })); render(); }
     else if (k === 'declarada') { await guarded(() => Store.saveMes(ui.mes, { declarada: el.checked })); render(); }
     if (el.closest('#f-factura')) updatePrev(null);
+    if (el.id === 'ff-folio') checkFolio();
   });
   document.addEventListener('input', (e) => {
     if (e.target.closest && e.target.closest('#f-factura')) {
       const id = $('#f-factura').dataset.id;
       updatePrev(id ? S().facturas.find((x) => x.id === id) : null);
+      if (e.target.id === 'ff-folio') checkFolio();
     }
   });
   document.addEventListener('submit', async (e) => {

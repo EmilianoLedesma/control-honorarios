@@ -282,3 +282,5 @@ textarea { border-radius: 24px; }
   ::view-transition-new(root) { animation: vt-in .3s cubic-bezier(.2,.8,.2,1) both; }
 }
 .checklist .step { flex-wrap: wrap; } .checklist .step-t { flex: 1 1 180px; } .checklist .step.done .step-t { color: var(--muted); text-decoration: line-through; }
+
+.hint.warn { color: var(--warn); font-weight: 500; }

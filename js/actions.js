@@ -134,7 +134,8 @@
   }
   const campoMail = '<label class="field"><span>Correo</span><input id="a-mail" type="email" autocomplete="username" required></label>';
   const campoPass = (lbl) => '<label class="field"><span>' + lbl + '</span><input id="a-pass" type="password" autocomplete="new-password" minlength="8" required></label>';
-  const showSignup = (msg, ok) => showAuth('f-signup', 'Crear cuenta', campoMail + campoPass('Contraseña (mínimo 8 caracteres)'), 'Crear cuenta', msg, ok);
+  const avisoPriv = '<p class="hint">Al crear tu cuenta aceptas el <a href="../privacidad/" target="_blank" rel="noopener">aviso de privacidad</a>.</p>';
+  const showSignup = (msg, ok) => showAuth('f-signup', 'Crear cuenta', campoMail + campoPass('Contraseña (mínimo 8 caracteres)') + avisoPriv, 'Crear cuenta', msg, ok);
   const showForgot = (msg, ok) => showAuth('f-forgot', 'Recuperar contraseña', campoMail, 'Enviar enlace', msg, ok);
   const showNewPass = (msg) => showAuth('f-newpass', 'Nueva contraseña', campoPass('Nueva contraseña (mínimo 8 caracteres)'), 'Guardar contraseña', msg);
   const authMsg = (e) => {

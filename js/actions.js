@@ -75,9 +75,35 @@
     document.title = 'Control de honorarios · ' + (TABS.find((x) => x[0] === ui.tab) || [])[1];
     banner();
     const fn = { resumen: A.vResumen, facturas: A.vFacturas, declaracion: A.vDeclaracion, borrador: A.vBorrador, ajustes: A.vAjustes }[ui.tab] || A.vResumen;
-    $('#view').dataset.tab = ui.tab;
-    $('#view').innerHTML = fn();
+    const v = $('#view'), cambio = prevTab !== ui.tab;
+    prevTab = ui.tab;
+    v.dataset.tab = ui.tab;
+    v.classList.toggle('enter', cambio);   // la animación de entrada solo al cambiar de pestaña
+    v.innerHTML = fn();
+    if (cambio) countUp();
   }
+  let prevTab = null;
+  const reduceMotion = () => window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches;
+  // El monto del héroe sube desde cero; al terminar se restaura el HTML original
+  function countUp() {
+    const el = $('#view .amount[data-v]');
+    if (!el || reduceMotion()) return;
+    const to = Number(el.dataset.v) || 0, html = el.innerHTML;
+    if (!to) return;
+    const F = new Intl.NumberFormat('es-MX', { style: 'currency', currency: 'MXN' });
+    const t0 = performance.now(), D = 900;
+    const step = (t) => {
+      if (!el.isConnected) return;
+      const k = Math.min(1, (t - t0) / D), e = 1 - Math.pow(1 - k, 3);
+      if (k >= 1) { el.innerHTML = html; return; }
+      const txt = F.format(to * e), i = txt.lastIndexOf('.');
+      el.innerHTML = i < 0 ? esc(txt) : esc(txt.slice(0, i)) + '<small>' + esc(txt.slice(i)) + '</small>';
+      requestAnimationFrame(step);
+    };
+    requestAnimationFrame(step);
+  }
+  // Transición suave entre pestañas donde el navegador la soporta
+  function swap(fn) { if (document.startViewTransition && !reduceMotion()) document.startViewTransition(fn); else fn(); }
   function fromHash() { const h = location.hash.slice(1); if (KEYS.includes(h)) ui.tab = h; }
   function go(tab) { ui.tab = tab; if (location.hash !== '#' + tab) location.hash = tab; else render(); window.scrollTo(0, 0); const v = $('#view'); if (v) v.focus({ preventScroll: true }); }
 
@@ -454,7 +480,7 @@
     if (e.shiftKey && document.activeElement === first) { e.preventDefault(); last.focus(); }
     else if (!e.shiftKey && document.activeElement === last) { e.preventDefault(); first.focus(); }
   });
-  window.addEventListener('hashchange', () => { fromHash(); if (ready) render(); });
+  window.addEventListener('hashchange', () => { fromHash(); if (ready) swap(render); });
 
   root.addEventListener('DOMContentLoaded', boot);
   root.AppTest = { render, demoData };

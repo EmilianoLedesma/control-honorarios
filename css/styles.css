@@ -258,3 +258,27 @@ textarea { border-radius: 24px; }
 .totals { background: var(--surface); border-radius: 28px; padding: 10px 14px; display: grid; box-shadow: var(--shadow); }
 .skip { position: absolute; left: 12px; top: -60px; z-index: 50; background: var(--ink); color: var(--bg); padding: 12px 18px; border-radius: 99px; font-weight: 600; text-decoration: none; }
 .skip:focus { top: 12px; }
+
+/* movimiento de la app (se apaga con prefers-reduced-motion) */
+@media (prefers-reduced-motion: no-preference) {
+  @keyframes rise { from { opacity: 0; translate: 0 14px; } }
+  @keyframes fill { from { width: 0; } }
+  @keyframes spin { to { rotate: 360deg; } }
+  @keyframes vt-out { to { opacity: 0; } }
+  @keyframes vt-in { from { opacity: 0; transform: translateY(14px); } }
+  .btn, .fchip, .fab { transition: transform .18s cubic-bezier(.2,.8,.2,1), background .2s, box-shadow .2s; }
+  .btn:active, .fchip:active, .fab:active { transform: scale(.96); }
+  .btn:hover:not(:disabled) { box-shadow: 0 8px 20px -10px rgba(20,20,19,.45); }
+  .nav button { transition: background .25s, color .25s, scale .15s; } .nav button:active { scale: .93; }
+  .item { transition: transform .25s cubic-bezier(.2,.8,.2,1), box-shadow .25s; } .item:hover { transform: translateY(-2px); box-shadow: 0 14px 30px -14px rgba(20,20,19,.28); }
+  .hero::after { animation: spin 70s linear infinite; }
+  #view.enter > * { animation: rise .5s cubic-bezier(.2,.8,.2,1) both; }
+  #view.enter > :nth-child(2) { animation-delay: .06s; } #view.enter > :nth-child(3) { animation-delay: .12s; } #view.enter > :nth-child(4) { animation-delay: .18s; } #view.enter > :nth-child(n+5) { animation-delay: .24s; }
+  #view.enter .list > .item { animation: rise .45s cubic-bezier(.2,.8,.2,1) both; }
+  #view.enter .list > .item:nth-child(2) { animation-delay: .05s; } #view.enter .list > .item:nth-child(3) { animation-delay: .1s; } #view.enter .list > .item:nth-child(4) { animation-delay: .15s; } #view.enter .list > .item:nth-child(n+5) { animation-delay: .2s; }
+  #view.enter .bar-fill { animation: fill 1s cubic-bezier(.2,.8,.2,1) .25s both; }
+  .nav { view-transition-name: nav; } .top { view-transition-name: top; }
+  ::view-transition-old(root) { animation: vt-out .15s ease both; }
+  ::view-transition-new(root) { animation: vt-in .3s cubic-bezier(.2,.8,.2,1) both; }
+}
+.checklist .step { flex-wrap: wrap; } .checklist .step-t { flex: 1 1 180px; } .checklist .step.done .step-t { color: var(--muted); text-decoration: line-through; }

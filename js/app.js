@@ -56,11 +56,12 @@
     const st = S().settings;
     if (!fs.length) {
       const ok1 = !!(st.rfc && st.cp), ok2 = S().clientes.length > 0;
-      const li = (ok, txt) => '<li><span class="dot ' + (ok ? 'done' : '') + '">' + (ok ? '✓' : '') + '</span><span>' + txt + '</span></li>';
+      const li = (ok, txt, btn) => '<li class="step' + (ok ? ' done' : '') + '"><span class="dot ' + (ok ? 'done' : '') + '">' + (ok ? '✓' : '') + '</span><span class="step-t">' + txt + '</span>' + (btn && !ok ? btn : '') + '</li>';
+      const ir = (txt) => '<a class="btn small" href="#ajustes">' + txt + '</a>';
       return '<section class="panel"><h2>Empieza aquí</h2><p class="muted">Todavía no hay facturas. Tres pasos y ya llevas tu control.</p>' +
         '<ul class="checklist">' +
-        li(ok1, 'Completa tu RFC y C.P. en <a href="#ajustes">Ajustes</a>') +
-        li(ok2, 'Agrega a quien te paga en <a href="#ajustes">Ajustes</a> (cliente)') +
+        li(ok1, 'Completa tu RFC y C.P.', ir('Ir a Ajustes')) +
+        li(ok2, 'Agrega a quien te paga (tu cliente)', ir('Agregar cliente')) +
         li(false, 'Registra tu primera factura con el botón “Factura”') + '</ul></section>';
     }
     const dec = declaracion(mes, fs, c, { ivaAcreditable: Store.getMes(mes).iva_acreditable });
@@ -72,7 +73,7 @@
     const hd = hm === mes ? dec : declaracion(hm, fs, c, { ivaAcreditable: Store.getMes(hm).iva_acreditable });
 
     let h = '<section class="hero" aria-labelledby="hero-t"><h2 class="eyebrow" id="hero-t">Para apartar · ' + esc(mesLabel(hm)) + '</h2>' +
-      '<div class="amount num">' + moneyBig(hd.totalPagar) + '</div>' +
+      '<div class="amount num" data-v="' + (Number(hd.totalPagar) || 0) + '">' + moneyBig(hd.totalPagar) + '</div>' +
       '<p>' + (hd.sinCobros ? 'No hay cobros en ese mes: presenta en ceros o suspende actividades.' : 'ISR ' + esc(money(hd.isrPagar)) + ' + IVA ' + esc(money(hd.ivaPagar)) + '. Se presenta antes del ' + esc(fechaLarga(limite17(hm).fecha)) + '.') + '</p>' +
       '<div class="row">' + plazoChip(hm) + '<button class="btn primary" data-act="abrirMes" data-mes="' + hm + '">Abrir declaración</button></div></section>';
 
@@ -91,7 +92,7 @@
       }).join('') + '</div>';
     }
     if (pend.length) {
-      h += '<div class="sec-h"><h3>Por cobrar</h3><a href="#facturas">Ver todas</a></div><div class="list">' +
+      h += '<div class="sec-h"><h3>Por cobrar</h3><a class="btn small" href="#facturas">Ver todas</a></div><div class="list">' +
         pend.slice(0, 5).map((f) => '<div class="item has-actions">' + itemBtn('editFactura', 'data-id="' + esc(f.id) + '"', esc(f.cliente_nombre), esc((f.folio ? '#' + f.folio + ' · ' : '') + fmtFecha(f.fecha)), esc(money(f.total)), chip(estado(f))) +
           '<div class="item-actions"><button class="btn small dark" data-act="cobrar" data-id="' + esc(f.id) + '">Registrar cobro</button></div></div>').join('') + '</div>';
     }

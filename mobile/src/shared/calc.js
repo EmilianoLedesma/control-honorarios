@@ -129,5 +129,48 @@
     };
   }
 
-  return { r2, DEFAULTS, MESES, config, montos, desdeNeto, tasaIsr, mesDe, nextMes, prevMes, mesLabel, fechaLarga, diasEntre, limite17, declaracion };
+  /** Suma n días (negativo resta) a una fecha 'AAAA-MM-DD'. */
+  function sumaDias(fecha, n) {
+    const [y, m, d] = fecha.split('-').map(Number);
+    const x = new Date(Date.UTC(y, m - 1, d + n));
+    return x.getUTCFullYear() + '-' + pad(x.getUTCMonth() + 1) + '-' + pad(x.getUTCDate());
+  }
+
+  /** Estado de cumplimiento de un mes: pendiente, presentada o pagada. */
+  function estadoMes(m) {
+    if (!m || !m.declarada) return 'pendiente';
+    return m.fecha_pago ? 'pagada' : 'presentada';
+  }
+
+  /** Avisos del día 17 para los próximos `cuantos` meses (desde el mes anterior al de `hoy`).
+   *  Dos por mes: 5 días antes y el día límite (el de limite17). Sin avisos para meses presentados ni ya pasados. */
+  function avisosPendientes(hoy, meses, facturas, cfg, cuantos) {
+    const out = [];
+    let mes = prevMes(mesDe(hoy));
+    for (let i = 0; i < (cuantos || 3); i++, mes = nextMes(mes)) {
+      const m = (meses || []).find((x) => x.mes === mes) || {};
+      if (m.declarada) continue;
+      const dia = limite17(mes).fecha;
+      const total = declaracion(mes, facturas, cfg, { ivaAcreditable: m.iva_acreditable }).totalPagar;
+      [['antes', sumaDias(dia, -5)], ['dia', dia]].forEach(([tipo, cuando]) => {
+        if (cuando >= hoy) out.push({ id: mes + '-' + tipo, mes, tipo, cuando, total });
+      });
+    }
+    return out;
+  }
+
+  /** Calendario iCalendar: evento mensual el día 17 con alarma 5 días antes. */
+  function icsDeclaracion() {
+    return [
+      'BEGIN:VCALENDAR', 'VERSION:2.0', 'PRODID:-//Diecisiete//RESICO//ES',
+      'BEGIN:VEVENT', 'UID:declaracion-17@diecisiete', 'DTSTAMP:20260101T000000Z',
+      'DTSTART;VALUE=DATE:20260117', 'RRULE:FREQ=MONTHLY;BYMONTHDAY=17',
+      'SUMMARY:Declaración mensual (día 17)',
+      'DESCRIPTION:Presenta y paga tu declaración de RESICO. Si el 17 cae en fin de semana se recorre al lunes.',
+      'BEGIN:VALARM', 'ACTION:DISPLAY', 'DESCRIPTION:Declaración mensual en 5 días', 'TRIGGER:-P5D', 'END:VALARM',
+      'END:VEVENT', 'END:VCALENDAR', '',
+    ].join('\r\n');
+  }
+
+  return { r2, DEFAULTS, MESES, config, montos, desdeNeto, tasaIsr, mesDe, nextMes, prevMes, mesLabel, fechaLarga, diasEntre, limite17, declaracion, sumaDias, estadoMes, avisosPendientes, icsDeclaracion };
 });

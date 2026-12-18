@@ -113,4 +113,44 @@ t('desde neto es el inverso de montos (barrido de importes)', () => {
   }
 });
 
+t('sumaDias suma y resta días cruzando mes y año', () => {
+  assert.strictEqual(C.sumaDias('2026-12-17', -5), '2026-12-12');
+  assert.strictEqual(C.sumaDias('2026-12-30', 3), '2027-01-02');
+});
+
+t('estadoMes distingue pendiente, presentada y pagada', () => {
+  assert.strictEqual(C.estadoMes({ declarada: false }), 'pendiente');
+  assert.strictEqual(C.estadoMes({ declarada: true }), 'presentada');
+  assert.strictEqual(C.estadoMes({ declarada: true, fecha_pago: '2026-12-16' }), 'pagada');
+});
+
+t('avisos: mes sin cobros también avisa, con total 0', () => {
+  const a = C.avisosPendientes('2026-12-01', [], [], cfg);
+  assert.deepStrictEqual(a.find((x) => x.mes === '2026-11' && x.tipo === 'dia'),
+    { id: '2026-11-dia', mes: '2026-11', tipo: 'dia', cuando: '2026-12-17', total: 0 });
+});
+
+t('avisos: un mes presentado no genera avisos y al desmarcar vuelven', () => {
+  const pres = [{ mes: '2026-11', declarada: true }];
+  assert.strictEqual(C.avisosPendientes('2026-12-01', pres, [], cfg).some((x) => x.mes === '2026-11'), false);
+  assert.strictEqual(C.avisosPendientes('2026-12-01', [{ mes: '2026-11', declarada: false }], [], cfg).some((x) => x.mes === '2026-11'), true);
+});
+
+t('avisos: si el 17 cae en fin de semana usan el lunes de limite17', () => {
+  const a = C.avisosPendientes('2027-04-01', [], [], cfg).filter((x) => x.mes === '2027-03');
+  assert.strictEqual(C.limite17('2027-03').fecha, '2027-04-19');
+  assert.deepStrictEqual(a.map((x) => [x.tipo, x.cuando]), [['antes', '2027-04-14'], ['dia', '2027-04-19']]);
+});
+
+t('avisos: pasada la fecha "antes" solo queda el aviso del día', () => {
+  const a = C.avisosPendientes('2026-12-15', [], [], cfg).filter((x) => x.mes === '2026-11');
+  assert.deepStrictEqual(a.map((x) => x.tipo), ['dia']);
+});
+
+t('icsDeclaracion: evento mensual el 17 con alarma 5 días antes', () => {
+  const ics = C.icsDeclaracion();
+  for (const l of ['BEGIN:VCALENDAR', 'RRULE:FREQ=MONTHLY;BYMONTHDAY=17', 'TRIGGER:-P5D', 'END:VCALENDAR']) assert(ics.includes(l), l);
+  assert(ics.includes('\r\n') && !/[^\r]\n/.test(ics), 'líneas con CRLF');
+});
+
 console.log('\n' + n + ' pruebas pasaron');

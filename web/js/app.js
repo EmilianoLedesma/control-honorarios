@@ -29,6 +29,9 @@
   const chip = (e) => '<span class="st ' + e.cls + '"><i aria-hidden="true"></i>' + esc(e.txt) + '</span>';
 
   function plazoChip(mes) {
+    const est = Calc.estadoMes(Store.getMes(mes));
+    if (est === 'pagada') return chip({ cls: 'good', txt: 'Pagada' });
+    if (est === 'presentada') return chip({ cls: 'warn', txt: 'Presentada · falta pagar' });
     const lim = limite17(mes);
     const d = diasEntre(todayStr(), lim.fecha);
     if (d < 0) return chip({ cls: 'bad', txt: 'Venció hace ' + (-d) + (d === -1 ? ' día' : ' días') });
@@ -154,6 +157,21 @@
     const mes = ui.mes, md = Store.getMes(mes);
     const d = declaracion(mes, fs, c, { ivaAcreditable: md.iva_acreditable });
     const lim = limite17(mes);
+    const cumplimiento = '<section class="panel"><h3>Cumplimiento</h3>' +
+      '<label class="check"><input type="checkbox" data-chg="declarada"' + (md.declarada ? ' checked' : '') + '><span>Ya presenté esta declaración</span></label>' +
+      (md.declarada ? '<label class="field"><span>Fecha de presentación</span><input type="date" data-chg="fpres" value="' + esc(md.fecha_presentacion || '') + '"></label>' +
+        '<h3>Pago</h3><div class="grid2"><label class="field"><span>Fecha de pago</span><input type="date" id="pg-fecha" value="' + esc(md.fecha_pago || todayStr()) + '"></label>' +
+        '<label class="field"><span>Monto pagado</span><input class="num" type="number" min="0" step="0.01" id="pg-monto" value="' + esc(String(md.monto_pagado != null ? md.monto_pagado : d.totalPagar.toFixed(2))) + '"></label></div>' +
+        '<label class="field"><span>Número de operación (opcional)</span><input id="pg-op" value="' + esc(md.num_operacion || '') + '"></label>' +
+        '<div class="row"><button class="btn primary" data-act="guardarPago">' + (md.fecha_pago ? 'Actualizar pago' : 'Guardar pago') + '</button>' +
+        (md.fecha_pago ? '<button class="btn" data-act="quitarPago">Quitar pago</button>' : '') + '</div>' : '') + '</section>';
+    const hist = S().meses.filter((m) => m.declarada).sort((a, b) => (a.mes < b.mes ? 1 : -1)).slice(0, 12);
+    const historial = '<section class="panel"><h3>Historial</h3>' + (hist.length ? '<div class="list">' + hist.map((m) =>
+      '<div class="item"><div class="item-main item-static"><span class="t1">' + esc(mesLabel(m.mes)) + '</span><span class="t2">' +
+      (m.fecha_pago ? 'Pagada ' + esc(fmtFecha(m.fecha_pago)) : 'Presentada ' + esc(fmtFecha(m.fecha_presentacion))) + '</span></div>' +
+      (m.monto_pagado != null ? '<span class="num">' + esc(money(m.monto_pagado)) + '</span>' : '') +
+      '<button class="btn small" data-act="irMes" data-mes="' + esc(m.mes) + '">Abrir</button></div>').join('') + '</div>'
+      : '<p class="hint">Aquí verás las declaraciones que marques como presentadas.</p>') + '</section>';
     let h = '<section class="panel"><header><h2>Declaración mensual</h2><label class="field"><span>Mes de cobros</span><select data-chg="mes">' +
       lista.map((m) => '<option value="' + m + '"' + (m === mes ? ' selected' : '') + '>' + esc(mesLabel(m)) + '</option>').join('') + '</select></label></header>' +
       '<div class="row"><span>Se presenta a más tardar el <strong>' + esc(fechaLarga(lim.fecha)) + '</strong></span>' + plazoChip(mes) + '</div>' +
@@ -176,8 +194,8 @@
       '<div class="line"><label for="ivaAcred">Menos: IVA acreditable de tus gastos</label><input id="ivaAcred" class="num" style="max-width:130px;text-align:right" type="number" min="0" step="0.01" value="' + (md.iva_acreditable || 0) + '" data-chg="ivaAcred"></div>' +
       line(d.ivaFavor > 0 ? 'IVA a favor' : 'IVA a pagar', money(d.ivaFavor > 0 ? d.ivaFavor : d.ivaPagar), 'total') + '</div></div></div>' +
       '<div class="tile"><span class="lbl">Total a pagar al SAT por ' + esc(mesLabel(mes)) + '</span><span class="big num">' + money(d.totalPagar) + '</span></div>' +
-      '<label class="check"><input type="checkbox" data-chg="declarada"' + (md.declarada ? ' checked' : '') + '><span>Ya presenté y pagué esta declaración</span></label>' +
-      '<div class="row"><button class="btn" data-act="copiarDecl" data-mes="' + mes + '">Copiar resumen</button></div>';
+      '<div class="row"><button class="btn" data-act="copiarDecl" data-mes="' + mes + '">Copiar resumen</button>' +
+      '<button class="btn" data-act="ics">Agregar recordatorio al calendario</button></div>' + cumplimiento;
     if (d.isrFavor > 0) h += '<div class="callout">Te retuvieron más ISR del que causaste este mes. Ese saldo a favor se puede aplicar contra pagos siguientes; confirma en el portal cómo lo toma el SAT.</div>';
     h += '<div class="callout warn">IVA acreditable: solo cuenta el IVA de gastos de tu actividad con factura (CFDI) y que sí pagaste. Si tienes dudas, pregunta a un contador. Con RESICO no hay deducciones para el ISR.</div></section>';
 
@@ -186,8 +204,9 @@
       '<li>Elige el pago provisional mensual de ISR de RESICO. El SAT precarga tus facturas emitidas: compara sus ingresos con la columna “Honorario” de arriba.</li>' +
       '<li>Presenta también la declaración de IVA del mismo mes.</li>' +
       '<li>Si sale cantidad a pagar, el portal te da una línea de captura para pagar en banca en línea. Guarda el acuse.</li>' +
-      '<li>Regresa aquí y marca “Ya presenté y pagué”.</li></ol>' +
+      '<li>Regresa aquí, marca la declaración como presentada y registra tu pago.</li></ol>' +
       '<p class="hint">Los nombres exactos del menú cambian de vez en cuando. Esta herramienta es un apoyo de control, no una asesoría fiscal.</p></section>';
+    h += historial;
     return h;
   }
 

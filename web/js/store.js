@@ -135,7 +135,7 @@
     },
 
     // ---------- meses ----------
-    getMes(mes) { return this.data.meses.find((m) => m.mes === mes) || { mes, iva_acreditable: 0, declarada: false }; },
+    getMes(mes) { return this.data.meses.find((m) => m.mes === mes) || { mes, iva_acreditable: 0, declarada: false, fecha_presentacion: null, fecha_pago: null, monto_pagado: null, num_operacion: null }; },
     async saveMes(mes, patch) {
       const row = { ...this.getMes(mes), ...patch, mes };
       if (this.mode === 'remote') {

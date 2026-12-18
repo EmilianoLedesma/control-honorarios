@@ -91,6 +91,15 @@ const CFDI = `<?xml version="1.0" encoding="utf-8"?>
   await go('declaracion');
   const sel = $('select[data-chg=mes]'); assert(sel);
   console.log('ok - selector de mes');
+  // presentada y pagada
+  const chk = $('input[data-chg=declarada]'); assert(chk && !chk.checked && !$('#pg-monto'), 'sin presentar: no hay campos de pago');
+  chk.checked = true; chk.dispatchEvent(new w.Event('change', { bubbles: true })); await tick();
+  assert($('#pg-monto') && $('input[data-chg=fpres]'), 'presentada: aparecen los campos de pago');
+  $('#pg-op').value = 'OP-123'; click($('[data-act=guardarPago]')); await tick();
+  assert(/Pagada/.test(text()) && /OP-123/.test($('#pg-op').value), 'pago guardado y estado Pagada');
+  assert(/Historial/.test(text()) && $$('#view .list .item').some((i) => /Pagada/.test(i.textContent)), 'historial con el mes pagado');
+  assert(/diecisiete|calendario/i.test($('[data-act=ics]').textContent), 'botón del recordatorio .ics');
+  console.log('ok - presentada y pagada');
 
   assert.deepStrictEqual(errors, [], 'sin errores en consola: ' + errors.join('\n'));
   console.log('\nSin errores de JavaScript.');

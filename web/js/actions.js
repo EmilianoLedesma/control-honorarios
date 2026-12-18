@@ -421,6 +421,19 @@
     csv: exportCsv,
     json: exportJson,
     copy: (b) => copy(b.dataset.v),
+    irMes: (b) => { ui.mes = b.dataset.mes; render(); },
+    ics: () => download('diecisiete-17.ics', Calc.icsDeclaracion(), 'text/calendar;charset=utf-8'),
+    guardarPago: async () => {
+      const f = $('#pg-fecha').value, n = parseFloat($('#pg-monto').value);
+      if (!f) { toast('Revisa la fecha de pago.'); return; }
+      await guarded(() => Store.saveMes(ui.mes, { fecha_pago: f, monto_pagado: isFinite(n) && n >= 0 ? Calc.r2(n) : null, num_operacion: $('#pg-op').value.trim() || null }));
+      render();
+    },
+    quitarPago: async () => {
+      if (!confirm('Se borrarán la fecha, el monto y el número de operación del pago.')) return;
+      await guarded(() => Store.saveMes(ui.mes, { fecha_pago: null, monto_pagado: null, num_operacion: null }));
+      render();
+    },
     copiarDecl: (b) => copy(A.textoDeclaracion(Calc.declaracion(b.dataset.mes, S().facturas, cfg(), { ivaAcreditable: Store.getMes(b.dataset.mes).iva_acreditable }))),
     nuevoCliente: () => openCliente(),
     editCliente: (b) => openCliente(b.dataset.id),
@@ -465,7 +478,12 @@
     else if (k === 'mes') { ui.mes = el.value; render(); }
     else if (k === 'borr') { ui.borr = el.value; render(); }
     else if (k === 'ivaAcred') { await guarded(() => Store.saveMes(ui.mes, { iva_acreditable: Math.max(0, parseFloat(el.value) || 0) })); render(); }
-    else if (k === 'declarada') { await guarded(() => Store.saveMes(ui.mes, { declarada: el.checked })); render(); }
+    else if (k === 'declarada') {
+      if (el.checked) await guarded(() => Store.saveMes(ui.mes, { declarada: true, fecha_presentacion: todayStr() }));
+      else if (confirm('Se borrarán también la fecha de presentación y los datos del pago.')) await guarded(() => Store.saveMes(ui.mes, { declarada: false, fecha_presentacion: null, fecha_pago: null, monto_pagado: null, num_operacion: null }));
+      render();
+    }
+    else if (k === 'fpres') { if (el.value) await guarded(() => Store.saveMes(ui.mes, { fecha_presentacion: el.value })); render(); }
     if (el.closest('#f-factura')) updatePrev(null);
     if (el.id === 'ff-folio') checkFolio();
   });

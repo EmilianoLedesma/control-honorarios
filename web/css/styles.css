@@ -347,3 +347,21 @@ textarea { border-radius: 24px; }
   @keyframes auth-breathe { from { scale: .94; opacity: .55; } to { scale: 1.06; opacity: 1; } }
   @keyframes auth-pulse { 50% { translate: 8px 0; } }
 }
+
+/* ---- Acceso: centrado en toda la pantalla y fondo a pantalla completa */
+body.sin-sesion { min-height: 100dvh; background: var(--bg); position: relative; overflow-x: hidden; }
+body.sin-sesion::before { content: ""; position: fixed; inset: -15%; z-index: -1; pointer-events: none;
+  background: radial-gradient(55% 50% at 12% 90%, rgba(243,115,56,.20), transparent 70%), radial-gradient(50% 45% at 90% 8%, rgba(207,69,0,.16), transparent 70%); }
+body.sin-sesion::after { content: ""; position: fixed; z-index: -1; pointer-events: none; width: min(95vmax, 1100px); aspect-ratio: 1; right: -30vmax; top: -34vmax; border-radius: 50%; border: 1.5px solid var(--orbit); opacity: .25; }
+body.sin-sesion main.wrap { box-sizing: border-box; max-width: none; min-height: 100dvh; display: grid; place-items: center; padding: 72px 16px 32px; }
+body.sin-sesion .auth { width: 100%; margin: 0 auto; }
+@media (min-width: 1024px) {
+  body.sin-sesion main.wrap { padding: 32px; }
+  body.sin-sesion .auth { margin: 0 auto; }
+}
+@media (prefers-reduced-motion: no-preference) {
+  body.sin-sesion::before { animation: auth-drift 16s ease-in-out infinite alternate; }
+  body.sin-sesion::after { animation: auth-orbit 120s linear infinite; }
+}
+@keyframes auth-drift { from { translate: -4% 3%; scale: 1; } to { translate: 5% -4%; scale: 1.08; } }
+body.sin-sesion .top { position: absolute; left: 0; top: 0; background: transparent; }

@@ -10,6 +10,7 @@ import { AjustesScreen } from './screens/AjustesScreen';
 import { supabase } from './lib/supabase';
 import { useStore } from './store';
 import { TabBar, Tab, TABS } from './components/TabBar';
+import { HomeSkeleton } from './components/motion';
 import { Body, Button, Card, Label } from './components/ui';
 import { color, space } from './theme';
 
@@ -52,6 +53,7 @@ export function Shell() {
           : ok && tab === 'declarar' ? <DeclararScreen mes={mes} />
           : ok && tab === 'sat' ? <SatScreen onNueva={() => setTab('facturas')} />
           : ok && tab === 'ajustes' ? <AjustesScreen />
+          : loading && tab === 'inicio' ? <HomeSkeleton />
           : <Pendiente tab={tab} mes={mes} />}
         </Animated.View>
       </ScrollView>

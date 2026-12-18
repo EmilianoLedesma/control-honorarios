@@ -3,13 +3,14 @@ import { Calc } from '../lib/logic';
 import { estado, fmtFecha, mesesPendientes, money, plazo, sum, todayStr } from '../lib/format';
 import { useStore } from '../store';
 import { Body, Button, Card, Chip, Label, Money } from '../components/ui';
+import { ProgressBar, useCountUp } from '../components/motion';
 import { color, font, num, radius, space } from '../theme';
 
 type Props = { onTab: (t: 'facturas' | 'declarar' | 'ajustes') => void; onOpenMes: (mes: string) => void; onCobrar: (id: string) => void };
 
 // Cifra grande con los centavos más pequeños.
 function BigMoney({ n }: { n: number }) {
-  const t = money(n), i = t.lastIndexOf('.');
+  const t = money(useCountUp(n)), i = t.lastIndexOf('.');
   return <Text style={[s.amount, num]}>{i < 0 ? t : t.slice(0, i)}{i >= 0 && <Text style={s.cents}>{t.slice(i)}</Text>}</Text>;
 }
 
@@ -66,7 +67,7 @@ export function HomeScreen({ onTab, onOpenMes, onCobrar }: Props) {
       </View>
       <Card>
         <Label>Tope anual {anio} · {pct.toFixed(1)} %</Label>
-        <View style={s.track} accessibilityRole="progressbar" accessibilityValue={{ min: 0, max: 100, now: Math.round(pct) }}><View style={[s.fill, { width: `${pct}%` }]} /></View>
+        <ProgressBar pct={pct} />
         <Body muted>{money(cobAnio)} de {money(cfg.limite)}</Body>
       </Card>
 
@@ -105,8 +106,6 @@ const s = StyleSheet.create({
   heroBtn: { backgroundColor: color.bg, marginTop: space.xs },
   stats: { flexDirection: 'row', gap: space.md },
   stat: { flex: 1, padding: space.lg },
-  track: { height: 10, borderRadius: 5, backgroundColor: '#e1ddda', overflow: 'hidden' },
-  fill: { height: 10, backgroundColor: color.signal },
   head: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
   row: { flexDirection: 'row', alignItems: 'center', gap: space.md, backgroundColor: color.surface, borderRadius: radius.card, padding: space.lg },
   t1: { fontFamily: font.semibold, fontSize: 15, color: color.ink },

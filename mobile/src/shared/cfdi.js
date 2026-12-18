@@ -1,4 +1,4 @@
-/* GENERADO por scripts/sync-shared.js a partir de js/cfdi.js. No editar aquí: cambia el original y corre "npm run sync". */
+/* GENERADO por scripts/sync-shared.js a partir de web/js/cfdi.js. No editar aquí: cambia el original y corre "npm run sync". */
 /* Lee un CFDI 4.0 / 3.3 (XML timbrado por el SAT) y devuelve los datos que usa la app.
  * Solo importa comprobantes de ingreso (TipoDeComprobante = "I") en pesos. */
 (function (root, factory) {

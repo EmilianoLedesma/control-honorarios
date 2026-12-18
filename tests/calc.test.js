@@ -1,6 +1,6 @@
 // Ejecutar con: node tests/calc.test.js
 const assert = require('assert');
-const C = require('../js/calc.js');
+const C = require('../web/js/calc.js');
 
 const cfg = C.config({});
 let n = 0;

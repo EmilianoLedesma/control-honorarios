@@ -1,6 +1,6 @@
 <div align="center">
 
-<img src="img/og.png" alt="Diecisiete: sabe cuánto apartar antes del 17" width="100%">
+<img src="web/img/og.png" alt="Diecisiete: sabe cuánto apartar antes del 17" width="100%">
 
 # Diecisiete
 
@@ -28,16 +28,16 @@ Sabe cuánto apartar antes del día 17.
 <br>
 
 <div align="center">
-<img src="img/app-resumen.webp" width="220" alt="Resumen: cuánto apartar">
+<img src="web/img/app-resumen.webp" width="220" alt="Resumen: cuánto apartar">
 &nbsp;
-<img src="img/app-facturas.webp" width="220" alt="Facturas con filtros">
+<img src="web/img/app-facturas.webp" width="220" alt="Facturas con filtros">
 &nbsp;
-<img src="img/app-declaracion.webp" width="220" alt="Declaración mensual">
+<img src="web/img/app-declaracion.webp" width="220" alt="Declaración mensual">
 </div>
 
 <br>
 
-<img src="img/escritorio.webp" width="100%" alt="Versión de escritorio con barra lateral">
+<img src="web/img/escritorio.webp" width="100%" alt="Versión de escritorio con barra lateral">
 
 <sub>Móvil primero. En pantallas de 1024 px o más pasa a barra lateral y cuadrícula.</sub>
 
@@ -120,13 +120,13 @@ Alternativas: Cloudflare Pages o Vercel (`vercel.json` incluido; el plan Hobby e
 ## Estructura
 
 ```
-index.html · css/landing.css     landing pública
-privacidad/                      aviso de privacidad (borrador)
-app/index.html · css/styles.css  la app
-js/calc.js · js/cfdi.js          cálculo RESICO y parser CFDI (puros, reutilizables en móvil)
-js/store.js · app.js · actions.js  datos (Supabase o memoria), vistas y eventos
+web/index.html · web/css/landing.css     landing pública
+web/privacidad/                      aviso de privacidad (borrador)
+web/app/index.html · web/css/styles.css  la app
+web/js/calc.js · web/js/cfdi.js          cálculo RESICO y parser CFDI (puros, reutilizables en móvil)
+web/js/store.js · app.js · actions.js  datos (Supabase o memoria), vistas y eventos
 supabase/schema.sql              tablas con RLS por user_id
-sw.js · manifest.webmanifest     PWA
+web/sw.js · manifest.webmanifest     PWA
 mobile/                          app Expo para Android (en desarrollo)
 ```
 
@@ -139,7 +139,7 @@ NODE_PATH=<node_modules> node tests/ui.smoke.js   # interfaz con jsdom
 
 ## Privacidad y diseño
 
-Los datos viven en tu proyecto de Supabase, aislados por usuario. Detalle en [privacidad](privacidad/index.html). El sistema visual ("Crema") está en [DESIGN.md](docs/DESIGN.md).
+Los datos viven en tu proyecto de Supabase, aislados por usuario. Detalle en [privacidad](web/privacidad/index.html). El sistema visual ("Crema") está en [DESIGN.md](docs/DESIGN.md).
 
 <div align="center">
 <sub>Hecho por <a href="https://github.com/EmilianoLedesma">Emiliano Ledesma</a> · Querétaro, México</sub>

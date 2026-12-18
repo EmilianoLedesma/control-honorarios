@@ -24,7 +24,7 @@ const CFDI = `<?xml version="1.0" encoding="utf-8"?>
 </cfdi:Comprobante>`;
 
 (async () => {
-  const dom = await JSDOM.fromFile(path.join(__dirname, '..', 'app', 'index.html'), { runScripts: 'dangerously', resources: 'usable', pretendToBeVisual: true, virtualConsole: vc });
+  const dom = await JSDOM.fromFile(path.join(__dirname, '..', 'web', 'app', 'index.html'), { runScripts: 'dangerously', resources: 'usable', pretendToBeVisual: true, virtualConsole: vc });
   const w = dom.window, d = w.document;
   await new Promise((r) => w.addEventListener('load', r));
   await new Promise((r) => setTimeout(r, 50));

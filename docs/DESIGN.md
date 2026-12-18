@@ -10,7 +10,7 @@ Inspiración: tokens públicos de Mastercard en getdesign.md (lienzo crema, tint
 4. **Pulgar primero**: barra inferior flotante, botón "+ Factura" flotante, formularios en hojas que suben desde abajo, objetivos táctiles de 44–48 px.
 5. **Sin sombras pesadas**: solo la barra flotante y las tarjetas llevan una sombra suave.
 
-## Tokens (css/styles.css, `:root`)
+## Tokens (web/css/styles.css, `:root`)
 | Token | Valor | Uso |
 |---|---|---|
 | `--bg` | `#f3f0ee` | lienzo crema |

@@ -1,4 +1,4 @@
-/* GENERADO por scripts/sync-shared.js a partir de js/calc.js. No editar aquí: cambia el original y corre "npm run sync". */
+/* GENERADO por scripts/sync-shared.js a partir de web/js/calc.js. No editar aquí: cambia el original y corre "npm run sync". */
 /* Cálculos de RESICO (personas físicas) y utilidades de fechas.
  * Todo es configurable desde Ajustes: la ley y las tasas pueden cambiar.
  * Las fechas son cadenas 'AAAA-MM-DD' y los meses 'AAAA-MM'. */

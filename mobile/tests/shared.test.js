@@ -4,7 +4,7 @@ const { DOMParser } = require('@xmldom/xmldom');
 const Cfdi = require('../src/shared/cfdi.js'), Calc = require('../src/shared/calc.js');
 
 // calc.js se copia tal cual (salvo la cabecera).
-const orig = fs.readFileSync(path.join(__dirname, '..', '..', 'js', 'calc.js'), 'utf8');
+const orig = fs.readFileSync(path.join(__dirname, '..', '..', 'web', 'js', 'calc.js'), 'utf8');
 assert.ok(fs.readFileSync(path.join(__dirname, '..', 'src', 'shared', 'calc.js'), 'utf8').endsWith(orig), 'calc.js distinto del original');
 
 // CFDI 4.0 sintético: solo ISR retenido 1.25 % (cliente sin retención de IVA) y con IVA trasladado.

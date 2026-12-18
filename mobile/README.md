@@ -37,12 +37,12 @@ npx eas-cli@latest build -p android --profile preview
 Genera un APK interno que instalas en el teléfono desde el enlace que da EAS.
 
 ## Lógica compartida con la web
-`src/shared/calc.js` y `src/shared/cfdi.js` son copias **generadas** de `../js/calc.js` y `../js/cfdi.js` (no se editan a mano).
+`src/shared/calc.js` y `src/shared/cfdi.js` son copias **generadas** de `../web/js/calc.js` y `../web/js/cfdi.js` (no se editan a mano).
 ```bash
 npm run sync   # regenera src/shared (cfdi.js: children -> childNodes para xmldom)
 npm test       # falla si src/shared está desfasado y prueba el parser con xmldom
 ```
-Si cambias `../js/calc.js` o `../js/cfdi.js`, corre `npm run sync` y `node ../tests/calc.test.js`.
+Si cambias `../web/js/calc.js` o `../web/js/cfdi.js`, corre `npm run sync` y `node ../tests/calc.test.js`.
 
 ## Reglas del dominio
 - La retención de IVA **no se asume**: es por cliente (`ret_isr`, `ret_iva`). Un XML timbrado manda sobre cualquier tasa de Ajustes.

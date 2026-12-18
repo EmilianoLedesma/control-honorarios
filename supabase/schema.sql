@@ -60,6 +60,13 @@ create table if not exists public.meses (
   primary key (user_id, mes)
 );
 
+-- Cumplimiento del mes: cuándo se presentó y cuándo se pagó (todo opcional).
+alter table public.meses
+  add column if not exists fecha_presentacion date,
+  add column if not exists fecha_pago        date,
+  add column if not exists monto_pagado      numeric(14,2),
+  add column if not exists num_operacion     text;
+
 -- Seguridad por fila
 alter table public.settings enable row level security;
 alter table public.clientes enable row level security;

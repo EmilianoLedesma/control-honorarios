@@ -3,6 +3,9 @@ import { Alert, Pressable, ScrollView, StyleSheet, Text, View } from 'react-nati
 import Animated, { FadeInDown, FadeOut, LinearTransition } from 'react-native-reanimated';
 import { Calc } from '../lib/logic';
 import { estado, fmtFecha, money, sum, todayStr } from '../lib/format';
+import * as Haptics from 'expo-haptics';
+import { pickAndImport, Resultado } from '../lib/importXml';
+import { FacturaForm } from '../components/FacturaForm';
 import { useStore } from '../store';
 import { Body, Button, Chip, Field, Label, Money, Sheet } from '../components/ui';
 import { color, font, num, radius, space } from '../theme';
@@ -18,8 +21,19 @@ const FChip = ({ t, on, onPress }: { t: string; on: boolean; onPress: () => void
   </Pressable>
 );
 
-export function FacturasScreen({ onEdit }: { onEdit: (id: string | null) => void }) {
-  const { data, saveFactura } = useStore();
+export function FacturasScreen() {
+  const { data, saveFactura, saveCliente } = useStore();
+  const [editing, setEditing] = useState<Factura | 'nueva' | null>(null);
+  const [resultados, setResultados] = useState<Resultado[] | null>(null);
+  const [importando, setImportando] = useState(false);
+
+  async function importar() {
+    setImportando(true);
+    try {
+      const r = await pickAndImport({ facturas: data.facturas, clientes: data.clientes, settingsRfc: data.settings.rfc, saveFactura, saveCliente });
+      if (r) { setResultados(r); Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success).catch(() => {}); }
+    } catch (e) { Alert.alert('No se pudo importar', String((e as Error).message ?? e)); } finally { setImportando(false); }
+  }
   const [fEstado, setFEstado] = useState<string>('');
   const [fMes, setFMes] = useState<string>('');
   const [cobro, setCobro] = useState<Factura | null>(null);
@@ -42,7 +56,7 @@ export function FacturasScreen({ onEdit }: { onEdit: (id: string | null) => void
 
   return (
     <View style={{ gap: space.md }}>
-      <View style={s.head}><Text style={s.h2}>Facturas</Text><Button small kind="primary" title="+ Factura" onPress={() => onEdit(null)} /></View>
+      <View style={s.head}><Text style={s.h2}>Facturas</Text><View style={{ flexDirection: 'row', gap: space.sm }}><Button small title="Importar XML" onPress={importar} busy={importando} /><Button small kind="primary" title="+ Factura" onPress={() => setEditing('nueva')} /></View></View>
       <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: space.sm }}>
         {ESTADOS.map(([v, t]) => <FChip key={v} t={t} on={fEstado === v} onPress={() => setFEstado(v)} />)}
       </ScrollView>
@@ -57,7 +71,7 @@ export function FacturasScreen({ onEdit }: { onEdit: (id: string | null) => void
         const e = estado(f);
         return (
           <Animated.View key={f.id} layout={LinearTransition.springify().damping(20)} entering={FadeInDown.duration(220)} exiting={FadeOut.duration(150)} style={[s.item, f.cancelada && { opacity: 0.6 }]}>
-            <Pressable style={s.main} onPress={() => onEdit(f.id)} accessibilityRole="button" accessibilityLabel={`Editar factura de ${f.cliente_nombre}`}>
+            <Pressable style={s.main} onPress={() => setEditing(f)} accessibilityRole="button" accessibilityLabel={`Editar factura de ${f.cliente_nombre}`}>
               <View style={{ flex: 1 }}>
                 <Text style={s.t1}>{f.cliente_nombre}</Text>
                 <Text style={s.t2}>{f.folio ? `#${f.folio} · ` : ''}{fmtFecha(f.fecha)}{f.concepto ? ` · ${f.concepto}` : ''}{f.uuid_cfdi ? ' · CFDI' : ''}</Text>
@@ -75,6 +89,19 @@ export function FacturasScreen({ onEdit }: { onEdit: (id: string | null) => void
           <View style={s.tot}><Body muted>Depósito neto</Body><Money>{money(sum(vivas, 'total'))}</Money></View>
         </View>
       )}
+
+      <FacturaForm factura={editing} onClose={() => setEditing(null)} />
+
+      <Sheet visible={!!resultados} onClose={() => setResultados(null)}>
+        <Label>Resultado de la importación</Label>
+        {resultados?.map((r, i) => (
+          <View key={i} style={{ gap: 2 }}>
+            <Text style={s.t1}>{r.ok ? '✓' : r.ok === null ? '=' : '!'} {r.name}</Text>
+            <Text style={s.t2}>{r.msg}</Text>
+          </View>
+        ))}
+        <Button kind="primary" title="Listo" onPress={() => setResultados(null)} />
+      </Sheet>
 
       <Sheet visible={!!cobro} onClose={() => setCobro(null)}>
         <Label>Registrar cobro</Label>

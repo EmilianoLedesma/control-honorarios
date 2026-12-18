@@ -45,7 +45,7 @@ export function Shell() {
       <ScrollView contentContainerStyle={s.content}>
         <Animated.View key={tab} entering={FadeInDown.duration(260)}>
         {ok && tab === 'inicio' ? <HomeScreen onTab={setTab} onOpenMes={(m) => { setMes(m); setTab('declarar'); }} onCobrar={cobrar} />
-          : ok && tab === 'facturas' ? <FacturasScreen onEdit={() => Alert.alert('Próximamente', 'El formulario de factura llega en el siguiente paso.')} />
+          : ok && tab === 'facturas' ? <FacturasScreen />
           : <Pendiente tab={tab} mes={mes} />}
         </Animated.View>
       </ScrollView>

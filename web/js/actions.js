@@ -134,7 +134,8 @@
   }
   const campoMail = '<label class="field"><span>Correo</span><input id="a-mail" type="email" autocomplete="username" required></label>';
   const campoPass = (lbl) => '<label class="field"><span>' + lbl + '</span><input id="a-pass" type="password" autocomplete="new-password" minlength="8" required></label>';
-  const avisoPriv = '<p class="hint">Al crear tu cuenta aceptas el <a href="../privacidad/" target="_blank" rel="noopener">aviso de privacidad</a>.</p>';
+  const avisoPriv = '<div class="hint"><strong>Aviso de privacidad (resumen).</strong> Responsable: Emiliano Ledesma. Usamos tu correo y los datos fiscales que captures solo para darte el servicio y calcular tus pagos. No los vendemos ni los transferimos; los procesan Supabase y Cloudflare. Puedes exportar, corregir o borrar todo desde Ajustes. Domicilio, contacto y detalle en el <a href="../privacidad/" target="_blank" rel="noopener">aviso completo</a>.</div>' +
+    '<label class="check"><input type="checkbox" id="a-priv" required><span>Leí el aviso de privacidad y acepto el tratamiento de mis datos, incluidos los financieros, para esas finalidades.</span></label>';
   const showSignup = (msg, ok) => showAuth('f-signup', 'Crear cuenta', campoMail + campoPass('Contraseña (mínimo 8 caracteres)') + avisoPriv, 'Crear cuenta', msg, ok);
   const showForgot = (msg, ok) => showAuth('f-forgot', 'Recuperar contraseña', campoMail, 'Enviar enlace', msg, ok);
   const showNewPass = (msg) => showAuth('f-newpass', 'Nueva contraseña', campoPass('Nueva contraseña (mínimo 8 caracteres)'), 'Guardar contraseña', msg);
@@ -151,6 +152,7 @@
   }
   async function signup(form) {
     const mail = $('#a-mail', form).value.trim(), pass = $('#a-pass', form).value;
+    if (!$('#a-priv', form).checked) { showSignup('Para crear tu cuenta acepta el aviso de privacidad.'); return; }
     let conSesion = false;
     const err = await authSubmit(form, async () => { conSesion = await Store.signUp(mail, pass); });
     if (err) { showSignup(err); return; }

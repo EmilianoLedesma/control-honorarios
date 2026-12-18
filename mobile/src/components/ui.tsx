@@ -1,21 +1,30 @@
 import { ReactNode } from 'react';
 import { ActivityIndicator, Modal, Pressable, ScrollView, StyleProp, StyleSheet, Text, TextInput, TextInputProps, View, ViewStyle } from 'react-native';
+import Animated, { useAnimatedStyle, useSharedValue, withSpring } from 'react-native-reanimated';
+import * as Haptics from 'expo-haptics';
 import { color, font, label, num, radius, space } from '../theme';
+
+const APressable = Animated.createAnimatedComponent(Pressable);
 
 // Píldora: botones, campos y chips. Objetivo táctil ≥ 44 px.
 type BtnProps = { title: string; onPress: () => void; kind?: 'primary' | 'plain' | 'danger'; small?: boolean; busy?: boolean; disabled?: boolean; style?: StyleProp<ViewStyle> };
 export function Button({ title, onPress, kind = 'plain', small, busy, disabled, style }: BtnProps) {
   const dark = kind === 'primary';
+  const sc = useSharedValue(1);
+  const anim = useAnimatedStyle(() => ({ transform: [{ scale: sc.value }] }));
   return (
-    <Pressable
+    <APressable
       accessibilityRole="button" accessibilityState={{ disabled: !!(disabled || busy) }}
-      onPress={onPress} disabled={disabled || busy}
-      style={({ pressed }) => [s.btn, small && s.btnSmall,
+      onPressIn={() => { sc.value = withSpring(0.96, { damping: 15, stiffness: 300 }); }}
+      onPressOut={() => { sc.value = withSpring(1, { damping: 12, stiffness: 260 }); }}
+      onPress={() => { Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light).catch(() => {}); onPress(); }}
+      disabled={disabled || busy}
+      style={[s.btn, small && s.btnSmall,
         dark ? { backgroundColor: color.ink } : { borderWidth: 1.5, borderColor: kind === 'danger' ? color.link : color.ink },
-        (disabled || busy) && { opacity: 0.5 }, pressed && { opacity: 0.8 }, style]}>
+        (disabled || busy) && { opacity: 0.5 }, style, anim]}>
       {busy ? <ActivityIndicator color={dark ? color.bg : color.ink} /> :
         <Text style={[s.btnTxt, small && { fontSize: 14 }, { color: dark ? color.bg : kind === 'danger' ? color.link : color.ink }]}>{title}</Text>}
-    </Pressable>
+    </APressable>
   );
 }
 

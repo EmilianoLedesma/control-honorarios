@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import { Alert, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import Animated, { FadeInDown, FadeOut, LinearTransition } from 'react-native-reanimated';
 import { Calc } from '../lib/logic';
 import { estado, fmtFecha, money, sum, todayStr } from '../lib/format';
 import { useStore } from '../store';
@@ -55,7 +56,7 @@ export function FacturasScreen({ onEdit }: { onEdit: (id: string | null) => void
       {!vis.length ? <Body muted>{fs.length ? 'No hay facturas con ese filtro.' : 'Aún no registras facturas.'}</Body> : vis.map((f) => {
         const e = estado(f);
         return (
-          <View key={f.id} style={[s.item, f.cancelada && { opacity: 0.6 }]}>
+          <Animated.View key={f.id} layout={LinearTransition.springify().damping(20)} entering={FadeInDown.duration(220)} exiting={FadeOut.duration(150)} style={[s.item, f.cancelada && { opacity: 0.6 }]}>
             <Pressable style={s.main} onPress={() => onEdit(f.id)} accessibilityRole="button" accessibilityLabel={`Editar factura de ${f.cliente_nombre}`}>
               <View style={{ flex: 1 }}>
                 <Text style={s.t1}>{f.cliente_nombre}</Text>
@@ -64,7 +65,7 @@ export function FacturasScreen({ onEdit }: { onEdit: (id: string | null) => void
               <View style={{ alignItems: 'flex-end', gap: 4 }}><Text style={[s.t1, num]}>{money(f.total)}</Text><Chip text={e.txt} tone={e.tone} /></View>
             </Pressable>
             {e.k === 'pendiente' && <View style={s.actions}><Button small kind="primary" title="Registrar cobro" onPress={() => { setCobro(f); setFecha(todayStr()); }} /></View>}
-          </View>
+          </Animated.View>
         );
       })}
 

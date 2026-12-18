@@ -24,7 +24,8 @@ export function FacturaForm({ factura, onClose }: { factura: Factura | 'nueva' |
   const [folio, setFolio] = useState('');
   const [monto, setMonto] = useState('');
   const [concepto, setConcepto] = useState('');
-  const [incl, setIncl] = useState(false);
+  // Qué es el monto que escribes: honorario (sin IVA), total con IVA, o lo que te depositan (neto).
+  const [modo, setModo] = useState<'hon' | 'incl' | 'neto'>('hon');
   const [rIsr, setRIsr] = useState(false);
   const [rIva, setRIva] = useState(false);
   const [busy, setBusy] = useState(false);
@@ -32,15 +33,17 @@ export function FacturaForm({ factura, onClose }: { factura: Factura | 'nueva' |
   // Al abrir: valores de la factura, o folio siguiente y retenciones del primer cliente.
   useEffect(() => {
     if (!factura) return;
-    if (f) { setClienteId(f.cliente_id); setFecha(f.fecha); setFolio(f.folio); setMonto(String(f.monto)); setConcepto(f.concepto); setIncl(f.iva_incluido); setRIsr(f.ret_isr_on); setRIva(f.ret_iva_on); return; }
+    if (f) { setClienteId(f.cliente_id); setFecha(f.fecha); setFolio(f.folio); setMonto(String(f.monto)); setConcepto(f.concepto); setModo(f.iva_incluido ? 'incl' : 'hon'); setRIsr(f.ret_isr_on); setRIva(f.ret_iva_on); return; }
     const c0 = data.clientes[0];
     const n = data.facturas.map((x) => x.folio).filter((x) => /^\d+$/.test(x)).map(Number);
     setClienteId(c0?.id ?? null); setFecha(todayStr()); setFolio(String((n.length ? Math.max(...n) : 0) + 1)); setMonto(''); setConcepto('');
-    setIncl(false); setRIsr(!!c0?.ret_isr); setRIva(!!c0?.ret_iva); // por cliente: nunca se asume
+    setModo('hon'); setRIsr(!!c0?.ret_isr); setRIva(!!c0?.ret_iva); // por cliente: nunca se asume
   }, [factura]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const elegir = (id: string) => { const c = data.clientes.find((x) => x.id === id); setClienteId(id); if (c && !xml) { setRIsr(c.ret_isr); setRIva(c.ret_iva); } };
-  const m = Calc.montos(parseFloat(monto) || 0, { ivaIncluido: incl, retIsrOn: rIsr, retIvaOn: rIva }, cfg);
+  const entrada = parseFloat(monto) || 0;
+  const m = modo === 'neto' ? Calc.desdeNeto(entrada, { retIsrOn: rIsr, retIvaOn: rIva }, cfg)
+    : { ...Calc.montos(entrada, { ivaIncluido: modo === 'incl', retIsrOn: rIsr, retIvaOn: rIva }, cfg), exacto: true };
   const cli = data.clientes.find((x) => x.id === clienteId);
 
   async function guardar() {
@@ -54,7 +57,7 @@ export function FacturaForm({ factura, onClose }: { factura: Factura | 'nueva' |
     try {
       const base: Partial<Factura> = f ? { ...f } : { cancelada: false, fecha_cobro: null, notas: '', sat: {}, origen: 'manual' };
       const row: Partial<Factura> = { ...base, folio: folio.trim(), concepto: concepto.trim() };
-      if (!xml && cli) Object.assign(row, { cliente_id: cli.id, cliente_nombre: cli.nombre, cliente_rfc: cli.rfc, fecha, monto: v, iva_incluido: incl, ret_isr_on: rIsr, ret_iva_on: rIva, subtotal: m.subtotal, iva: m.iva, ret_isr: m.retIsr, ret_iva: m.retIva, total: m.total });
+      if (!xml && cli) Object.assign(row, { cliente_id: cli.id, cliente_nombre: cli.nombre, cliente_rfc: cli.rfc, fecha, monto: modo === 'neto' ? m.subtotal : v, iva_incluido: modo === 'incl', ret_isr_on: rIsr, ret_iva_on: rIva, subtotal: m.subtotal, iva: m.iva, ret_isr: m.retIsr, ret_iva: m.retIva, total: m.total });
       await saveFactura(row);
       Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success).catch(() => {});
       onClose();
@@ -84,9 +87,18 @@ export function FacturaForm({ factura, onClose }: { factura: Factura | 'nueva' |
       )}
       <Field label="Fecha de emisión (AAAA-MM-DD)" value={fecha} onChangeText={setFecha} editable={!xml} maxLength={10} keyboardType="numbers-and-punctuation" />
       <Field label="Folio" value={folio} onChangeText={setFolio} />
+      <View style={{ gap: space.xs }}>
+        <Text style={s.lbl}>El monto que escribes es…</Text>
+        <View style={s.chips}>
+          {([['hon', 'Honorario (sin IVA)'], ['incl', 'Total con IVA'], ['neto', 'Lo que me depositan']] as const).map(([k, t]) => (
+            <Pressable key={k} disabled={xml} onPress={() => setModo(k)} accessibilityRole="button" accessibilityState={{ selected: modo === k }} style={[s.chip, modo === k && { backgroundColor: color.ink }]}>
+              <Text style={[s.chipTxt, modo === k && { color: color.bg }]}>{t}</Text>
+            </Pressable>
+          ))}
+        </View>
+      </View>
       <Field label="Monto ($)" value={monto} onChangeText={setMonto} editable={!xml} keyboardType="decimal-pad" />
       <Field label="Concepto" value={concepto} onChangeText={setConcepto} multiline />
-      <Row t="El monto ya incluye IVA" v={incl} on={(b) => !xml && setIncl(b)} />
       <Row t="Me retiene ISR" v={rIsr} on={(b) => !xml && setRIsr(b)} />
       <Row t="Me retiene parte del IVA" v={rIva} on={(b) => !xml && setRIva(b)} />
       {xml ? <Body muted>Montos del XML: IVA {money(f!.iva)} · ret. ISR {money(f!.ret_isr)} · ret. IVA {money(f!.ret_iva)} · depósito {money(f!.total)}</Body> : (
@@ -94,6 +106,7 @@ export function FacturaForm({ factura, onClose }: { factura: Factura | 'nueva' |
           <Text style={s.pv}>Honorario {money(m.subtotal)} · IVA {money(m.iva)}</Text>
           <Text style={s.pv}>Ret. ISR {money(m.retIsr)} · Ret. IVA {money(m.retIva)}</Text>
           <Text style={[s.pvTot, num]}>Te depositan {money(m.total)}</Text>
+          {modo === 'neto' && !m.exacto && <Text style={s.pv}>Ningún honorario da exactamente ese neto al centavo; se usa el más cercano.</Text>}
         </View>
       )}
       <View style={s.actions}>

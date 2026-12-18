@@ -1,0 +1,114 @@
+import { Pressable, StyleSheet, Text, View } from 'react-native';
+import { Calc } from '../lib/logic';
+import { estado, fmtFecha, mesesPendientes, money, plazo, sum, todayStr } from '../lib/format';
+import { useStore } from '../store';
+import { Body, Button, Card, Chip, Label, Money } from '../components/ui';
+import { color, font, num, radius, space } from '../theme';
+
+type Props = { onTab: (t: 'facturas' | 'declarar' | 'ajustes') => void; onOpenMes: (mes: string) => void; onCobrar: (id: string) => void };
+
+// Cifra grande con los centavos más pequeños.
+function BigMoney({ n }: { n: number }) {
+  const t = money(n), i = t.lastIndexOf('.');
+  return <Text style={[s.amount, num]}>{i < 0 ? t : t.slice(0, i)}{i >= 0 && <Text style={s.cents}>{t.slice(i)}</Text>}</Text>;
+}
+
+export function HomeScreen({ onTab, onOpenMes, onCobrar }: Props) {
+  const { data, getMes } = useStore();
+  const cfg = Calc.config(data.settings);
+  const hoy = todayStr(), mes = hoy.slice(0, 7), anio = hoy.slice(0, 4);
+  const fs = data.facturas;
+
+  if (!fs.length) {
+    const ok1 = !!(data.settings.rfc && data.settings.cp), ok2 = data.clientes.length > 0;
+    const li = (ok: boolean, txt: string) => <Body key={txt} muted={ok}>{ok ? '✓ ' : '○ '}{txt}</Body>;
+    return (
+      <Card>
+        <Label>Empieza aquí</Label>
+        <Body muted>Todavía no hay facturas. Tres pasos y ya llevas tu control.</Body>
+        {li(ok1, 'Completa tu RFC y C.P. en Ajustes')}
+        {li(ok2, 'Agrega a quien te paga en Ajustes (cliente)')}
+        {li(false, 'Registra tu primera factura')}
+        <Button small title="Ir a Ajustes" onPress={() => onTab('ajustes')} />
+      </Card>
+    );
+  }
+
+  const decl = (m: string) => Calc.declaracion(m, fs, cfg, { ivaAcreditable: getMes(m).iva_acreditable });
+  const dec = decl(mes);
+  const pend = fs.filter((f) => !f.cancelada && !f.fecha_cobro);
+  const cobAnio = sum(fs.filter((f) => !f.cancelada && f.fecha_cobro && f.fecha_cobro.slice(0, 4) === anio), 'subtotal');
+  const pct = Math.min(100, (cobAnio / cfg.limite) * 100);
+  const pendMeses = mesesPendientes(fs, getMes);
+  const hm = pendMeses[0] ?? mes;
+  const hd = hm === mes ? dec : decl(hm);
+  const pz = plazo(hm);
+  const mesNombre = Calc.mesLabel(mes).split(' de ')[0];
+
+  return (
+    <View style={{ gap: space.lg }}>
+      <View style={s.hero} accessibilityLabel={`Para apartar ${money(hd.totalPagar)}`}>
+        <View style={[s.arc, { width: 260, height: 260, top: -90, right: -90 }]} />
+        <View style={[s.arc, { width: 180, height: 180, top: -50, right: -40, opacity: 0.6 }]} />
+        <Label light>Para apartar · {Calc.mesLabel(hm)}</Label>
+        <BigMoney n={hd.totalPagar} />
+        <Text style={s.heroTxt}>
+          {hd.sinCobros ? 'No hay cobros en ese mes: presenta en ceros o suspende actividades.'
+            : `ISR ${money(hd.isrPagar)} + IVA ${money(hd.ivaPagar)}. Se presenta antes del ${Calc.fechaLarga(Calc.limite17(hm).fecha)}.`}
+        </Text>
+        <Chip text={pz.txt} tone={pz.tone} />
+        <Button kind="primary" title="Abrir declaración" onPress={() => onOpenMes(hm)} style={s.heroBtn} />
+      </View>
+
+      <View style={s.stats}>
+        <Card style={s.stat}><Label>Cobrado en {mesNombre}</Label><Money>{money(dec.ingresos)}</Money><Body muted>{dec.cobradas.length} cobro(s), sin IVA</Body></Card>
+        <Card style={s.stat}><Label>Por cobrar</Label><Money>{money(sum(pend, 'total'))}</Money><Body muted>{pend.length} factura(s), neto</Body></Card>
+      </View>
+      <Card>
+        <Label>Tope anual {anio} · {pct.toFixed(1)} %</Label>
+        <View style={s.track} accessibilityRole="progressbar" accessibilityValue={{ min: 0, max: 100, now: Math.round(pct) }}><View style={[s.fill, { width: `${pct}%` }]} /></View>
+        <Body muted>{money(cobAnio)} de {money(cfg.limite)}</Body>
+      </Card>
+
+      {pendMeses.slice(1).length > 0 && <Label>También pendientes</Label>}
+      {pendMeses.slice(1).map((m) => {
+        const d = decl(m), p = plazo(m);
+        return (
+          <Pressable key={m} style={s.row} onPress={() => onOpenMes(m)} accessibilityRole="button">
+            <View style={{ flex: 1 }}><Text style={s.t1}>{Calc.mesLabel(m)}</Text><Text style={s.t2}>Límite {fmtFecha(Calc.limite17(m).fecha)}{d.sinCobros ? ' · sin cobros' : ''}</Text></View>
+            <View style={{ alignItems: 'flex-end', gap: 4 }}><Text style={[s.t1, num]}>{money(d.totalPagar)}</Text><Chip text={p.txt} tone={p.tone} /></View>
+          </Pressable>
+        );
+      })}
+
+      {pend.length > 0 && <View style={s.head}><Label>Por cobrar</Label><Button small title="Ver todas" onPress={() => onTab('facturas')} /></View>}
+      {pend.slice(0, 5).map((f) => {
+        const e = estado(f);
+        return (
+          <View key={f.id} style={s.row}>
+            <View style={{ flex: 1 }}><Text style={s.t1}>{f.cliente_nombre}</Text><Text style={s.t2}>{f.folio ? `#${f.folio} · ` : ''}{fmtFecha(f.fecha)}</Text></View>
+            <View style={{ alignItems: 'flex-end', gap: 4 }}><Text style={[s.t1, num]}>{money(f.total)}</Text><Chip text={e.txt} tone={e.tone} /></View>
+            <Button small kind="primary" title="Cobrar" onPress={() => onCobrar(f.id)} />
+          </View>
+        );
+      })}
+    </View>
+  );
+}
+
+const s = StyleSheet.create({
+  hero: { backgroundColor: color.ink, borderRadius: radius.hero, padding: space.xxl, gap: space.md, overflow: 'hidden' },
+  arc: { position: 'absolute', borderRadius: 999, borderWidth: 14, borderColor: color.orbit },
+  amount: { fontFamily: font.bold, fontSize: 52, color: color.bg, lineHeight: 58 },
+  cents: { fontSize: 26 },
+  heroTxt: { fontFamily: font.regular, fontSize: 15, color: '#d9d4cf' },
+  heroBtn: { backgroundColor: color.bg, marginTop: space.xs },
+  stats: { flexDirection: 'row', gap: space.md },
+  stat: { flex: 1, padding: space.lg },
+  track: { height: 10, borderRadius: 5, backgroundColor: '#e1ddda', overflow: 'hidden' },
+  fill: { height: 10, backgroundColor: color.signal },
+  head: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
+  row: { flexDirection: 'row', alignItems: 'center', gap: space.md, backgroundColor: color.surface, borderRadius: radius.card, padding: space.lg },
+  t1: { fontFamily: font.semibold, fontSize: 15, color: color.ink },
+  t2: { fontFamily: font.regular, fontSize: 13, color: color.muted },
+});

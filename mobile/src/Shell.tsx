@@ -1,5 +1,7 @@
 import { useState } from 'react';
-import { ScrollView, StyleSheet, View } from 'react-native';
+import { Alert, ScrollView, StyleSheet, View } from 'react-native';
+import { fmtFecha, money, todayStr } from './lib/format';
+import { HomeScreen } from './screens/HomeScreen';
 import { supabase } from './lib/supabase';
 import { useStore } from './store';
 import { TabBar, Tab, TABS } from './components/TabBar';
@@ -22,9 +24,26 @@ function Pendiente({ tab }: { tab: Tab }) {
 
 export function Shell() {
   const [tab, setTab] = useState<Tab>('inicio');
+  const [mes, setMes] = useState<string | null>(null); // mes que abre la pestaña Declarar (se usa en su pantalla)
+  const { data, loading, error, saveFactura } = useStore();
+
+  // Registro rápido de cobro con fecha de hoy; la pantalla Facturas permite elegir otra fecha.
+  const cobrar = (id: string) => {
+    const f = data.facturas.find((x) => x.id === id);
+    if (!f) return;
+    Alert.alert('Registrar cobro', `${f.cliente_nombre}: ${money(f.total)} cobrado hoy (${fmtFecha(todayStr())}).`, [
+      { text: 'Cancelar', style: 'cancel' },
+      { text: 'Registrar', onPress: () => saveFactura({ ...f, fecha_cobro: todayStr() }).catch((e) => Alert.alert('No se pudo guardar', String(e.message ?? e))) },
+    ]);
+  };
+
+  const real = tab === 'inicio' && !loading && !error;
   return (
     <View style={s.root}>
-      <ScrollView contentContainerStyle={s.content}><Pendiente tab={tab} /></ScrollView>
+      <ScrollView contentContainerStyle={s.content}>
+        {real ? <HomeScreen onTab={setTab} onOpenMes={(m) => { setMes(m); setTab('declarar'); }} onCobrar={cobrar} /> : <Pendiente tab={tab} />}
+        {mes && null}
+      </ScrollView>
       <TabBar tab={tab} onChange={setTab} />
     </View>
   );

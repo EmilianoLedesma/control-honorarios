@@ -66,6 +66,7 @@
     } else b.innerHTML = '';
   }
   function render() {
+    document.body.classList.toggle('sin-sesion', !ready);
     const tabs = $('#tabs');
     if (!ready) { tabs.hidden = true; $('#fab').hidden = true; return; }
     tabs.hidden = false;
@@ -74,6 +75,7 @@
     document.title = 'Control de honorarios · ' + (TABS.find((x) => x[0] === ui.tab) || [])[1];
     banner();
     const fn = { resumen: A.vResumen, facturas: A.vFacturas, declaracion: A.vDeclaracion, borrador: A.vBorrador, ajustes: A.vAjustes }[ui.tab] || A.vResumen;
+    $('#view').dataset.tab = ui.tab;
     $('#view').innerHTML = fn();
   }
   function fromHash() { const h = location.hash.slice(1); if (KEYS.includes(h)) ui.tab = h; }
@@ -163,10 +165,12 @@
   async function start() { await Store.loadAll(); ready = true; fromHash(); render(); }
   async function boot() {
     fromHash();
+    const q = new URLSearchParams(location.search);
+    if (q.has('demo')) { ACT.demo(); return; }  // enlace de la landing: recorrer con datos de ejemplo
     if (!Store.configured()) { showSetup(); return; }
     // El enlace del correo de recuperación abre una sesión temporal: pedir contraseña nueva antes de entrar.
     Store.onRecovery = () => { recovering = true; showNewPass(); };
-    try { const u = await Store.initRemote(); if (recovering) return; if (!u) { showLogin(); return; } await start(); } catch (e) {
+    try { const u = await Store.initRemote(); if (recovering) return; if (!u) { if (q.has('registro')) showSignup(); else showLogin(); return; } await start(); } catch (e) {
       console.error(e);
       $('#view').innerHTML = '<section class="panel"><h2>No pude conectar con Supabase</h2><p class="muted">' + esc((e && e.message) || e) + '</p>' +
         '<p>Revisa la URL y la clave en <code>js/config.js</code>, y que tu proyecto no esté pausado (se reactiva desde el panel de Supabase).</p></section>';
@@ -362,7 +366,7 @@
     scrim: (b, e) => { if (e.target === b) closeModal(); },
     closeModal,
     demo: () => { Store.mode = 'memory'; Store.data = demoData(); ready = true; ui.tab = 'resumen'; render(); },
-    salirDemo: () => location.reload(),
+    salirDemo: () => { location.href = location.pathname; },
     nuevaFactura: () => openFactura(),
     editFactura: (b) => openFactura(b.dataset.id),
     cobrar: (b) => openCobro(b.dataset.id),

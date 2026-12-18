@@ -1,10 +1,10 @@
 import { useEffect, useState } from 'react';
-import { Alert, Pressable, ScrollView, Share, StyleSheet, Switch, Text, View } from 'react-native';
-import * as Haptics from 'expo-haptics';
+import { Alert, Pressable, ScrollView, Share, StyleSheet, Text, View } from 'react-native';
 import { Calc, Declaracion } from '../lib/logic';
-import { fmtFecha, money, plazo, todayStr } from '../lib/format';
+import { fmtFecha, money, plazoMes, todayStr } from '../lib/format';
 import { useStore } from '../store';
 import { Body, Button, Card, Chip, Field, Label } from '../components/ui';
+import { Cumplimiento, Historial } from '../components/Cumplimiento';
 import { color, font, num, radius, space } from '../theme';
 
 const texto = (d: Declaracion) => [
@@ -42,7 +42,7 @@ export function DeclararScreen({ mes: mesIn }: { mes: string | null }) {
   useEffect(() => { setAcred(String(getMes(mes).iva_acreditable || 0)); }, [mes]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const d = Calc.declaracion(mes, data.facturas, cfg, { ivaAcreditable: md.iva_acreditable });
-  const lim = Calc.limite17(mes), pz = plazo(mes);
+  const lim = Calc.limite17(mes), pz = plazoMes(mes, md);
   const guardar = (patch: Parameters<typeof saveMes>[1]) => saveMes(mes, patch).catch((e) => Alert.alert('No se pudo guardar', String((e as Error).message ?? e)));
 
   return (
@@ -96,10 +96,7 @@ export function DeclararScreen({ mes: mesIn }: { mes: string | null }) {
         <Text style={[s.tileV, num]}>{money(d.totalPagar)}</Text>
       </View>
 
-      <View style={s.row}>
-        <Text style={s.rowTxt}>Ya presenté y pagué esta declaración</Text>
-        <Switch value={md.declarada} onValueChange={(b) => { Haptics.selectionAsync().catch(() => {}); guardar({ declarada: b }); }} trackColor={{ true: color.ink, false: color.field }} thumbColor={color.raise} />
-      </View>
+      <Cumplimiento key={mes} md={md} totalPagar={d.totalPagar} onSave={guardar} />
       <Button title="Compartir resumen" onPress={() => Share.share({ message: texto(d) })} />
 
       {d.isrFavor > 0 && <Body muted>Te retuvieron más ISR del que causaste este mes. Ese saldo a favor se puede aplicar contra pagos siguientes; confirma en el portal cómo lo toma el SAT.</Body>}
@@ -111,9 +108,10 @@ export function DeclararScreen({ mes: mesIn }: { mes: string | null }) {
           'Elige el pago provisional mensual de ISR de RESICO. El SAT precarga tus facturas emitidas: compara sus ingresos con los de arriba.',
           'Presenta también la declaración de IVA del mismo mes.',
           'Si sale cantidad a pagar, el portal te da una línea de captura para pagar en banca en línea. Guarda el acuse.',
-          'Regresa aquí y marca “Ya presenté y pagué”.'].map((t, i) => <Body key={i}>{i + 1}. {t}</Body>)}
+          'Regresa aquí, marca la declaración como presentada y registra tu pago.'].map((t, i) => <Body key={i}>{i + 1}. {t}</Body>)}
         <Body muted>Los nombres exactos del menú cambian de vez en cuando. Esta herramienta es un apoyo de control, no una asesoría fiscal.</Body>
       </Card>
+      <Historial meses={data.meses} onPick={setMes} />
     </View>
   );
 }

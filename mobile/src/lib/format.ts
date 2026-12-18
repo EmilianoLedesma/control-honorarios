@@ -25,6 +25,12 @@ export function plazo(mes: string): { txt: string; tone: Tone } {
   return { txt: `Faltan ${d} d`, tone: d <= 5 ? 'warn' : 'off' };
 }
 
+// Monto capturado: vacío, no numérico o negativo → null (nunca NaN).
+export function aMonto(t: string): number | null {
+  const n = parseFloat(String(t).replace(',', '.'));
+  return Number.isFinite(n) && n >= 0 ? Calc.r2(n) : null;
+}
+
 // Chip del plazo según el cumplimiento del mes: pagada, presentada sin pago, o el plazo normal.
 export function plazoMes(mes: string, m: Mes): { txt: string; tone: Tone } {
   const e = Calc.estadoMes(m);

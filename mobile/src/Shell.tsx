@@ -5,6 +5,7 @@ import Animated, { FadeInDown } from 'react-native-reanimated';
 import { HomeScreen } from './screens/HomeScreen';
 import { FacturasScreen } from './screens/FacturasScreen';
 import { DeclararScreen } from './screens/DeclararScreen';
+import { SatScreen } from './screens/SatScreen';
 import { supabase } from './lib/supabase';
 import { useStore } from './store';
 import { TabBar, Tab, TABS } from './components/TabBar';
@@ -48,6 +49,7 @@ export function Shell() {
         {ok && tab === 'inicio' ? <HomeScreen onTab={setTab} onOpenMes={(m) => { setMes(m); setTab('declarar'); }} onCobrar={cobrar} />
           : ok && tab === 'facturas' ? <FacturasScreen />
           : ok && tab === 'declarar' ? <DeclararScreen mes={mes} />
+          : ok && tab === 'sat' ? <SatScreen onNueva={() => setTab('facturas')} />
           : <Pendiente tab={tab} mes={mes} />}
         </Animated.View>
       </ScrollView>

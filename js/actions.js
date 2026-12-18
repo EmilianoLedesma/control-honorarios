@@ -62,7 +62,7 @@
   function banner() {
     const b = $('#banner');
     if (Store.mode === 'memory') {
-      b.innerHTML = '<div class="banner warn"><span>Estás viendo <strong>datos de ejemplo</strong>. Nada se guarda.</span><button class="btn small" data-act="salirDemo">Salir del ejemplo</button></div>';
+      b.innerHTML = '<div class="banner warn" role="region" aria-label="Modo demostración"><span>Estás viendo <strong>datos de ejemplo</strong>. Nada se guarda.</span><button class="btn small" data-act="salirDemo">Salir del ejemplo</button></div>';
     } else b.innerHTML = '';
   }
   function render() {
@@ -72,7 +72,7 @@
     tabs.hidden = false;
     tabs.innerHTML = TABS.map(([k, t]) => '<button data-act="tab" data-tab="' + k + '"' + (ui.tab === k ? ' aria-current="page"' : '') + '><svg viewBox="0 0 24 24" aria-hidden="true">' + ICONS[k] + '</svg><span>' + t + '</span></button>').join('');
     $('#fab').hidden = !(ui.tab === 'resumen' || ui.tab === 'facturas') || !(S().clientes.length || S().facturas.length);
-    document.title = 'Control de honorarios · ' + (TABS.find((x) => x[0] === ui.tab) || [])[1];
+    document.title = 'Diecisiete · ' + (TABS.find((x) => x[0] === ui.tab) || [])[1];
     banner();
     const fn = { resumen: A.vResumen, facturas: A.vFacturas, declaracion: A.vDeclaracion, borrador: A.vBorrador, ajustes: A.vAjustes }[ui.tab] || A.vResumen;
     const v = $('#view'), cambio = prevTab !== ui.tab;

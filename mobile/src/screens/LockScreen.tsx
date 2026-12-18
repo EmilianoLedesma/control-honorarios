@@ -11,7 +11,7 @@ export function LockScreen({ onUnlock }: { onUnlock: () => void }) {
   useEffect(() => { intentar(); }, []); // eslint-disable-line react-hooks/exhaustive-deps
   return (
     <View style={s.wrap}>
-      <Text style={s.title}>Control de honorarios</Text>
+      <Text style={s.title}>Diecisiete</Text>
       <Card>
         <Label>Bloqueada</Label>
         <Body muted>Usa tu huella o rostro para ver tus facturas.</Body>

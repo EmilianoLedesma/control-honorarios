@@ -1,8 +1,8 @@
 {
   "expo": {
-    "name": "Honorarios",
+    "name": "Diecisiete",
     "slug": "honorarios",
-    "version": "1.0.0",
+    "version": "1.0.1",
     "orientation": "portrait",
     "icon": "./assets/icon.png",
     "userInterfaceStyle": "light",
@@ -33,7 +33,7 @@
       [
         "expo-local-authentication",
         {
-          "faceIDPermission": "Permite que Honorarios use Face ID para desbloquear la app."
+          "faceIDPermission": "Permite que Diecisiete use Face ID para desbloquear la app."
         }
       ]
     ],

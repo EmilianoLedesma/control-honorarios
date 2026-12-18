@@ -12,7 +12,7 @@ export const activado = async () => (await SecureStore.getItemAsync(FLAG)) === '
 export const guardarActivado = (on: boolean) => (on ? SecureStore.setItemAsync(FLAG, '1') : SecureStore.deleteItemAsync(FLAG));
 
 /** Pide huella/rostro (o el bloqueo del teléfono como respaldo). true si el usuario se identificó. */
-export async function autenticar(motivo = 'Desbloquea Honorarios'): Promise<boolean> {
+export async function autenticar(motivo = 'Desbloquea Diecisiete'): Promise<boolean> {
   try {
     const r = await LocalAuthentication.authenticateAsync({ promptMessage: motivo, cancelLabel: 'Cancelar' });
     return r.success;

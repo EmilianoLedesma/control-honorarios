@@ -1,4 +1,4 @@
-# Honorarios — app móvil (Expo)
+# Diecisiete — app móvil (Expo)
 
 App Android (Expo + TypeScript) del control de honorarios RESICO. Usa las mismas tablas y seguridad por fila (RLS) de Supabase que la web: cada persona solo ve sus datos. Diseño "Crema" (ver `../DESIGN.md`).
 

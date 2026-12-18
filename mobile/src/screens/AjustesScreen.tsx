@@ -69,7 +69,7 @@ export function AjustesScreen() {
   }
 
   // ---- Respaldo y cuenta
-  const respaldo = () => Share.share({ title: 'Respaldo de honorarios', message: JSON.stringify({ version: 1, exportado: new Date().toISOString(), datos: data }, null, 2) });
+  const respaldo = () => Share.share({ title: 'Respaldo de Diecisiete', message: JSON.stringify({ version: 1, exportado: new Date().toISOString(), datos: data }, null, 2) });
   const [delOpen, setDelOpen] = useState(false);
   const [delMail, setDelMail] = useState('');
   async function borrarCuenta() { setBusy(true); try { await deleteAccount(); } catch (e) { setBusy(false); Alert.alert('No se pudo borrar la cuenta', String((e as Error).message ?? e)); } }

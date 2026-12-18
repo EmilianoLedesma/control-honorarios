@@ -55,7 +55,7 @@ export function AuthScreen({ onSignedIn }: { onSignedIn?: () => void }) {
   return (
     <KeyboardAvoidingView style={{ flex: 1 }} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
       <ScrollView contentContainerStyle={s.wrap} keyboardShouldPersistTaps="handled">
-        <Text style={s.title}>Control de honorarios</Text>
+        <Text style={s.title}>Diecisiete</Text>
         <Card>
           <Label>{login ? 'Entrar' : 'Crear cuenta'}</Label>
           <Field label="Correo" value={email} onChangeText={setEmail} keyboardType="email-address" autoCapitalize="none" autoComplete="email" textContentType="username" />

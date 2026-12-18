@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { Alert, ScrollView, StyleSheet, View } from 'react-native';
 import { fmtFecha, money, todayStr } from './lib/format';
 import { HomeScreen } from './screens/HomeScreen';
+import { FacturasScreen } from './screens/FacturasScreen';
 import { supabase } from './lib/supabase';
 import { useStore } from './store';
 import { TabBar, Tab, TABS } from './components/TabBar';
@@ -9,12 +10,12 @@ import { Body, Button, Card, Label } from './components/ui';
 import { color, space } from './theme';
 
 // Marco de la app con sesión: contenido + barra inferior. Las pantallas reales se agregan una a una.
-function Pendiente({ tab }: { tab: Tab }) {
+function Pendiente({ tab, mes }: { tab: Tab; mes: string | null }) {
   const { email, loading, error, reload, data } = useStore();
   return (
     <Card>
       <Label>{TABS.find((t) => t[0] === tab)?.[1] ?? tab}</Label>
-      <Body muted>{loading ? 'Cargando tus datos…' : error ? `No se pudieron cargar los datos: ${error}` : `Pantalla en construcción. ${data.facturas.length} factura(s), ${data.clientes.length} cliente(s).`}</Body>
+      <Body muted>{loading ? 'Cargando tus datos…' : error ? `No se pudieron cargar los datos: ${error}` : `Pantalla en construcción${tab === 'declarar' && mes ? ` (mes ${mes})` : ''}. ${data.facturas.length} factura(s), ${data.clientes.length} cliente(s).`}</Body>
       {error && <Button small title="Reintentar" onPress={reload} />}
       <Body muted>Sesión: {email}</Body>
       <Button title="Cerrar sesión" onPress={() => supabase.auth.signOut()} />
@@ -37,12 +38,13 @@ export function Shell() {
     ]);
   };
 
-  const real = tab === 'inicio' && !loading && !error;
+  const ok = !loading && !error;
   return (
     <View style={s.root}>
       <ScrollView contentContainerStyle={s.content}>
-        {real ? <HomeScreen onTab={setTab} onOpenMes={(m) => { setMes(m); setTab('declarar'); }} onCobrar={cobrar} /> : <Pendiente tab={tab} />}
-        {mes && null}
+        {ok && tab === 'inicio' ? <HomeScreen onTab={setTab} onOpenMes={(m) => { setMes(m); setTab('declarar'); }} onCobrar={cobrar} />
+          : ok && tab === 'facturas' ? <FacturasScreen onEdit={() => Alert.alert('Próximamente', 'El formulario de factura llega en el siguiente paso.')} />
+          : <Pendiente tab={tab} mes={mes} />}
       </ScrollView>
       <TabBar tab={tab} onChange={setTab} />
     </View>

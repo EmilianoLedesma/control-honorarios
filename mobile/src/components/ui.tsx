@@ -1,5 +1,5 @@
 import { ReactNode } from 'react';
-import { ActivityIndicator, Pressable, StyleProp, StyleSheet, Text, TextInput, TextInputProps, View, ViewStyle } from 'react-native';
+import { ActivityIndicator, Modal, Pressable, ScrollView, StyleProp, StyleSheet, Text, TextInput, TextInputProps, View, ViewStyle } from 'react-native';
 import { color, font, label, num, radius, space } from '../theme';
 
 // Píldora: botones, campos y chips. Objetivo táctil ≥ 44 px.
@@ -41,6 +41,19 @@ export function Field({ label: l, ...p }: TextInputProps & { label: string }) {
   );
 }
 
+// Hoja que sube desde abajo (formularios y confirmaciones).
+export function Sheet({ visible, onClose, children }: { visible: boolean; onClose: () => void; children: ReactNode }) {
+  return (
+    <Modal visible={visible} transparent animationType="slide" onRequestClose={onClose} statusBarTranslucent>
+      <Pressable style={s.scrim} onPress={onClose} accessibilityLabel="Cerrar" />
+      <View style={s.sheet}>
+        <View style={s.handle} />
+        <ScrollView keyboardShouldPersistTaps="handled" contentContainerStyle={{ gap: space.md, paddingBottom: space.lg }}>{children}</ScrollView>
+      </View>
+    </Modal>
+  );
+}
+
 export type Tone = 'good' | 'warn' | 'bad' | 'off';
 const tones: Record<Tone, [string, string]> = { good: [color.goodSoft, color.good], warn: [color.warnSoft, color.warn], bad: [color.badSoft, color.bad], off: ['#e7e3e0', color.muted] };
 export const Chip = ({ text, tone = 'off' }: { text: string; tone?: Tone }) => (
@@ -48,6 +61,9 @@ export const Chip = ({ text, tone = 'off' }: { text: string; tone?: Tone }) => (
 );
 
 const s = StyleSheet.create({
+  scrim: { flex: 1, backgroundColor: 'rgba(20,20,19,0.45)' },
+  sheet: { backgroundColor: color.bg, borderTopLeftRadius: radius.sheet, borderTopRightRadius: radius.sheet, padding: space.xl, maxHeight: '88%' },
+  handle: { alignSelf: 'center', width: 44, height: 5, borderRadius: 3, backgroundColor: color.field, marginBottom: space.md },
   btn: { minHeight: 48, borderRadius: radius.pill, paddingHorizontal: space.xl, alignItems: 'center', justifyContent: 'center' },
   btnSmall: { minHeight: 44, paddingHorizontal: space.lg },
   btnTxt: { fontFamily: font.semibold, fontSize: 16 },

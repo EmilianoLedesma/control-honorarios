@@ -51,8 +51,11 @@ section { padding-block:clamp(48px,8vw,104px); }
 .card h3 { font-size:1.35rem; letter-spacing:-.02em; } .card p { color:var(--muted); }
 .ico { width:48px; height:48px; border-radius:50%; background:var(--soft); display:grid; place-items:center; margin-bottom:6px; }
 .ico svg { width:24px; height:24px; fill:none; stroke:var(--ink); stroke-width:1.8; stroke-linecap:round; stroke-linejoin:round; }
-.card.big { grid-column:span 2; background:var(--ink); color:var(--bg); } .card.big p { color:#c9c5bf; } .card.big .ico { background:var(--signal); } .card.big .ico svg { stroke:#fff; }
-@media (max-width:640px) { .card.big { grid-column:auto; } }
+.card.big { grid-column:1; grid-row:1 / span 2; grid-template-rows:1fr auto auto; align-content:normal; padding:36px; background:var(--ink); color:var(--bg); } .card.big p { color:#c9c5bf; } .card.big .ico { background:var(--signal); } .card.big .ico svg { stroke:#fff; }
+.card.big h3 { font-size:clamp(1.8rem,3vw,2.5rem); line-height:1.05; } .card.big p { font-size:1.1rem; }
+#funciones .grid { grid-template-columns:repeat(3,minmax(0,1fr)); }
+@media (max-width:900px) { .card.big { grid-template-rows:auto; } #funciones .grid { grid-template-columns:repeat(2,minmax(0,1fr)); } .card.big { grid-column:1 / -1; grid-row:auto; } }
+@media (max-width:560px) { #funciones .grid { grid-template-columns:1fr; } }
 .pasos { counter-reset:p; display:grid; gap:14px; list-style:none; padding:0; margin:0; grid-template-columns:repeat(auto-fit,minmax(220px,1fr)); }
 .pasos li { counter-increment:p; border-top:2px solid var(--ink); padding-top:16px; display:grid; gap:8px; }
 .pasos li::before { content:counter(p,decimal-leading-zero); font-weight:700; color:var(--signal); letter-spacing:.05em; }

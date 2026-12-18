@@ -25,14 +25,15 @@
     const d = diasEntre(f.fecha, todayStr());
     return { txt: d > 0 ? 'Pendiente · ' + d + ' d' : 'Pendiente', cls: d > 45 ? 'bad' : 'warn', k: 'pendiente' };
   }
-  const chip = (e) => '<span class="chip ' + e.cls + '">' + esc(e.txt) + '</span>';
+  // Estado en texto plano con un punto de color (el texto siempre dice el estado; el color solo refuerza)
+  const chip = (e) => '<span class="st ' + e.cls + '"><i aria-hidden="true"></i>' + esc(e.txt) + '</span>';
 
   function plazoChip(mes) {
     const lim = limite17(mes);
     const d = diasEntre(todayStr(), lim.fecha);
-    if (d < 0) return '<span class="chip bad">Venció hace ' + (-d) + ' d</span>';
-    if (d === 0) return '<span class="chip bad">Vence hoy</span>';
-    return '<span class="chip ' + (d <= 5 ? 'warn' : 'off') + '">Faltan ' + d + ' d</span>';
+    if (d < 0) return chip({ cls: 'bad', txt: 'Venció hace ' + (-d) + (d === -1 ? ' día' : ' días') });
+    if (d === 0) return chip({ cls: 'bad', txt: 'Vence hoy' });
+    return chip({ cls: d <= 5 ? 'warn' : 'off', txt: 'Faltan ' + d + (d === 1 ? ' día' : ' días') });
   }
 
   function mesesPendientes() {
@@ -70,7 +71,7 @@
     const hm = pendMeses.length ? pendMeses[0] : mes;
     const hd = hm === mes ? dec : declaracion(hm, fs, c, { ivaAcreditable: Store.getMes(hm).iva_acreditable });
 
-    let h = '<section class="hero" aria-labelledby="hero-t"><span class="eyebrow" id="hero-t">Para apartar · ' + esc(mesLabel(hm)) + '</span>' +
+    let h = '<section class="hero" aria-labelledby="hero-t"><h2 class="eyebrow" id="hero-t">Para apartar · ' + esc(mesLabel(hm)) + '</h2>' +
       '<div class="amount num">' + moneyBig(hd.totalPagar) + '</div>' +
       '<p>' + (hd.sinCobros ? 'No hay cobros en ese mes: presenta en ceros o suspende actividades.' : 'ISR ' + esc(money(hd.isrPagar)) + ' + IVA ' + esc(money(hd.ivaPagar)) + '. Se presenta antes del ' + esc(fechaLarga(limite17(hm).fecha)) + '.') + '</p>' +
       '<div class="row">' + plazoChip(hm) + '<button class="btn primary" data-act="abrirMes" data-mes="' + hm + '">Abrir declaración</button></div></section>';
@@ -119,8 +120,8 @@
         itemBtn('editFactura', 'data-id="' + esc(f.id) + '"', esc(f.cliente_nombre), esc((f.folio ? '#' + f.folio + ' · ' : '') + fmtFecha(f.fecha) + (f.concepto ? ' · ' + f.concepto : '') + (f.uuid_cfdi ? ' · CFDI' : '')), esc(money(f.total)), chip(e)) +
         (acts ? '<div class="item-actions">' + acts + '</div>' : '') + '</div>';
     }).join('') + '</div>' +
-      '<div class="tot"><span>Honorarios (sin canceladas)</span><span class="num">' + esc(money(sum(vivas, 'subtotal'))) + '</span></div>' +
-      '<div class="tot"><span>Depósito neto</span><span class="num">' + esc(money(sum(vivas, 'total'))) + '</span></div>';
+      '<div class="totals"><div class="tot"><span>Honorarios (sin canceladas)</span><span class="num">' + esc(money(sum(vivas, 'subtotal'))) + '</span></div>' +
+      '<div class="tot"><span>Depósito neto</span><span class="num">' + esc(money(sum(vivas, 'total'))) + '</span></div></div>';
     return h;
   }
 

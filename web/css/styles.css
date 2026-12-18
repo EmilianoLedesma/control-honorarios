@@ -428,3 +428,38 @@ body.sin-sesion .top { position: absolute; left: 0; top: 0; background: transpar
 @media (min-width: 1024px) {
   #view[data-tab="resumen"] > .list { grid-template-columns: repeat(auto-fit, minmax(340px, 1fr)); }
 }
+
+/* ---- Más ancho útil y pantallas que se sienten llenas */
+@media (min-width: 1024px) {
+  :root { --maxw: 1240px; }
+  body:not(.sin-sesion) main.wrap { padding-inline: max(clamp(28px, 4vw, 56px), calc((100vw - var(--side) - var(--maxw)) / 2)); }
+  body:not(.sin-sesion) #banner { padding-inline: max(clamp(28px, 4vw, 56px), calc((100vw - var(--side) - var(--maxw)) / 2)); }
+  body:not(.sin-sesion) #banner .banner { max-width: none; }
+
+  /* Inicio vacío: ocupa la altura de la pantalla */
+  #view[data-tab="resumen"] > .onb-hero, #view[data-tab="resumen"] > .onb-steps { min-height: clamp(400px, 56vh, 640px); }
+  #view[data-tab="resumen"] > .onb-hero { padding: 48px; }
+  #view[data-tab="resumen"] > .onb-hero h2 { font-size: clamp(2rem, 2.6vw, 2.8rem); line-height: 1.1; }
+  #view[data-tab="resumen"] > .onb-hero p { font-size: 1.1rem; }
+  .onb-steps { grid-auto-rows: 1fr; }
+  .onb-step { grid-template-columns: auto 1fr auto; align-items: center; gap: 4px 20px; padding: 24px 28px; }
+  .onb-step .btn { grid-column: auto; }
+  .onb-n { width: 44px; height: 44px; font-size: 1.1rem; }
+  .onb-step h3 { font-size: 1.2rem; }
+  .onb-step p { font-size: 1rem; }
+  .how > div { padding: 24px 28px; border: 0; background: var(--surface); border-radius: var(--r-card); box-shadow: var(--shadow); border-top: 3px solid var(--orbit); }
+  .how i { display: block; font-style: normal; font: 500 .85rem var(--display, inherit); color: var(--muted); letter-spacing: .08em; margin-bottom: 8px; }
+  .how b { font-size: 1.3rem; }
+  .how p { font-size: 1rem; margin-top: 6px; }
+  .start-card { min-height: 240px; padding: 36px; }
+  .start-card h3 { font-size: 1.3rem; }
+  .start-card p { font-size: 1.05rem; max-width: 46ch; }
+}
+@media (min-width: 1700px) { :root { --maxw: 1480px; } }
+
+.need { list-style: none; margin: 4px 0 0; padding: 0; display: grid; gap: 8px; }
+.need li { display: flex; align-items: center; gap: 10px; font-weight: 500; }
+.need li::before { content: ""; width: 8px; height: 8px; border-radius: 50%; background: var(--orbit); flex: none; }
+@media (min-width: 1024px) {
+  .start-card { min-height: clamp(300px, 50vh, 520px); align-content: start; }
+}

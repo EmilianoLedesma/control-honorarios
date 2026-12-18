@@ -72,9 +72,9 @@
         paso(2, ok2, 'Quién te paga', 'Agrega tu cliente: su RFC y si te retiene ISR e IVA, según su constancia de situación fiscal.', ir('Agregar cliente', 'clientes', sig === 2)) +
         paso(3, false, 'Tu primera factura', 'Registra lo que cobraste o vas a cobrar. También puedes importar el XML timbrado.', '<button class="btn' + (sig === 3 ? ' primary' : '') + '" data-act="nuevaFactura">Nueva factura</button>') +
         '</ol>' +
-        '<section class="how" aria-label="Cómo funciona"><div><b>Cobra</b><p>Registra cada factura y marca cuándo te pagan. El ISR se calcula sobre lo que realmente cobras.</p></div>' +
-        '<div><b>Aparta</b><p>Diecisiete te dice cuánto de cada depósito guardar para ISR e IVA, para que el día 17 no te falte.</p></div>' +
-        '<div><b>Declara</b><p>Antes del día 17 presentas en el portal del SAT. Aquí tienes el resumen listo para copiar.</p></div></section>';
+        '<section class="how" aria-label="Cómo funciona"><div><i aria-hidden="true">01</i><b>Cobra</b><p>Registra cada factura y marca cuándo te pagan. El ISR se calcula sobre lo que realmente cobras.</p></div>' +
+        '<div><i aria-hidden="true">02</i><b>Aparta</b><p>Diecisiete te dice cuánto de cada depósito guardar para ISR e IVA, para que el día 17 no te falte.</p></div>' +
+        '<div><i aria-hidden="true">03</i><b>Declara</b><p>Antes del día 17 presentas en el portal del SAT. Aquí tienes el resumen listo para copiar.</p></div></section>';
     }
     const dec = declaracion(mes, fs, c, { ivaAcreditable: Store.getMes(mes).iva_acreditable });
     const pend = fs.filter((f) => !f.cancelada && !f.fecha_cobro);
@@ -269,7 +269,7 @@
     const cl = clis();
     let h = '<div class="sec-h"><h2>Clientes</h2><button class="btn primary" data-act="nuevoCliente">Nuevo cliente</button></div>';
     if (!cl.length) return h + '<section class="start"><div class="start-card"><h3>Agrega a quien te paga</h3><p>Una empresa, escuela u organismo. Con su cliente guardado, cada factura se llena en segundos.</p><button class="btn primary" data-act="nuevoCliente">Agregar mi primer cliente</button></div>' +
-      '<div class="start-card"><h3>Qué datos necesitas</h3><p>RFC, código postal y régimen fiscal: salen de su constancia de situación fiscal. Y si te retiene ISR o también IVA.</p></div></section>';
+      '<div class="start-card"><h3>Qué datos necesitas</h3><p>Todos salen de su constancia de situación fiscal.</p><ul class="need"><li>RFC</li><li>Código postal</li><li>Régimen fiscal</li><li>Si te retiene ISR</li><li>Si también te retiene IVA</li></ul></div></section>';
     return h + '<section class="panel"><div class="list">' + cl.map((x) => '<div class="item">' + itemBtn('editCliente', 'data-id="' + esc(x.id) + '"', esc(x.nombre), esc([x.rfc, x.cp, [x.ret_isr ? 'retiene ISR' : '', x.ret_iva ? 'retiene IVA' : ''].filter(Boolean).join(' + ')].filter(Boolean).join(' · ')), '', '') + '</div>').join('') + '</div></section>';
   }
 

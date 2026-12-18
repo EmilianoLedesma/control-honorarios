@@ -1,0 +1,60 @@
+import { ReactNode } from 'react';
+import { ActivityIndicator, Pressable, StyleProp, StyleSheet, Text, TextInput, TextInputProps, View, ViewStyle } from 'react-native';
+import { color, font, label, num, radius, space } from '../theme';
+
+// Píldora: botones, campos y chips. Objetivo táctil ≥ 44 px.
+type BtnProps = { title: string; onPress: () => void; kind?: 'primary' | 'plain' | 'danger'; small?: boolean; busy?: boolean; disabled?: boolean; style?: StyleProp<ViewStyle> };
+export function Button({ title, onPress, kind = 'plain', small, busy, disabled, style }: BtnProps) {
+  const dark = kind === 'primary';
+  return (
+    <Pressable
+      accessibilityRole="button" accessibilityState={{ disabled: !!(disabled || busy) }}
+      onPress={onPress} disabled={disabled || busy}
+      style={({ pressed }) => [s.btn, small && s.btnSmall,
+        dark ? { backgroundColor: color.ink } : { borderWidth: 1.5, borderColor: kind === 'danger' ? color.link : color.ink },
+        (disabled || busy) && { opacity: 0.5 }, pressed && { opacity: 0.8 }, style]}>
+      {busy ? <ActivityIndicator color={dark ? color.bg : color.ink} /> :
+        <Text style={[s.btnTxt, small && { fontSize: 14 }, { color: dark ? color.bg : kind === 'danger' ? color.link : color.ink }]}>{title}</Text>}
+    </Pressable>
+  );
+}
+
+export const Card = ({ children, style }: { children: ReactNode; style?: StyleProp<ViewStyle> }) => <View style={[s.card, style]}>{children}</View>;
+
+// Etiqueta en mayúsculas con punto naranja.
+export const Label = ({ children, light }: { children: ReactNode; light?: boolean }) => (
+  <View style={s.labelRow}><View style={s.dot} /><Text style={[label, light && { color: color.bg }]}>{children}</Text></View>
+);
+
+export const Body = ({ children, muted, style }: { children: ReactNode; muted?: boolean; style?: object }) =>
+  <Text style={[{ fontFamily: font.regular, fontSize: 15, color: muted ? color.muted : color.ink }, style]}>{children}</Text>;
+
+export const Money = ({ children, style }: { children: ReactNode; style?: object }) =>
+  <Text style={[{ fontFamily: font.bold, fontSize: 20, color: color.ink }, num, style]}>{children}</Text>;
+
+export function Field({ label: l, ...p }: TextInputProps & { label: string }) {
+  return (
+    <View style={{ gap: space.xs }}>
+      <Text style={[label, { color: color.muted }]}>{l}</Text>
+      <TextInput placeholderTextColor={color.muted} {...p} style={[s.input, p.style]} />
+    </View>
+  );
+}
+
+export type Tone = 'good' | 'warn' | 'bad' | 'off';
+const tones: Record<Tone, [string, string]> = { good: [color.goodSoft, color.good], warn: [color.warnSoft, color.warn], bad: [color.badSoft, color.bad], off: ['#e7e3e0', color.muted] };
+export const Chip = ({ text, tone = 'off' }: { text: string; tone?: Tone }) => (
+  <View style={[s.chip, { backgroundColor: tones[tone][0] }]}><Text style={[s.chipTxt, { color: tones[tone][1] }]}>{text}</Text></View>
+);
+
+const s = StyleSheet.create({
+  btn: { minHeight: 48, borderRadius: radius.pill, paddingHorizontal: space.xl, alignItems: 'center', justifyContent: 'center' },
+  btnSmall: { minHeight: 44, paddingHorizontal: space.lg },
+  btnTxt: { fontFamily: font.semibold, fontSize: 16 },
+  card: { backgroundColor: color.surface, borderRadius: radius.card, padding: space.xl, gap: space.md },
+  labelRow: { flexDirection: 'row', alignItems: 'center', gap: space.sm },
+  dot: { width: 8, height: 8, borderRadius: 4, backgroundColor: color.signal },
+  input: { minHeight: 48, borderRadius: radius.pill, borderWidth: 1.5, borderColor: color.field, backgroundColor: color.raise, paddingHorizontal: space.xl, fontFamily: font.regular, fontSize: 16, color: color.ink },
+  chip: { alignSelf: 'flex-start', borderRadius: radius.pill, paddingHorizontal: space.md, paddingVertical: 4 },
+  chipTxt: { fontFamily: font.semibold, fontSize: 12 },
+});

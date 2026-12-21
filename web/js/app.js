@@ -89,6 +89,14 @@
       '<p>' + (hd.sinCobros ? 'No hay cobros en ese mes: presenta en ceros o suspende actividades.' : 'ISR ' + esc(money(hd.isrPagar)) + ' + IVA ' + esc(money(hd.ivaPagar)) + '. Se presenta antes del ' + esc(fechaLarga(limite17(hm).fecha)) + '.') + '</p>' +
       '<div class="row">' + plazoChip(hm) + '<button class="btn primary" data-act="abrirMes" data-mes="' + hm + '">Abrir declaración</button></div></section>';
 
+    const toca = Recurrente.pendientes(fs, todayStr()).slice(0, 3);
+    if (toca.length) {
+      const mesCorto = (k) => mesLabel(k).split(' de ')[0];
+      h += '<section class="toca" aria-label="Toca facturar">' + toca.map((p) => '<div class="toca-item"><div><span class="eyebrow">Toca facturar · ' + esc(mesCorto(mesDe(todayStr()))) + '</span>' +
+        '<strong class="t1">' + esc(p.base.cliente_nombre) + '</strong>' +
+        '<span class="muted">Igual que la de ' + esc(mesCorto(mesDe(p.base.fecha))) + ': ' + esc(money(p.base.subtotal)) + ' más IVA, te depositan ' + esc(money(p.base.total)) + '.</span></div>' +
+        '<button class="btn primary" data-act="repetir" data-id="' + esc(p.base.id) + '">Preparar factura</button></div>').join('') + '</section>';
+    }
     h += '<div class="stats">' +
       '<div class="stat"><span class="lbl">Cobrado en ' + esc(mesLabel(mes).split(' de ')[0]) + '</span><span class="big num">' + esc(money(dec.ingresos)) + '</span><span class="sub">' + dec.cobradas.length + ' cobro(s), sin IVA</span></div>' +
       '<div class="stat"><span class="lbl">Por cobrar</span><span class="big num">' + esc(money(sum(pend, 'total'))) + '</span><span class="sub">' + pend.length + ' factura(s), neto</span></div>' +

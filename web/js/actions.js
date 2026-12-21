@@ -235,17 +235,18 @@
   }
   const optList = (obj, sel) => Object.keys(obj).map((k) => '<option value="' + k + '"' + (k === sel ? ' selected' : '') + '>' + esc(k + ' · ' + obj[k]) + '</option>').join('');
 
-  function openFactura(id) {
+  function openFactura(id, pre, base) {
     const f = id ? S().facturas.find((x) => x.id === id) : null;
     const cl = clis();
     if (!f && !cl.length) { toast('Primero agrega un cliente.'); go('clientes'); return; }
     const xml = !!(f && f.uuid_cfdi);
-    const v = f || { fecha: todayStr(), folio: nextFolio(), concepto: '', monto: '', iva_incluido: false, ret_isr_on: cl[0].ret_isr, ret_iva_on: cl[0].ret_iva, fecha_cobro: null, notas: '', cliente_id: cl[0].id, sat: {} };
+    const v = f || Object.assign({ fecha: todayStr(), folio: nextFolio(), concepto: '', monto: '', iva_incluido: false, ret_isr_on: cl[0].ret_isr, ret_iva_on: cl[0].ret_iva, fecha_cobro: null, notas: '', cliente_id: cl[0].id, sat: {} }, pre || {});
     const sat = v.sat || {};
     const dis = xml ? ' disabled' : '';
     const huerfano = f && !cliById(f.cliente_id);
     modal('<h2>' + (f ? 'Editar factura' : 'Nueva factura') + '</h2>' +
       (xml ? '<div class="callout">Viene de un XML timbrado: cliente, fecha y montos ya no se editan.</div>' : '') +
+      (base ? '<div class="callout">Copiada de tu factura ' + (base.folio ? '#' + esc(base.folio) + ' ' : '') + 'de ' + esc(Calc.mesLabel(Calc.mesDe(base.fecha))) + '. Revisa el concepto y el monto, y guarda.</div>' : '') +
       '<form id="f-factura" data-id="' + (f ? esc(f.id) : '') + '" style="display:grid;gap:14px"><div class="grid2">' +
       '<label class="field"><span>Cliente</span><select id="ff-cliente"' + dis + '>' + cl.map((c) => '<option value="' + esc(c.id) + '"' + (c.id === v.cliente_id ? ' selected' : '') + '>' + esc(c.nombre) + '</option>').join('') + (huerfano ? '<option value="" selected>' + esc(f.cliente_nombre) + ' (ya no está en Clientes)</option>' : '') + '</select></label>' +
       '<label class="field"><span>Fecha de emisión</span><input id="ff-fecha" type="date" value="' + esc(v.fecha) + '" required' + dis + '></label>' +
@@ -423,6 +424,10 @@
     demo: () => { Store.mode = 'memory'; Store.data = demoData(); ready = true; ui.tab = 'resumen'; render(); },
     salirDemo: () => { location.href = location.pathname; },
     nuevaFactura: () => openFactura(),
+    repetir: (b) => {
+      const base = S().facturas.find((x) => x.id === b.dataset.id); if (!base) return;
+      openFactura(null, Recurrente.borradorDe(base, todayStr(), nextFolio()), base);
+    },
     editFactura: (b) => openFactura(b.dataset.id),
     cobrar: (b) => openCobro(b.dataset.id),
     borrador: (b) => { ui.borr = b.dataset.id; go('borrador'); },

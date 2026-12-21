@@ -365,7 +365,7 @@
     const tabla = [];
     for (let i = 0; $('#t-h-' + i); i++) tabla.push([num('t-h-' + i), num('t-p-' + i)]);
     tabla.sort((a, b) => a[0] - b[0]);
-    const obj = { nombre: $('#s-nombre').value.trim(), rfc: $('#s-rfc').value.trim().toUpperCase(), cp: $('#s-cp').value.trim(), limite: num('s-limite'), iva: num('s-iva'), retIsr: num('s-retisr'), retIva: num('s-retiva'), tabla };
+    const obj = { ...S().settings, nombre: $('#s-nombre').value.trim(), rfc: $('#s-rfc').value.trim().toUpperCase(), cp: $('#s-cp').value.trim(), limite: num('s-limite'), iva: num('s-iva'), retIsr: num('s-retisr'), retIva: num('s-retiva'), tabla };
     const ok = await guarded(() => Store.saveSettings(obj));
     if (ok !== undefined) { render(); toast('Ajustes guardados'); }
   }
@@ -414,6 +414,39 @@
     download('respaldo-honorarios-' + todayStr() + '.json', JSON.stringify({ version: 1, exportado: new Date().toISOString(), datos: S() }, null, 2), 'application/json');
   }
 
+  // ---------------------------------------------------------------- restaurar respaldo
+  let pendRestore = null;
+  async function leerRespaldo(file) {
+    const r = Respaldo.leer(await file.text());
+    if (!r.ok) { toast(r.error); return; }
+    const plan = Respaldo.planear(r.datos, S());
+    pendRestore = { datos: r.datos, plan };
+    const om = plan.omitidos, omN = om.clientes + om.facturas + om.meses;
+    const nada = !plan.facturas.length && !plan.clientes.length && !plan.meses.length && !plan.ajustes;
+    modal('<h3>Restaurar respaldo</h3>' +
+      (r.exportado ? '<p class="muted">Respaldo del ' + esc(String(r.exportado).slice(0, 10)) + '.</p>' : '') +
+      (nada ? '<p>No hay nada nuevo que agregar: todo lo del archivo ya está en tu cuenta.</p>'
+        : '<p>Se agregarán <strong>' + esc(Respaldo.resumen(plan)) + '</strong>' + (plan.ajustes ? ' y tus ajustes' : '') + '.</p>') +
+      (omN ? '<p class="hint">Se omiten ' + omN + ' registros que ya tienes, para no duplicarlos. No se borra ni se cambia nada de lo que ya existe.</p>' : '') +
+      '<footer><button type="button" class="btn" data-act="closeModal">' + (nada ? 'Cerrar' : 'Cancelar') + '</button>' +
+      (nada ? '' : '<button type="button" class="btn primary" data-act="restaurarOk">Restaurar</button>') + '</footer>');
+  }
+  async function aplicarRespaldo() {
+    if (!pendRestore) return;
+    const { datos, plan } = pendRestore; pendRestore = null;
+    const ok = await guarded(async () => {
+      for (const c of plan.clientes) await Store.saveCliente(Respaldo.limpiar(c));
+      const porLlave = new Map(S().clientes.map((c) => [Respaldo.llaveCliente(c), c.id]));
+      const idNuevo = {};
+      datos.clientes.forEach((c) => { if (c.id != null && porLlave.has(Respaldo.llaveCliente(c))) idNuevo[c.id] = porLlave.get(Respaldo.llaveCliente(c)); });
+      for (const f of plan.facturas) { const row = Respaldo.limpiar(f); row.cliente_id = idNuevo[f.cliente_id] || null; await Store.saveFactura(row); }
+      for (const m of plan.meses) await Store.saveMes(m.mes, Respaldo.limpiar(m));
+      if (plan.ajustes) await Store.saveSettings(datos.settings);
+    }, 'No se pudo restaurar');
+    closeModal();
+    if (ok !== undefined) { render(); toast('Respaldo restaurado: ' + Respaldo.resumen(plan)); }
+  }
+
   // ---------------------------------------------------------------- eventos
   const ACT = {
     tab: (b) => go(b.dataset.tab),
@@ -430,6 +463,8 @@
     importXml: () => $('#xmlfile').click(),
     csv: exportCsv,
     json: exportJson,
+    restaurar: () => $('#jsonfile').click(),
+    restaurarOk: aplicarRespaldo,
     copy: (b) => copy(b.dataset.v),
     irMes: (b) => { ui.mes = b.dataset.mes; render(); },
     ics: () => download('diecisiete-17.ics', Calc.icsDeclaracion(), 'text/calendar;charset=utf-8'),
@@ -474,6 +509,7 @@
   });
   document.addEventListener('change', async (e) => {
     const el = e.target;
+    if (el.id === 'jsonfile') { const f = el.files[0]; el.value = ''; if (f) leerRespaldo(f); return; }
     if (el.id === 'xmlfile') { const fs = Array.from(el.files); el.value = ''; if (fs.length) importFiles(fs); return; }
     if (el.id === 'ff-cliente') {
       const c = cliById(el.value);

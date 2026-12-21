@@ -120,6 +120,8 @@
       '<p class="muted">Mientras tanto puedes recorrer la app con datos de ejemplo. No se guarda nada.</p>' +
       '<div class="row"><button class="btn primary" data-act="demo">Ver con datos de ejemplo</button></div></section>';
   }
+  const CAPTCHA_EN = ['f-login', 'f-signup', 'f-forgot'];
+  const MSG_CAPTCHA = 'Completa la verificación de seguridad antes de continuar.';
   // ---- Acceso: una sola estructura para entrar, crear cuenta y recuperar contraseña
   function authView(id, titulo, sub, campos, boton, msg, ok, pie) {
     ready = false; render();
@@ -129,8 +131,10 @@
       '<section class="panel auth-card"><h2>' + esc(titulo) + '</h2>' + 
       '<form id="' + id + '" class="auth-form">' + campos +
       (msg ? '<div class="callout' + (ok ? '' : ' warn') + '" role="' + (ok ? 'status' : 'alert') + '">' + esc(msg) + '</div>' : '') +
+      (CAPTCHA_EN.includes(id) ? Captcha.html() : '') +
       '<button class="btn primary big" type="submit">' + esc(boton) + '</button></form>' + (pie || '') + '</section></div>';
     const f = $('#' + id + ' input:not([type=hidden])'); if (f && !msg) f.focus();
+    if (CAPTCHA_EN.includes(id)) Captcha.mount();
   }
   const mailField = (id, val) => '<div class="field"><label for="' + id + '">Correo</label><input id="' + id + '" type="email" inputmode="email" autocomplete="username" autocapitalize="off" spellcheck="false" required value="' + esc(val || '') + '"></div>';
   const passField = (id, lbl, ac, extra) => '<div class="field"><label for="' + id + '">' + lbl + '</label><div class="pw"><input id="' + id + '" type="password" autocomplete="' + ac + '"' + (extra || '') + ' required>' +
@@ -153,6 +157,7 @@
     if (/already registered/i.test(m)) return 'Ese correo ya tiene cuenta. Entra o recupera tu contraseña.';
     if (/password/i.test(m) && /(least|short|weak)/i.test(m)) return 'La contraseña es muy débil o muy corta (mínimo 8 caracteres).';
     if (/rate limit|too many/i.test(m)) return 'Demasiados intentos. Espera unos minutos.';
+    if (/captcha/i.test(m)) return 'No pasó la verificación de seguridad. Inténtalo de nuevo.';
     return m;
   };
   async function authSubmit(form, fn) {
@@ -162,14 +167,16 @@
   async function signup(form) {
     const mail = $('#a-mail', form).value.trim(), pass = $('#a-pass', form).value;
     if (!$('#a-priv', form).checked) { showSignup('Para crear tu cuenta acepta el aviso de privacidad.'); $('#a-mail').value = mail; return; }
+    if (Captcha.enabled() && !Captcha.token()) { showSignup(MSG_CAPTCHA); $('#a-mail').value = mail; return; }
     let conSesion = false;
-    const err = await authSubmit(form, async () => { conSesion = await Store.signUp(mail, pass); });
+    const err = await authSubmit(form, async () => { conSesion = await Store.signUp(mail, pass, Captcha.token()); });
     if (err) { showSignup(err); $('#a-mail').value = mail; return; }
     if (conSesion) await start(); else showLogin('Te enviamos un correo para confirmar tu cuenta. Ábrelo y luego entra aquí.', mail, true);
   }
   async function forgot(form) {
     const mail = $('#a-mail', form).value.trim();
-    const err = await authSubmit(form, () => Store.resetPassword(mail));
+    if (Captcha.enabled() && !Captcha.token()) { showForgot(MSG_CAPTCHA); $('#a-mail').value = mail; return; }
+    const err = await authSubmit(form, () => Store.resetPassword(mail, Captcha.token()));
     if (err) { showForgot(err); $('#a-mail').value = mail; } else showForgot('Si ese correo tiene cuenta, te enviamos un enlace para cambiar la contraseña.', true);
   }
   async function newPass(form) {
@@ -193,8 +200,9 @@
   }
   async function login(form) {
     const mail = $('#l-mail', form).value.trim(), pass = $('#l-pass', form).value;
+    if (Captcha.enabled() && !Captcha.token()) { showLogin(MSG_CAPTCHA, mail); return; }
     const btn = $('button[type=submit]', form); btn.disabled = true; btn.textContent = 'Entrando…';
-    try { await Store.signIn(mail, pass); await start(); } catch (e) {
+    try { await Store.signIn(mail, pass, Captcha.token()); await start(); } catch (e) {
       const m = String((e && e.message) || e);
       showLogin(/invalid login/i.test(m) ? 'Correo o contraseña incorrectos.' : 'No se pudo entrar: ' + m, mail);
     }

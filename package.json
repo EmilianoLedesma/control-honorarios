@@ -6,7 +6,7 @@
   "scripts": {
     "build": "node scripts/build.js",
     "dev": "node scripts/build.js && python3 -m http.server 8000 --directory dist",
-    "test": "node tests/calc.test.js"
+    "test": "node tests/calc.test.js && node tests/anual.test.js"
   },
   "dependencies": {
     "@supabase/supabase-js": "^2.120.1"

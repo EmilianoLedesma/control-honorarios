@@ -502,6 +502,7 @@ body.sin-sesion .top { position: absolute; left: 0; top: 0; background: transpar
 .toca-item .eyebrow { display: block; margin-bottom: 2px; }
 .toca-item .t1 { display: block; font-size: 1.1rem; font-weight: 500; overflow-wrap: anywhere; }
 .toca-item .muted { display: block; margin-top: 2px; }
+.mensaje { white-space: pre-wrap; overflow-wrap: anywhere; font: inherit; font-size: .9rem; margin: 0; padding: 12px 14px; border: 1px solid var(--card-line); border-radius: 16px; }
 @media (max-width: 1023px) {
   #view[data-tab="resumen"] > .hero { order: -2; }
   #view[data-tab="resumen"] > .toca { order: -1; }

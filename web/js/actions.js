@@ -261,7 +261,7 @@
       '<div class="preview" id="ff-prev"></div>' +
       '<div class="grid2"><label class="check"><input type="checkbox" id="ff-pagada"' + (v.fecha_cobro ? ' checked' : '') + '><span>Ya me pagaron</span></label>' +
       '<label class="field"><span>Fecha del cobro</span><input id="ff-fcobro" type="date" value="' + esc(v.fecha_cobro || todayStr()) + '"></label></div>' +
-      '<label class="field"><span>Notas</span><input id="ff-notas" value="' + esc(v.notas) + '"></label>' +
+      '<label class="field"><span>Notas</span><input id="ff-notas" value="' + esc(v.notas) + '"></label>' + (f ? mensajeBloque(f) : '') +
       '<details><summary>Datos para el facturador del SAT (opcional)</summary><div class="grid2" style="margin-top:10px">' +
       '<label class="field"><span>Forma de pago</span><select id="ff-forma">' + optList(A.FORMAS, sat.formaPago || '03') + '</select></label>' +
       '<label class="field"><span>Método de pago</span><select id="ff-metodo">' + optList(A.METODOS, sat.metodoPago || 'PUE') + '</select></label>' +
@@ -272,6 +272,14 @@
         '<button type="button" class="btn danger" data-act="delAsk">Eliminar</button><span id="del-confirm" hidden>¿Seguro? <button type="button" class="btn danger small" data-act="delDo" data-id="' + esc(f.id) + '">Sí, eliminar</button></span>' : '') + '</div>' +
       '<button type="button" class="btn" data-act="closeModal">Cancelar</button><button type="submit" class="btn primary">Guardar</button></footer></form>');
     updatePrev(f); checkFolio();
+  }
+  // Correo listo para mandar la factura al cliente (mailto no puede adjuntar: el XML y el PDF los adjunta la persona)
+  function mensajeBloque(f) {
+    const m = Recurrente.mensajeCliente(f, S().settings.nombre, money), txt = m.asunto + '\n\n' + m.cuerpo;
+    return '<details><summary>Mensaje para tu cliente</summary><div style="display:grid;gap:10px;margin-top:10px"><pre class="mensaje">' + esc(txt) + '</pre>' +
+      '<div class="row"><button type="button" class="btn small" data-act="copy" data-v="' + esc(txt) + '">Copiar mensaje</button>' +
+      '<a class="btn small" href="mailto:?subject=' + encodeURIComponent(m.asunto) + '&amp;body=' + encodeURIComponent(m.cuerpo) + '">Abrir correo</a></div>' +
+      '<p class="hint">Adjunta el XML y el PDF que descargaste del SAT.</p></div></details>';
   }
   // Aviso (no bloquea) si el folio ya lo usa otra factura
   function checkFolio() {

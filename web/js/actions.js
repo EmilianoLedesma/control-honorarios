@@ -397,7 +397,10 @@
         const aviso = rfcSet && r.emisorRfc && r.emisorRfc.toUpperCase() !== rfcSet ? ' El emisor no coincide con tu RFC de Ajustes.' : '';
         let cl = r.receptor && S().clientes.find((x) => x.rfc && x.rfc.toUpperCase() === r.receptor.rfc.toUpperCase());
         if (!cl && r.receptor) cl = await Store.saveCliente({ nombre: r.receptor.nombre || r.receptor.rfc, rfc: r.receptor.rfc, cp: r.receptor.cp, regimen: r.receptor.regimen, uso_cfdi: r.receptor.uso || 'G03', ret_isr: r.retIsr > 0, ret_iva: r.retIva > 0, notas: '' });
-        const cand = S().facturas.find((f) => !f.uuid_cfdi && !f.cancelada && ((r.folio && f.folio === r.folio) || (cl && f.cliente_id === cl.id && Math.abs(f.subtotal - r.subtotal) < 0.01)));
+        const sinTimbrar = S().facturas.filter((f) => !f.uuid_cfdi && !f.cancelada);
+        const cand = (r.folio && sinTimbrar.find((f) => f.folio === r.folio)) ||
+          (cl && sinTimbrar.filter((f) => f.cliente_id === cl.id && Math.abs(f.subtotal - r.subtotal) < 0.01)
+            .sort((a, b) => Math.abs(Calc.diasEntre(a.fecha, r.fecha)) - Math.abs(Calc.diasEntre(b.fecha, r.fecha)))[0]) || undefined;
         const row = Object.assign({}, cand || {}, {
           cliente_id: cl ? cl.id : null, cliente_nombre: cl ? cl.nombre : '', cliente_rfc: cl ? cl.rfc : '',
           folio: r.folio || (cand && cand.folio) || '', fecha: r.fecha, concepto: r.concepto || (cand && cand.concepto) || '',

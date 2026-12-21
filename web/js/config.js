@@ -6,4 +6,6 @@
 window.CONFIG = {
   SUPABASE_URL: 'https://TU-PROYECTO.supabase.co',
   SUPABASE_ANON_KEY: 'PEGA_AQUI_TU_CLAVE_ANON_O_PUBLISHABLE',
+  // Opcional: clave de sitio (pública) de Cloudflare Turnstile. Vacía = sin verificación anti-bots.
+  TURNSTILE_SITE_KEY: '',
 };

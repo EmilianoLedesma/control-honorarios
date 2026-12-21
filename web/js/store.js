@@ -31,16 +31,16 @@
       return this.user;
     },
 
-    async signIn(email, password) {
-      const { data, error } = await this.sb.auth.signInWithPassword({ email, password });
+    async signIn(email, password, captchaToken) {
+      const { data, error } = await this.sb.auth.signInWithPassword({ email, password, options: opcCaptcha(captchaToken) });
       if (error) throw error;
       this.user = data.user;
       return this.user;
     },
 
     /** Crea la cuenta. Devuelve true si ya hay sesión; false si falta confirmar el correo. */
-    async signUp(email, password) {
-      const { data, error } = await this.sb.auth.signUp({ email, password, options: { emailRedirectTo: appUrl() } });
+    async signUp(email, password, captchaToken) {
+      const { data, error } = await this.sb.auth.signUp({ email, password, options: Object.assign({ emailRedirectTo: appUrl() }, opcCaptcha(captchaToken)) });
       if (error) throw error;
       // Correo ya registrado: Supabase responde sin error y con identities vacío.
       if (data.user && data.user.identities && !data.user.identities.length) throw new Error('User already registered');
@@ -48,8 +48,8 @@
       return !!data.session;
     },
 
-    async resetPassword(email) {
-      const { error } = await this.sb.auth.resetPasswordForEmail(email, { redirectTo: appUrl() });
+    async resetPassword(email, captchaToken) {
+      const { error } = await this.sb.auth.resetPasswordForEmail(email, Object.assign({ redirectTo: appUrl() }, opcCaptcha(captchaToken)));
       if (error) throw error;
     },
 
@@ -149,6 +149,8 @@
     },
   };
 
+  /** Supabase pide el token solo si el captcha está activo en su panel; sin token no se manda nada. */
+  const opcCaptcha = (t) => (t ? { captchaToken: t } : {});
   const appUrl = () => root.location.origin + root.location.pathname;
   function normFactura(f) {
     const n = { ...f };

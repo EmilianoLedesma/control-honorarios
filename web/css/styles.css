@@ -495,3 +495,20 @@ body.sin-sesion .top { position: absolute; left: 0; top: 0; background: transpar
 }
 .sheet-group { padding-top: 10px; }
 .sheet-group .sheetgroup { margin-top: 0; }
+
+/* Toca facturar (Inicio) y mensaje para el cliente */
+.toca { display: grid; gap: 10px; }
+.toca-item { display: grid; gap: 12px; background: var(--accent-soft); border-radius: var(--r-card); padding: 16px 18px; }
+.toca-item .eyebrow { display: block; margin-bottom: 2px; }
+.toca-item .t1 { display: block; font-size: 1.1rem; font-weight: 500; overflow-wrap: anywhere; }
+.toca-item .muted { display: block; margin-top: 2px; }
+.mensaje { white-space: pre-wrap; overflow-wrap: anywhere; font: inherit; font-size: .9rem; margin: 0; padding: 12px 14px; border: 1px solid var(--card-line); border-radius: 16px; }
+@media (max-width: 1023px) {
+  #view[data-tab="resumen"] > .hero { order: -2; }
+  #view[data-tab="resumen"] > .toca { order: -1; }
+}
+@media (min-width: 1024px) {
+  #view[data-tab="resumen"] > .hero, #view[data-tab="resumen"] > .stats { grid-row: 1; }
+  #view[data-tab="resumen"] > .toca { grid-column: 1 / -1; grid-row: 2; }
+  .toca-item { grid-template-columns: 1fr auto; align-items: center; padding: 20px 26px; }
+}

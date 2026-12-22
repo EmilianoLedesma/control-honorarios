@@ -89,6 +89,14 @@
       '<p>' + (hd.sinCobros ? 'No hay cobros en ese mes: presenta en ceros o suspende actividades.' : 'ISR ' + esc(money(hd.isrPagar)) + ' + IVA ' + esc(money(hd.ivaPagar)) + '. Se presenta antes del ' + esc(fechaLarga(limite17(hm).fecha)) + '.') + '</p>' +
       '<div class="row">' + plazoChip(hm) + '<button class="btn primary" data-act="abrirMes" data-mes="' + hm + '">Abrir declaración</button></div></section>';
 
+    const toca = Recurrente.pendientes(fs, todayStr()).slice(0, 3);
+    if (toca.length) {
+      const mesCorto = (k) => mesLabel(k).split(' de ')[0];
+      h += '<section class="toca" aria-label="Toca facturar">' + toca.map((p) => '<div class="toca-item"><div><span class="eyebrow">Toca facturar · ' + esc(mesCorto(mesDe(todayStr()))) + '</span>' +
+        '<strong class="t1">' + esc(p.base.cliente_nombre) + '</strong>' +
+        '<span class="muted">Igual que la de ' + esc(mesCorto(mesDe(p.base.fecha))) + ': ' + esc(money(p.base.subtotal)) + ' más IVA, te depositan ' + esc(money(p.base.total)) + '.</span></div>' +
+        '<button class="btn primary" data-act="repetir" data-id="' + esc(p.base.id) + '">Preparar factura</button></div>').join('') + '</section>';
+    }
     h += '<div class="stats">' +
       '<div class="stat"><span class="lbl">Cobrado en ' + esc(mesLabel(mes).split(' de ')[0]) + '</span><span class="big num">' + esc(money(dec.ingresos)) + '</span><span class="sub">' + dec.cobradas.length + ' cobro(s), sin IVA</span></div>' +
       '<div class="stat"><span class="lbl">Por cobrar</span><span class="big num">' + esc(money(sum(pend, 'total'))) + '</span><span class="sub">' + pend.length + ' factura(s), neto</span></div>' +
@@ -233,32 +241,34 @@
     if (!ui.borr || !candidatas.some((f) => f.id === ui.borr)) ui.borr = candidatas[0].id;
     const f = candidatas.find((x) => x.id === ui.borr), cl = cliById(f.cliente_id) || {};
     const sat = f.sat || {};
-    const row = (k, v, copiar) => '<div class="sheetrow"><span class="k">' + esc(k) + '</span><span class="v">' + (v === '' || v == null ? '<span class="muted">(falta)</span>' : esc(v)) + '</span>' +
+    const L = [];
+    const grupo = (t) => { L.push('', t.toUpperCase()); return '<h3 class="sheetgroup">' + esc(t) + '</h3>'; };
+    const row = (k, v, copiar) => (L.push(k + ': ' + (v == null ? '' : v)), '') + '<div class="sheetrow"><span class="k">' + esc(k) + '</span><span class="v">' + (v === '' || v == null ? '<span class="muted">(falta)</span>' : esc(v)) + '</span>' +
       (copiar !== false && v !== '' && v != null ? '<button class="btn small" data-act="copy" data-v="' + esc(v) + '">Copiar</button>' : '<span></span>') + '</div>';
     const tasa = (p) => (p / 100).toFixed(6);
     const forma = sat.formaPago || '03', metodo = sat.metodoPago || 'PUE';
     let h = '<section class="panel"><header><h2>Borrador para el facturador del SAT</h2><label class="field"><span>Factura</span><select data-chg="borr">' +
-      candidatas.map((x) => '<option value="' + esc(x.id) + '"' + (x.id === f.id ? ' selected' : '') + '>' + esc((x.folio || 's/f') + ' · ' + x.cliente_nombre + ' · ' + money(x.subtotal)) + '</option>').join('') + '</select></label></header>' +
+      candidatas.map((x) => '<option value="' + esc(x.id) + '"' + (x.id === f.id ? ' selected' : '') + '>' + esc((x.folio || 's/f') + ' · ' + x.cliente_nombre + ' · ' + money(x.subtotal)) + '</option>').join('') + '</select></label><button class="btn" data-act="copy" data-v="%%TODO%%">Copiar todo</button></header>' +
       notaSat();
     if (!cl.cp || !cl.regimen || !cl.rfc) h += '<div class="callout warn">Al cliente le faltan datos fiscales (RFC, C.P. o régimen). Pídelos a quien te paga, que salen de su constancia, y complétalos en Ajustes.</div>';
-    h += '<div class="sheet-cols"><div class="sheet-group"><h3 class="sheetgroup">Receptor (tu cliente)</h3>' +
+    h += '<div class="sheet-cols"><div class="sheet-group">' + grupo('Receptor (tu cliente)') +
       row('RFC', cl.rfc || f.cliente_rfc) + row('Nombre o razón social', cl.nombre || f.cliente_nombre) + row('Código postal fiscal', cl.cp) + row('Régimen fiscal del receptor', cl.regimen) + row('Uso del CFDI', cl.uso_cfdi) +
-      '</div><div class="sheet-group"><h3 class="sheetgroup">Comprobante</h3>' +
+      '</div><div class="sheet-group">' + grupo('Comprobante') +
       row('Tipo de comprobante', 'Ingreso (I)', false) + row('Moneda', 'MXN', false) + row('Forma de pago', forma + ' ' + FORMAS[forma], false) + row('Método de pago', metodo + ' ' + METODOS[metodo], false) +
       row('Lugar de expedición (tu C.P.)', st.cp) + row('Folio interno', f.folio) +
-      '</div><div class="sheet-group"><h3 class="sheetgroup">Concepto</h3>' +
+      '</div><div class="sheet-group">' + grupo('Concepto') +
       row('Descripción', f.concepto) + row('Clave de producto o servicio', sat.claveProd) + row('Clave de unidad', sat.claveUnidad || 'E48') + row('Cantidad', '1', false) +
       row('Valor unitario', f.subtotal.toFixed(2)) + row('Objeto de impuesto', '02 Sí objeto de impuesto', false) +
-      '</div><div class="sheet-group"><h3 class="sheetgroup">Impuestos del concepto</h3>' +
+      '</div><div class="sheet-group">' + grupo('Impuestos del concepto') +
       row('IVA trasladado, tasa ' + tasa(c.iva), f.iva.toFixed(2)) +
       (f.ret_isr_on ? row('Retención de ISR, tasa ' + tasa(c.retIsr), f.ret_isr.toFixed(2)) : '') +
       (f.ret_iva_on ? row('Retención de IVA, tasa ' + tasa(c.retIva), f.ret_iva.toFixed(2)) : '') +
-      '</div><div class="sheet-group"><h3 class="sheetgroup">Totales que debe mostrar</h3>' +
+      '</div><div class="sheet-group">' + grupo('Totales que debe mostrar') +
       row('Subtotal', f.subtotal.toFixed(2)) + row('Total (lo que te depositan)', f.total.toFixed(2)) +
       '</div></div><div class="row"><button class="btn" data-act="editFactura" data-id="' + esc(f.id) + '">Editar datos</button><button class="btn primary" data-act="importXml">Ya la timbré: importar el XML</button></div>';
     if (metodo === 'PPD') h += '<div class="callout warn">Con PPD tendrás que emitir un complemento de pago cuando te paguen. Si te pagan en una sola exhibición, usa PUE.</div>';
     h += '</section>';
-    return h;
+    return h.replace('%%TODO%%', () => esc(L.join('\n').trim()));
   }
   function notaSat() {
     return '<div class="callout">El facturador gratuito del SAT no tiene conexión para apps. Hazlo así: copia estos datos al facturador, timbra, descarga el XML y súbelo aquí con “Importar XML”. Así tus montos quedan exactos y la factura queda ligada a su folio fiscal.</div>';

@@ -8,8 +8,10 @@ const vc = new VirtualConsole();
 vc.on('jsdomError', (e) => { const m = String(e.stack || e); if (!/https?:\/\//.test(m) || /Could not load script/.test(m)) errors.push(m); });
 vc.on('error', (...a) => errors.push(a.join(' ')));
 
+// Misma fecha que el borrador del mes en curso de los datos de ejemplo: un XML de otro mes no debe unirse a él.
+const HOY = new Date(), DIA5 = HOY.getFullYear() + '-' + String(HOY.getMonth() + 1).padStart(2, '0') + '-05';
 const CFDI = `<?xml version="1.0" encoding="utf-8"?>
-<cfdi:Comprobante xmlns:cfdi="http://www.sat.gob.mx/cfd/4" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" Version="4.0" Serie="A" Folio="77" Fecha="2027-02-03T10:00:00" SubTotal="23000.00" Moneda="MXN" Total="23939.16" TipoDeComprobante="I" LugarExpedicion="76900">
+<cfdi:Comprobante xmlns:cfdi="http://www.sat.gob.mx/cfd/4" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" Version="4.0" Serie="A" Folio="77" Fecha="${DIA5}T10:00:00" SubTotal="23000.00" Moneda="MXN" Total="23939.16" TipoDeComprobante="I" LugarExpedicion="76900">
   <cfdi:Emisor Rfc="XAXX010101000" Nombre="PERSONA DE PRUEBA" RegimenFiscal="626"/>
   <cfdi:Receptor Rfc="AAA010101AAA" Nombre="PLANTEL DE EJEMPLO" DomicilioFiscalReceptor="76000" RegimenFiscalReceptor="603" UsoCFDI="G03"/>
   <cfdi:Conceptos><cfdi:Concepto ClaveProdServ="81111500" Cantidad="1" ClaveUnidad="E48" Descripcion="Desarrollo de software" ValorUnitario="23000.00" Importe="23000.00" ObjetoImp="02">
@@ -20,7 +22,7 @@ const CFDI = `<?xml version="1.0" encoding="utf-8"?>
     <cfdi:Retenciones><cfdi:Retencion Impuesto="001" Importe="287.50"/><cfdi:Retencion Impuesto="002" Importe="2453.34"/></cfdi:Retenciones>
     <cfdi:Traslados><cfdi:Traslado Base="23000.00" Impuesto="002" TipoFactor="Tasa" TasaOCuota="0.160000" Importe="3680.00"/></cfdi:Traslados>
   </cfdi:Impuestos>
-  <cfdi:Complemento><tfd:TimbreFiscalDigital xmlns:tfd="http://www.sat.gob.mx/TimbreFiscalDigital" Version="1.1" UUID="11111111-2222-3333-4444-555555555555" FechaTimbrado="2027-02-03T10:01:00"/></cfdi:Complemento>
+  <cfdi:Complemento><tfd:TimbreFiscalDigital xmlns:tfd="http://www.sat.gob.mx/TimbreFiscalDigital" Version="1.1" UUID="11111111-2222-3333-4444-555555555555" FechaTimbrado="${DIA5}T10:01:00"/></cfdi:Complemento>
 </cfdi:Comprobante>`;
 
 (async () => {

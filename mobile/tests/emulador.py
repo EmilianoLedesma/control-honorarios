@@ -143,6 +143,7 @@ def factura_mensual():
     yield 'la factura del mes se guarda con concepto, folio, montos y clave correctos'
     tocar(esperar('(?i)^ver borrador$'))
     tocar(esperar('^Copiar todo$', clickable='true')); foto('8-borrador-sat')
+    time.sleep(9)  # la burbuja del portapapeles de Android tapa las pestañas unos segundos
     yield 'lleva al borrador del SAT y copia todo'
     tocar(esperar('^Inicio', clickable='true')); time.sleep(1)
     assert buscar('(?i)toca facturar') is None, 'la tarjeta debe desaparecer al facturar'

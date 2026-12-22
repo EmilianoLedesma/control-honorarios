@@ -1,0 +1,28 @@
+# Corre en cada PR y en main: cálculo, lógica, interfaz (jsdom), build y copia compartida con la app móvil.
+name: pruebas
+on:
+  pull_request:
+  push:
+    branches: [main]
+permissions:
+  contents: read
+jobs:
+  pruebas:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: npm ci
+      - run: npm test
+      - name: Interfaz
+        run: npm install --no-save jsdom@31.3.0 && node tests/ui.smoke.js
+      - name: Build con valores de prueba
+        run: node scripts/build.js
+        env:
+          SUPABASE_URL: https://ejemplo.supabase.co
+          SUPABASE_ANON_KEY: sb_publishable_prueba
+      - name: calc.js y cfdi.js iguales en la app móvil
+        run: node mobile/scripts/sync-shared.js --check

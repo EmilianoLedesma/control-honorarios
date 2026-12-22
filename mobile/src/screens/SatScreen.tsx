@@ -30,12 +30,15 @@ export function SatScreen({ onNueva }: { onNueva: () => void }) {
   const forma = sat.formaPago || '03', metodo = sat.metodoPago || 'PUE';
 
   const copiar = async (k: string, v: string) => { await Clipboard.setStringAsync(v); Haptics.selectionAsync().catch(() => {}); setCopiado(k); setTimeout(() => setCopiado((c) => (c === k ? null : c)), 1500); };
-  const row = (k: string, v: string | undefined | null, copy = true) => (
+  // Lo mismo que se ve, en texto, para “Copiar todo”.
+  const lineas: string[] = [];
+  const grupo = (t: string) => { lineas.push('', t.toUpperCase()); return <Label>{t}</Label>; };
+  const row = (k: string, v: string | undefined | null, copy = true) => { lineas.push(`${k}: ${v || ''}`); return (
     <View key={k} style={s.row}>
       <View style={{ flex: 1 }}><Text style={s.k}>{k}</Text><Text style={[s.v, !v && { color: color.muted }]}>{v || '(falta)'}</Text></View>
       {copy && v ? <Button small title={copiado === k ? 'Copiado' : 'Copiar'} onPress={() => copiar(k, v)} /> : null}
     </View>
-  );
+  ); };
   const falta = !cl?.cp || !cl?.regimen || !cl?.rfc;
 
   return (
@@ -51,19 +54,20 @@ export function SatScreen({ onNueva }: { onNueva: () => void }) {
       </ScrollView>
       {falta && <Body style={{ color: color.warn }}>Al cliente le faltan datos fiscales (RFC, C.P. o régimen). Pídelos a quien te paga (salen de su constancia) y complétalos en Ajustes.</Body>}
 
+      <Button kind="primary" title={copiado === '*' ? 'Copiado' : 'Copiar todo'} onPress={() => copiar('*', lineas.join('\n').trim())} />
       <Card>
-        <Label>Receptor (tu cliente)</Label>
+        {grupo('Receptor (tu cliente)')}
         {row('RFC', cl?.rfc || f.cliente_rfc)}{row('Nombre o razón social', cl?.nombre || f.cliente_nombre)}{row('Código postal fiscal', cl?.cp)}{row('Régimen fiscal del receptor', cl?.regimen)}{row('Uso del CFDI', cl?.uso_cfdi)}
-        <Label>Comprobante</Label>
+        {grupo('Comprobante')}
         {row('Tipo de comprobante', 'Ingreso (I)', false)}{row('Moneda', 'MXN', false)}{row('Forma de pago', `${forma} ${FORMAS[forma] ?? ''}`, false)}{row('Método de pago', `${metodo} ${METODOS[metodo] ?? ''}`, false)}
         {row('Lugar de expedición (tu C.P.)', st.cp)}{row('Folio interno', f.folio)}
-        <Label>Concepto</Label>
+        {grupo('Concepto')}
         {row('Descripción', f.concepto)}{row('Clave de producto o servicio', sat.claveProd)}{row('Clave de unidad', sat.claveUnidad || 'E48')}{row('Cantidad', '1', false)}{row('Valor unitario', f.subtotal.toFixed(2))}{row('Objeto de impuesto', '02 Sí objeto de impuesto', false)}
-        <Label>Impuestos del concepto</Label>
+        {grupo('Impuestos del concepto')}
         {row(`IVA trasladado, tasa ${tasa(cfg.iva)}`, f.iva.toFixed(2))}
         {f.ret_isr_on ? row(`Retención de ISR, tasa ${tasa(cfg.retIsr)}`, f.ret_isr.toFixed(2)) : null}
         {f.ret_iva_on ? row(`Retención de IVA, tasa ${tasa(cfg.retIva)}`, f.ret_iva.toFixed(2)) : null}
-        <Label>Totales que debe mostrar</Label>
+        {grupo('Totales que debe mostrar')}
         {row('Subtotal', f.subtotal.toFixed(2))}{row('Total (lo que te depositan)', f.total.toFixed(2))}
       </Card>
       {metodo === 'PPD' && <Body style={{ color: color.warn }}>Con PPD tendrás que emitir un complemento de pago cuando te paguen. Si te pagan en una sola exhibición, usa PUE.</Body>}

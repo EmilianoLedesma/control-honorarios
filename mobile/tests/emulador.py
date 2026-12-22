@@ -1,0 +1,166 @@
+"""Recorre la app en un Android virtual.
+1) APK de prueba: acceso y registro, sin enviarlo (no crea cuentas ni toca datos).
+2) APK de emulador: versión vieja conectada a un Supabase falso, para recorrer la factura mensual con sesión."""
+import os, re, subprocess, sys, time
+import xml.etree.ElementTree as ET
+from datetime import date
+import supabase_falso as falso
+
+PKG = os.environ['PAQUETE']
+os.makedirs('capturas', exist_ok=True)
+
+def adb(*a, check=True):
+    return subprocess.run(['adb', *a], check=check, capture_output=True, text=True, encoding='utf-8', errors='replace').stdout
+
+def pantalla():
+    for _ in range(12):
+        adb('shell', 'uiautomator', 'dump', '/sdcard/v.xml', check=False)
+        try:
+            return list(ET.fromstring(adb('shell', 'cat', '/sdcard/v.xml')).iter('node'))
+        except (ET.ParseError, subprocess.CalledProcessError):
+            time.sleep(2)
+    raise AssertionError('No se pudo leer la pantalla')
+
+def texto(n):
+    # Un botón repite su texto como descripción: se cuenta una vez.
+    return ' '.join(dict.fromkeys(x for m in n.iter('node') for x in (m.get('text'), m.get('content-desc')) if x))
+
+def buscar(pat, **attrs):
+    """El nodo más pequeño que contiene el texto y cumple los atributos."""
+    c = [n for n in pantalla() if re.search(pat, texto(n)) and all(n.get(k) == v for k, v in attrs.items())]
+    return min(c, key=lambda n: len(texto(n))) if c else None
+
+def esperar(pat, seg=60, **attrs):
+    fin = time.time() + seg
+    while time.time() < fin:
+        n = buscar(pat, **attrs)
+        if n is not None:
+            return n
+        time.sleep(1)
+    raise AssertionError('No apareció: ' + pat + '\nEn pantalla: ' + ' | '.join(filter(None, (n.get('text') for n in pantalla()))))
+
+def tocar(n):
+    x1, y1, x2, y2 = map(int, re.findall(r'\d+', n.get('bounds')))
+    adb('shell', 'input', 'tap', str((x1 + x2) // 2), str((y1 + y2) // 2)); time.sleep(1.5)
+
+def foto(nombre):
+    with open(f'capturas/{nombre}.png', 'wb') as f:
+        f.write(subprocess.run(['adb', 'exec-out', 'screencap', '-p'], capture_output=True).stdout)
+
+def teclado():
+    return 'mInputShown=true' in adb('shell', 'dumpsys', 'input_method')
+
+def cerrar_teclado():
+    for _ in range(4):
+        if not teclado(): return
+        adb('shell', 'input', 'keyevent', '4'); time.sleep(1.5)
+    raise AssertionError('El teclado no se cerró')
+
+def bajar_hasta(pat, **attrs):
+    for _ in range(9):
+        n = buscar(pat, **attrs)
+        if n is not None:
+            y1, y2 = [int(v) for v in re.findall(r'\d+', n.get('bounds'))][1::2]
+            if y2 - y1 > 60: return n  # visible, no solo asomado
+        adb('shell', 'input', 'swipe', '540', '1700', '540', '1050', '500'); time.sleep(1)
+    raise AssertionError('No se encontró al bajar: ' + pat + '\nEn pantalla: ' + ' | '.join(filter(None, (n.get('text') for n in pantalla()))))
+
+def boton_crear():
+    n = [n for n in pantalla() if n.get('clickable') == 'true' and texto(n).strip() in ('Crear cuenta', 'Crear cuenta Crear cuenta')]
+    n += [n for n in pantalla() if n.get('enabled') == 'false' and re.fullmatch(r'(Crear cuenta ?)+', texto(n).strip())]
+    assert n, 'No está el botón Crear cuenta'
+    return n[-1]
+
+def recorrido():
+    # El emulador recién encendido va lento: sin avisos de "no responde" y con un respiro antes de empezar.
+    adb('shell', 'settings', 'put', 'global', 'hide_error_dialogs', '1'); time.sleep(20)
+    adb('install', '-r', sys.argv[1]); adb('logcat', '-c')
+    adb('shell', 'monkey', '-p', PKG, '-c', 'android.intent.category.LAUNCHER', '1')
+    esperar('Olvidé mi contraseña', 90); foto('1-entrar'); yield 'abre en Entrar'
+    tocar(esperar('^Crear cuenta', clickable='true'))
+    casilla = esperar('Leí el aviso de privacidad', checkable='true')
+    assert casilla.get('checked') == 'false', 'la casilla no debe venir marcada'
+    assert buscar('Leer el aviso de privacidad') is not None
+    foto('2-registro'); yield 'registro muestra aviso y casilla sin marcar'
+    for i, valor in enumerate(['prueba@example.com', 'ClaveDePrueba1']):
+        tocar([n for n in pantalla() if n.get('class') == 'android.widget.EditText'][i])
+        adb('shell', 'input', 'text', valor); cerrar_teclado()
+    assert boton_crear().get('enabled') == 'false', 'sin consentimiento el botón debe estar deshabilitado'
+    yield 'sin consentimiento no deja crear la cuenta'
+    foto('2b-antes-de-aceptar')
+    c = esperar('Leí el aviso de privacidad', checkable='true'); tocar(c)
+    d = esperar('Leí el aviso de privacidad', checkable='true')
+    assert d.get('checked') == 'true', f'la casilla no se marcó. Toqué {c.get("bounds")}, ahora {d.get("bounds")}, teclado {teclado()}, botón {boton_crear().get("enabled")}, nodos {[(n.get("class"), n.get("bounds"), n.get("checked"), n.get("clickable")) for n in pantalla() if "Leí el aviso" in texto(n)]}'
+    assert boton_crear().get('enabled') == 'true', 'con consentimiento el botón debe habilitarse'
+    foto('3-consentimiento'); yield 'con consentimiento se habilita el botón'
+    assert buscar('Hay una versión nueva') is None, 'no debe avisar si ya es la última'
+    # La misma app con versión 1.0.9: debe ofrecer el último release publicado.
+    api = subprocess.run(['curl', '-s', '-o', '/dev/null', '-w', '%{http_code}', 'https://api.github.com/repos/EmilianoLedesma/control-honorarios/releases/latest'], capture_output=True, text=True).stdout
+    if api == '200':
+        adb('install', '-r', sys.argv[2]); adb('shell', 'monkey', '-p', PKG, '-c', 'android.intent.category.LAUNCHER', '1')
+        esperar(r'Hay una versión nueva \(\d+\.\d+\.\d+\)', 60); assert buscar('^Descargar') is not None
+        foto('4-version-nueva'); tocar(esperar('^Después', clickable='true'))
+        assert buscar('Hay una versión nueva') is None, 'Después no cerró el aviso'
+        yield 'una versión vieja avisa que hay una nueva'
+    else:
+        adb('install', '-r', sys.argv[2]); adb('shell', 'monkey', '-p', PKG, '-c', 'android.intent.category.LAUNCHER', '1')
+        yield f'aviso de versión sin probar (GitHub respondió {api})'
+    yield from factura_mensual()
+    fatal = [l for l in adb('logcat', '-d').splitlines() if 'FATAL EXCEPTION' in l or 'ReactNativeJS: Error' in l]
+    assert not fatal, 'errores: ' + ' / '.join(fatal[:3]); yield 'sin cierres inesperados'
+
+def factura_mensual():
+    hoy = date.fromisoformat(adb('shell', 'date', '+%Y-%m-%d').strip()); mes = falso.MESES[hoy.month - 1]
+    db = falso.arrancar(hoy); adb('reverse', f'tcp:{falso.PUERTO}', f'tcp:{falso.PUERTO}')
+    esperar('Olvidé mi contraseña')
+    for i, valor in enumerate(['prueba@example.com', 'ClaveDePrueba1']):
+        tocar([n for n in pantalla() if n.get('class') == 'android.widget.EditText'][i]); adb('shell', 'input', 'text', valor); cerrar_teclado()
+    tocar(esperar('^Entrar$', clickable='true'))
+    try:
+        esperar('(?i)toca facturar', 40)
+    except AssertionError as e:
+        foto('falla-inicio'); d = [str(e), 'peticiones: ' + ' '.join(p.split('?')[0].rsplit('/', 1)[-1] for p in falso.PETICIONES)]
+        d.append('nodos: ' + ' '.join(n.get('class').rsplit('.', 1)[-1] + n.get('bounds') for n in pantalla())[:900])
+        tocar(esperar('^Facturas', clickable='true')); d.append('tras ir a Facturas: ' + ' | '.join(filter(None, (n.get('text') for n in pantalla())))[:200])
+        tocar(esperar('^Inicio', clickable='true')); d.append('al volver a Inicio: ' + ' | '.join(filter(None, (n.get('text') for n in pantalla())))[:200])
+        adb('shell', 'am', 'force-stop', PKG); adb('shell', 'monkey', '-p', PKG, '-c', 'android.intent.category.LAUNCHER', '1'); time.sleep(12)
+        d.append('al reabrir: ' + ' | '.join(filter(None, (n.get('text') for n in pantalla())))[:200])
+        raise AssertionError('\n'.join(d))
+    foto('5-toca-facturar')
+    assert buscar(r'17,429\.19 más IVA, te depositan \$20,000\.00') is not None, 'la tarjeta no trae los montos'
+    yield 'Inicio avisa que toca facturar'
+    tocar(bajar_hasta('^Preparar factura', clickable='true'))
+    esperar('Copiada de tu factura #1'); foto('6-formulario')
+    campos = [n.get('text') for n in pantalla() if n.get('class') == 'android.widget.EditText']
+    assert hoy.isoformat() in campos and '2' in campos, f'fecha o folio mal: {campos}'
+    tocar(bajar_hasta('^Guardar$', clickable='true'))
+    esperar('Factura guardada', 20); foto('7-guardada')
+    n = db['facturas'][-1]
+    esperado = {'folio': '2', 'fecha': hoy.isoformat(), 'subtotal': 17429.19, 'total': 20000, 'concepto': f'Servicios de {mes} de {hoy.year}', 'uuid_cfdi': None, 'fecha_cobro': None}
+    mal = {k: (n.get(k), v) for k, v in esperado.items() if n.get(k) != v}
+    assert len(db['facturas']) == 2 and not mal, f'se guardó distinto: {mal}'
+    assert n['sat'].get('claveProd') == '80101500', 'perdió la clave del SAT'
+    yield 'la factura del mes se guarda con concepto, folio, montos y clave correctos'
+    tocar(esperar('(?i)^ver borrador$'))
+    tocar(esperar('^Copiar todo$', clickable='true')); foto('8-borrador-sat')
+    time.sleep(9)  # la burbuja del portapapeles de Android tapa las pestañas unos segundos
+    yield 'lleva al borrador del SAT y copia todo'
+    tocar(esperar('^Inicio', clickable='true')); time.sleep(1)
+    assert buscar('(?i)toca facturar') is None, 'la tarjeta debe desaparecer al facturar'
+    tocar(esperar('^Facturas', clickable='true'))
+    tocar(esperar('#2', clickable='true')); esperar('(?i)editar factura')
+    tocar(bajar_hasta('(?i)mensaje para tu cliente', clickable='true')); bajar_hasta('^Compartir$', clickable='true'); foto('9-mensaje')
+    assert buscar('Adjunto la factura') is not None and buscar('aún no está timbrada') is not None, 'falta el mensaje o su aviso'
+    yield 'el mensaje para el cliente está listo'
+
+hechos = []
+try:
+    for paso in recorrido():
+        hechos.append(paso); print('ok -', paso, flush=True)
+    print('::notice title=Emulador::' + str(len(hechos)) + ' comprobaciones bien: ' + '; '.join(hechos))
+except Exception as e:
+    print('::error title=Falla::' + f'{type(e).__name__}: {e}'[:1500].replace('%', '%25').replace('\n', '%0A') + '%0APasaron: ' + '; '.join(hechos), flush=True)
+    foto('falla')
+    log = '\n'.join(l for l in adb('logcat', '-d', check=False).splitlines() if re.search('ReactNativeJS|FATAL|unknown:Re', l))[-1500:]
+    m = f'{type(e).__name__}: {e}\nPasaron: {hechos}\n{log}'
+    print('::error title=Emulador::' + m.replace('%', '%25').replace('\n', '%0A')); sys.exit(1)

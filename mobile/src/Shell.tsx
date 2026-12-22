@@ -1,7 +1,6 @@
 import { useEffect, useState } from 'react';
 import { Alert, ScrollView, StyleSheet, View } from 'react-native';
 import { fmtFecha, money, todayStr } from './lib/format';
-import Animated, { FadeIn } from 'react-native-reanimated';
 import { HomeScreen } from './screens/HomeScreen';
 import { FacturasScreen } from './screens/FacturasScreen';
 import { DeclararScreen } from './screens/DeclararScreen';
@@ -11,6 +10,8 @@ import { supabase } from './lib/supabase';
 import { Calc } from './lib/logic';
 import { reprogramar } from './lib/avisos';
 import { useStore } from './store';
+import { FacturaForm } from './components/FacturaForm';
+import type { Factura } from './types';
 import { TabBar, Tab, TABS } from './components/TabBar';
 import { HomeSkeleton } from './components/motion';
 import { Body, Button, Card, Label } from './components/ui';
@@ -33,6 +34,7 @@ function Pendiente({ tab, mes }: { tab: Tab; mes: string | null }) {
 export function Shell() {
   const [tab, setTab] = useState<Tab>('inicio');
   const [mes, setMes] = useState<string | null>(null); // mes que abre la pestaña Declarar (se usa en su pantalla)
+  const [repetir, setRepetir] = useState<Factura | null>(null); // factura anterior de la que sale la de este mes
   const { data, loading, error, saveFactura } = useStore();
 
   // Registro rápido de cobro con fecha de hoy; la pantalla Facturas permite elegir otra fecha.
@@ -55,16 +57,21 @@ export function Shell() {
   return (
     <View style={s.root}>
       <ScrollView contentContainerStyle={s.content}>
-        <Animated.View key={tab} entering={FadeIn.duration(140)}>
-        {ok && tab === 'inicio' ? <HomeScreen onTab={setTab} onOpenMes={(m) => { setMes(m); setTab('declarar'); }} onCobrar={cobrar} />
+        {/* Sin animación de entrada: al iniciar sesión podía dejar Inicio en blanco (datos cargados, vista invisible). */}
+        <View key={tab}>
+        {ok && tab === 'inicio' ? <HomeScreen onTab={setTab} onOpenMes={(m) => { setMes(m); setTab('declarar'); }} onCobrar={cobrar} onRepetir={setRepetir} />
           : ok && tab === 'facturas' ? <FacturasScreen />
           : ok && tab === 'declarar' ? <DeclararScreen mes={mes} />
           : ok && tab === 'sat' ? <SatScreen onNueva={() => setTab('facturas')} />
           : ok && tab === 'ajustes' ? <AjustesScreen />
           : loading && tab === 'inicio' ? <HomeSkeleton />
           : <Pendiente tab={tab} mes={mes} />}
-        </Animated.View>
+        </View>
       </ScrollView>
+      <FacturaForm factura={repetir ? 'nueva' : null} repetir={repetir} onClose={() => setRepetir(null)}
+        onGuardada={() => Alert.alert('Factura guardada', 'Falta timbrarla en el portal del SAT. Tus datos ya están listos para copiar.', [
+          { text: 'Después', style: 'cancel' }, { text: 'Ver borrador', onPress: () => setTab('sat') },
+        ])} />
       <TabBar tab={tab} onChange={setTab} />
     </View>
   );

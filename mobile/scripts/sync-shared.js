@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 // Copia la lógica compartida de la web (../web/js) a src/shared sin editar los originales.
-//  - calc.js: copia exacta.
+//  - calc.js y recurrente.js: copia exacta.
 //  - cfdi.js: igual, salvo `comp.children` -> childNodes filtrado a elementos (React Native/xmldom no tiene .children).
 // Uso: node scripts/sync-shared.js          (escribe src/shared)
 //      node scripts/sync-shared.js --check  (falla si src/shared está desfasado)
@@ -16,7 +16,8 @@ function build() {
   let cfdi = fs.readFileSync(path.join(src, 'cfdi.js'), 'utf8');
   if (!cfdi.includes(CHILDREN)) throw new Error('web/js/cfdi.js cambió: no encuentro `' + CHILDREN + '`. Actualiza scripts/sync-shared.js.');
   cfdi = cfdi.replace(CHILDREN, CHILD_NODES);
-  return { 'calc.js': head('calc.js') + calc, 'cfdi.js': head('cfdi.js') + cfdi };
+  const recurrente = fs.readFileSync(path.join(src, 'recurrente.js'), 'utf8');
+  return { 'calc.js': head('calc.js') + calc, 'cfdi.js': head('cfdi.js') + cfdi, 'recurrente.js': head('recurrente.js') + recurrente };
 }
 
 const files = build();

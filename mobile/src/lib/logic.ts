@@ -11,7 +11,7 @@ export type Declaracion = {
 };
 export type Aviso = { id: string; mes: string; tipo: 'antes' | 'dia'; cuando: string; total: number };
 type CalcT = {
-  r2(n: number): number; config(s?: Settings): Cfg;
+  r2(n: number): number; config(s?: Settings): Cfg; topeAnual(c: Cfg | undefined, anio: string | number): number;
   montos(monto: number, o: { ivaIncluido?: boolean; retIsrOn?: boolean; retIvaOn?: boolean }, c?: Cfg): Montos;
   desdeNeto(neto: number, o: { retIsrOn?: boolean; retIvaOn?: boolean }, c?: Cfg): Montos & { exacto: boolean };
   mesDe(f?: string | null): string; nextMes(k: string): string; prevMes(k: string): string; mesLabel(k: string): string; fechaLarga(s: string): string; diasEntre(a: string, b: string): number;
@@ -29,6 +29,17 @@ export type CfdiResult = {
 
 export const Calc: CalcT = require('../shared/calc.js');
 const CfdiMod: { parse(xml: string, P?: unknown): CfdiResult } = require('../shared/cfdi.js');
+
+// Factura mensual: repetir la anterior, unir el XML con su borrador y el mensaje para el cliente.
+export type Borrador = Pick<Factura, 'cliente_id' | 'fecha' | 'folio' | 'concepto' | 'monto' | 'iva_incluido' | 'ret_isr_on' | 'ret_iva_on' | 'fecha_cobro' | 'notas' | 'sat'>;
+type RecurrenteT = {
+  pendientes(facturas: Factura[], hoy: string, maxMeses?: number): { cliente_id: string; base: Factura }[];
+  borradorDe(base: Factura, hoy: string, folio?: string | number): Borrador;
+  borradorParaXml(facturas: Factura[], xml: Pick<CfdiResult, 'folio' | 'fecha' | 'subtotal'>, clienteId?: string | null, maxDias?: number): Factura | null;
+  mensajeCliente(f: Factura, emisor: string | undefined, money: (n: number) => string): { asunto: string; cuerpo: string };
+};
+export const Recurrente: RecurrenteT = require('../shared/recurrente.js');
+
 // El XML manda: se importan tal cual vienen sus impuestos.
 export const parseCfdi = (xml: string): CfdiResult => {
   try { return CfdiMod.parse(xml, DOMParser); } catch { return { error: 'El archivo no es un XML válido.' } as CfdiResult; }

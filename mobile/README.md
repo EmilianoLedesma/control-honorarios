@@ -48,8 +48,15 @@ Si cambias `../web/js/calc.js` o `../web/js/cfdi.js`, corre `npm run sync` y `no
 - La retención de IVA **no se asume**: es por cliente (`ret_isr`, `ret_iva`). Un XML timbrado manda sobre cualquier tasa de Ajustes.
 - La recuperación de contraseña abre la web (sin deep links por ahora).
 
+## Aviso de versión nueva
+La app revisa al abrirse y al volver a ella (máximo una vez por hora) y muestra un aviso con botón:
+- **Solo cambió el código**: `.github/workflows/publicar-app.yml` publica con EAS Update al integrar en `main`. La app la descarga y ofrece *Actualizar ahora*.
+- **Cambió algo nativo**: sube `version` en `app.json`, compila y adjunta el APK al release `vX.Y.Z`. La app compara con el último release y ofrece *Descargar*.
+
+Para la publicación automática hace falta el secreto `EXPO_TOKEN` en GitHub (Settings > Secrets and variables > Actions). Se crea en expo.dev > Access tokens. Sin él, el flujo termina sin publicar.
+
 ## Actualizaciones sin reinstalar (EAS Update)
 
-- Cambios solo de código y pantallas (JS/TS): `npx eas-cli update --channel preview --message "texto"`. La app los descarga al abrirse (a la segunda apertura se ven).
+- Cambios solo de código y pantallas (JS/TS): `npx eas-cli update --channel preview --message "texto"`. La app los descarga al abrirse y avisa.
 - Cambios nativos (plugins, permisos, dependencias con código nativo) o subir `version`: compilar un APK nuevo con `npx eas-cli build -p android --profile preview` (`runtimeVersion` sigue a `version`, así un update nunca llega a un APK incompatible).
 - Probar sin compilar: Expo Go por USB (`adb reverse tcp:8081 tcp:8081`, `npx expo start`, abrir `exp://localhost:8081`) o `npx expo start --tunnel`.

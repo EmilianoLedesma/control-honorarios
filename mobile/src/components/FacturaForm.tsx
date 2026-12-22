@@ -1,7 +1,8 @@
 import { useEffect, useState } from 'react';
 import { Alert, Pressable, StyleSheet, Switch, Text, View } from 'react-native';
 import * as Haptics from 'expo-haptics';
-import { Calc } from '../lib/logic';
+import { Calc, Recurrente } from '../lib/logic';
+import { MensajeCliente } from './MensajeCliente';
 import { money, todayStr } from '../lib/format';
 import { useStore } from '../store';
 import { Body, Button, Field, Label, Sheet } from '../components/ui';
@@ -13,8 +14,9 @@ const Row = ({ t, v, on }: { t: string; v: boolean; on: (b: boolean) => void }) 
   <View style={s.row}><Text style={s.rowTxt}>{t}</Text><Switch value={v} onValueChange={on} trackColor={{ true: color.ink, false: color.field }} thumbColor={color.raise} /></View>
 );
 
+// `repetir`: factura anterior de la que se copia la de este mes (solo en altas).
 // Alta y edición de factura. Si viene de un XML timbrado, cliente, fecha y montos no se editan.
-export function FacturaForm({ factura, onClose }: { factura: Factura | 'nueva' | null; onClose: () => void }) {
+export function FacturaForm({ factura, repetir, onClose, onGuardada }: { factura: Factura | 'nueva' | null; repetir?: Factura | null; onClose: () => void; onGuardada?: () => void }) {
   const { data, saveFactura, deleteFactura } = useStore();
   const f = factura && factura !== 'nueva' ? factura : null;
   const xml = !!f?.uuid_cfdi;
@@ -34,11 +36,16 @@ export function FacturaForm({ factura, onClose }: { factura: Factura | 'nueva' |
   useEffect(() => {
     if (!factura) return;
     if (f) { setClienteId(f.cliente_id); setFecha(f.fecha); setFolio(f.folio); setMonto(String(f.monto)); setConcepto(f.concepto); setModo(f.iva_incluido ? 'incl' : 'hon'); setRIsr(f.ret_isr_on); setRIva(f.ret_iva_on); return; }
-    const c0 = data.clientes[0];
     const n = data.facturas.map((x) => x.folio).filter((x) => /^\d+$/.test(x)).map(Number);
-    setClienteId(c0?.id ?? null); setFecha(todayStr()); setFolio(String((n.length ? Math.max(...n) : 0) + 1)); setMonto(''); setConcepto('');
+    const sig = String((n.length ? Math.max(...n) : 0) + 1);
+    if (repetir) {
+      const b = Recurrente.borradorDe(repetir, todayStr(), sig);
+      setClienteId(b.cliente_id); setFecha(b.fecha); setFolio(sig); setMonto(String(b.monto)); setConcepto(b.concepto); setModo('hon'); setRIsr(b.ret_isr_on); setRIva(b.ret_iva_on); return;
+    }
+    const c0 = data.clientes[0];
+    setClienteId(c0?.id ?? null); setFecha(todayStr()); setFolio(sig); setMonto(''); setConcepto('');
     setModo('hon'); setRIsr(!!c0?.ret_isr); setRIva(!!c0?.ret_iva); // por cliente: nunca se asume
-  }, [factura]); // eslint-disable-line react-hooks/exhaustive-deps
+  }, [factura, repetir]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const elegir = (id: string) => { const c = data.clientes.find((x) => x.id === id); setClienteId(id); if (c && !xml) { setRIsr(c.ret_isr); setRIva(c.ret_iva); } };
   const entrada = parseFloat(monto) || 0;
@@ -55,12 +62,12 @@ export function FacturaForm({ factura, onClose }: { factura: Factura | 'nueva' |
     }
     setBusy(true);
     try {
-      const base: Partial<Factura> = f ? { ...f } : { cancelada: false, fecha_cobro: null, notas: '', sat: {}, origen: 'manual' };
+      const base: Partial<Factura> = f ? { ...f } : { cancelada: false, fecha_cobro: null, notas: '', sat: { ...(repetir?.sat ?? {}) }, origen: 'manual' };
       const row: Partial<Factura> = { ...base, folio: folio.trim(), concepto: concepto.trim() };
       if (!xml && cli) Object.assign(row, { cliente_id: cli.id, cliente_nombre: cli.nombre, cliente_rfc: cli.rfc, fecha, monto: modo === 'neto' ? m.subtotal : v, iva_incluido: modo === 'incl', ret_isr_on: rIsr, ret_iva_on: rIva, subtotal: m.subtotal, iva: m.iva, ret_isr: m.retIsr, ret_iva: m.retIva, total: m.total });
       await saveFactura(row);
       Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success).catch(() => {});
-      onClose();
+      onClose(); onGuardada?.();
     } catch (e) { Alert.alert('No se pudo guardar', String((e as Error).message ?? e)); } finally { setBusy(false); }
   }
 
@@ -73,6 +80,7 @@ export function FacturaForm({ factura, onClose }: { factura: Factura | 'nueva' |
   return (
     <Sheet visible={!!factura} onClose={onClose}>
       <Label>{f ? 'Editar factura' : 'Nueva factura'}</Label>
+      {!f && repetir && <Body muted>Copiada de tu factura {repetir.folio ? `#${repetir.folio} ` : ''}de {Calc.mesLabel(Calc.mesDe(repetir.fecha))}. Revisa el concepto y el monto, y guarda.</Body>}
       {xml && <Body muted>Viene de un XML timbrado: cliente, fecha y montos ya no se editan.</Body>}
       {!data.clientes.length ? <Body muted>Primero agrega un cliente en Ajustes.</Body> : (
         <View style={{ gap: space.xs }}>
@@ -109,6 +117,7 @@ export function FacturaForm({ factura, onClose }: { factura: Factura | 'nueva' |
           {modo === 'neto' && !m.exacto && <Text style={s.pv}>Ningún honorario da exactamente ese neto al centavo; se usa el más cercano.</Text>}
         </View>
       )}
+      {f && !f.cancelada && <MensajeCliente factura={f} />}
       <View style={s.actions}>
         {f && <Button small kind="danger" title="Eliminar" onPress={borrar} />}
         {f && <Button small title={f.cancelada ? 'Reactivar' : 'Marcar cancelada'} onPress={cancelar} />}

@@ -1,6 +1,10 @@
-"""Recorre el acceso de la app en un Android virtual. No envía el registro: no crea cuentas ni toca datos."""
+"""Recorre la app en un Android virtual.
+1) APK de prueba: acceso y registro, sin enviarlo (no crea cuentas ni toca datos).
+2) APK de emulador: versión vieja conectada a un Supabase falso, para recorrer la factura mensual con sesión."""
 import os, re, subprocess, sys, time
 import xml.etree.ElementTree as ET
+from datetime import date
+import supabase_falso as falso
 
 PKG = os.environ['PAQUETE']
 os.makedirs('capturas', exist_ok=True)
@@ -51,6 +55,15 @@ def cerrar_teclado():
         adb('shell', 'input', 'keyevent', '4'); time.sleep(1.5)
     raise AssertionError('El teclado no se cerró')
 
+def bajar_hasta(pat, **attrs):
+    for _ in range(9):
+        n = buscar(pat, **attrs)
+        if n is not None:
+            y1, y2 = [int(v) for v in re.findall(r'\d+', n.get('bounds'))][1::2]
+            if y2 - y1 > 60: return n  # visible, no solo asomado
+        adb('shell', 'input', 'swipe', '540', '1700', '540', '1050', '500'); time.sleep(1)
+    raise AssertionError('No se encontró al bajar: ' + pat + '\nEn pantalla: ' + ' | '.join(filter(None, (n.get('text') for n in pantalla()))))
+
 def boton_crear():
     n = [n for n in pantalla() if n.get('clickable') == 'true' and texto(n).strip() in ('Crear cuenta', 'Crear cuenta Crear cuenta')]
     n += [n for n in pantalla() if n.get('enabled') == 'false' and re.fullmatch(r'(Crear cuenta ?)+', texto(n).strip())]
@@ -87,9 +100,44 @@ def recorrido():
         assert buscar('Hay una versión nueva') is None, 'Después no cerró el aviso'
         yield 'una versión vieja avisa que hay una nueva'
     else:
+        adb('install', '-r', sys.argv[2]); adb('shell', 'monkey', '-p', PKG, '-c', 'android.intent.category.LAUNCHER', '1')
         yield f'aviso de versión sin probar (GitHub respondió {api})'
+    yield from factura_mensual()
     fatal = [l for l in adb('logcat', '-d').splitlines() if 'FATAL EXCEPTION' in l or 'ReactNativeJS: Error' in l]
     assert not fatal, 'errores: ' + ' / '.join(fatal[:3]); yield 'sin cierres inesperados'
+
+def factura_mensual():
+    hoy = date.fromisoformat(adb('shell', 'date', '+%Y-%m-%d').strip()); mes = falso.MESES[hoy.month - 1]
+    db = falso.arrancar(hoy); adb('reverse', f'tcp:{falso.PUERTO}', f'tcp:{falso.PUERTO}')
+    esperar('Olvidé mi contraseña')
+    for i, valor in enumerate(['prueba@example.com', 'ClaveDePrueba1']):
+        tocar([n for n in pantalla() if n.get('class') == 'android.widget.EditText'][i]); adb('shell', 'input', 'text', valor); cerrar_teclado()
+    tocar(esperar('^Entrar$', clickable='true'))
+    esperar('(?i)toca facturar', 40); foto('5-toca-facturar')
+    assert buscar(r'17,429\.19 más IVA, te depositan \$20,000\.00') is not None, 'la tarjeta no trae los montos'
+    yield 'Inicio avisa que toca facturar'
+    tocar(bajar_hasta('^Preparar factura', clickable='true'))
+    esperar('Copiada de tu factura #1'); foto('6-formulario')
+    campos = [n.get('text') for n in pantalla() if n.get('class') == 'android.widget.EditText']
+    assert hoy.isoformat() in campos and '2' in campos, f'fecha o folio mal: {campos}'
+    tocar(bajar_hasta('^Guardar$', clickable='true'))
+    esperar('Factura guardada', 20); foto('7-guardada')
+    n = db['facturas'][-1]
+    esperado = {'folio': '2', 'fecha': hoy.isoformat(), 'subtotal': 17429.19, 'total': 20000, 'concepto': f'Servicios de {mes} de {hoy.year}', 'uuid_cfdi': None, 'fecha_cobro': None}
+    mal = {k: (n.get(k), v) for k, v in esperado.items() if n.get(k) != v}
+    assert len(db['facturas']) == 2 and not mal, f'se guardó distinto: {mal}'
+    assert n['sat'].get('claveProd') == '80101500', 'perdió la clave del SAT'
+    yield 'la factura del mes se guarda con concepto, folio, montos y clave correctos'
+    tocar(esperar('(?i)^ver borrador$'))
+    tocar(esperar('^Copiar todo$', clickable='true')); foto('8-borrador-sat')
+    yield 'lleva al borrador del SAT y copia todo'
+    tocar(esperar('^Inicio', clickable='true')); time.sleep(1)
+    assert buscar('(?i)toca facturar') is None, 'la tarjeta debe desaparecer al facturar'
+    tocar(esperar('^Facturas', clickable='true'))
+    tocar(esperar('#2', clickable='true')); esperar('(?i)editar factura')
+    tocar(bajar_hasta('(?i)mensaje para tu cliente', clickable='true')); bajar_hasta('^Compartir$', clickable='true'); foto('9-mensaje')
+    assert buscar('Adjunto la factura') is not None and buscar('aún no está timbrada') is not None, 'falta el mensaje o su aviso'
+    yield 'el mensaje para el cliente está listo'
 
 hechos = []
 try:

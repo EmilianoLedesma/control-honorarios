@@ -53,7 +53,10 @@ jobs:
           npx expo prebuild --platform android --no-install 2>&1 | tee /tmp/build.log || falla
           cd android && ./gradlew assembleRelease --no-daemon --console=plain -PreactNativeArchitectures=arm64-v8a,x86_64 2>&1 | tee /tmp/build.log || falla
           cp app/build/outputs/apk/release/app-release.apk "$GITHUB_WORKSPACE/diecisiete-prueba.apk"
-          # La misma app con una versión vieja, solo para probar el aviso de versión nueva en el emulador.
+          # Segundo APK, solo para el emulador: versión vieja (prueba el aviso) y conectada a un Supabase falso local.
+          printf 'EXPO_PUBLIC_SUPABASE_URL=http://localhost:54399\nEXPO_PUBLIC_SUPABASE_PUBLISHABLE_KEY=sb_publishable_falsa\nEXPO_PUBLIC_WEB_URL=%s/\n' "$SITIO" > ../.env
+          echo "// $(date +%s)" >> ../src/lib/supabase.ts # que Metro vuelva a leer las variables
+          sed -i 's/<application /<application android:usesCleartextTraffic="true" /' app/src/main/AndroidManifest.xml
           sed -i 's/"version": "[^"]*"/"version": "1.0.9"/' ../app.json
           echo "// $(date +%s)" >> ../App.tsx # Gradle solo rehace el paquete si cambia un .js o .ts
           ./gradlew assembleRelease --no-daemon --console=plain -PreactNativeArchitectures=x86_64 2>&1 | tee /tmp/build.log || falla

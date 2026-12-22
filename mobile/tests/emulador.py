@@ -72,6 +72,8 @@ def boton_crear():
     return n[-1]
 
 def recorrido():
+    # El emulador recién encendido va lento: sin avisos de "no responde" y con un respiro antes de empezar.
+    adb('shell', 'settings', 'put', 'global', 'hide_error_dialogs', '1'); time.sleep(20)
     adb('install', '-r', sys.argv[1]); adb('logcat', '-c')
     adb('shell', 'monkey', '-p', PKG, '-c', 'android.intent.category.LAUNCHER', '1')
     esperar('Olvidé mi contraseña', 90); foto('1-entrar'); yield 'abre en Entrar'

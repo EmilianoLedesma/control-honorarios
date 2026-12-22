@@ -27,7 +27,14 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: 22
+      # Si solo cambió la prueba del emulador, se reutilizan los APK ya compilados.
+      - uses: actions/cache@v4
+        id: apk
+        with:
+          path: '*.apk'
+          key: apk-${{ hashFiles('mobile/src/**', 'mobile/App.tsx', 'mobile/index.ts', 'mobile/app.json', 'mobile/package-lock.json', 'mobile/assets/**', '.github/workflows/apk-prueba.yml') }}
       - uses: actions/setup-java@v4
+        if: steps.apk.outputs.cache-hit != 'true'
         with:
           distribution: temurin
           java-version: 17
@@ -36,6 +43,7 @@ jobs:
       - run: npm ci
       - run: npx tsc --noEmit && npm test
       - name: Variables públicas y nombre de prueba
+        if: steps.apk.outputs.cache-hit != 'true'
         run: |
           curl -fsS "$SITIO/js/config.js" -o /tmp/config.js
           node -e '
@@ -47,6 +55,7 @@ jobs:
             const a = JSON.parse(fs.readFileSync("app.json")); a.expo.name = "Diecisiete (prueba)"; a.expo.android.package = process.env.PAQUETE; a.expo.updates.enabled = false;
             fs.writeFileSync("app.json", JSON.stringify(a, null, 2));'
       - name: Compilar
+        if: steps.apk.outputs.cache-hit != 'true'
         run: |
           set -o pipefail
           falla() { echo "::error title=Compilación::$(tail -45 /tmp/build.log | cut -c1-300 | sed 's/%/%25/g' | sed ':a;N;$!ba;s/\n/%0A/g')"; exit 1; }
@@ -96,6 +105,8 @@ jobs:
           arch: x86_64
           target: google_apis
           profile: pixel_6
+          cores: 4
+          ram-size: 4096M
           disable-animations: true
           script: python3 mobile/tests/emulador.py diecisiete-prueba.apk diecisiete-vieja.apk
       - uses: actions/upload-artifact@v4

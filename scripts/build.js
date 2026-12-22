@@ -28,7 +28,10 @@ if (ts && !/^[0-3]x[0-9A-Za-z_-]{18,26}$/.test(ts)) { console.error('TURNSTILE_S
 
 fs.rmSync(out, { recursive: true, force: true });
 fs.mkdirSync(out, { recursive: true });
-for (const f of ['index.html', 'app', 'manifest.webmanifest', 'css', 'js', 'vendor', 'fonts', 'icons', 'img', 'privacidad', 'robots.txt', 'sw.js']) fs.cpSync(path.join(src, f), path.join(out, f), { recursive: true });
+for (const f of ['index.html', 'app', 'manifest.webmanifest', 'css', 'js', 'vendor', 'fonts', 'icons', 'img', 'privacidad', 'borrar-cuenta', 'robots.txt', 'sw.js']) fs.cpSync(path.join(src, f), path.join(out, f), { recursive: true });
 fs.writeFileSync(path.join(out, 'js', 'config.js'),
   'window.CONFIG = ' + JSON.stringify(Object.assign({ SUPABASE_URL: url.replace(/\/$/, ''), SUPABASE_ANON_KEY: key }, ts ? { TURNSTILE_SITE_KEY: ts } : {}), null, 2) + ';\n');
+const { headers } = require('./headers.js');
+const paginas = ['index.html', 'app/index.html', 'privacidad/index.html', 'borrar-cuenta/index.html'].map((f) => fs.readFileSync(path.join(out, f), 'utf8'));
+fs.writeFileSync(path.join(out, '_headers'), headers(paginas, url, !!ts));
 console.log('Listo: dist/ generado con tu configuración de Supabase.');

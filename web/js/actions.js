@@ -476,6 +476,8 @@
     abrirMes: (b) => { ui.mes = b.dataset.mes; go('declaracion'); },
     importXml: () => $('#xmlfile').click(),
     csv: exportCsv,
+    anualCsv: () => download('resumen-' + ui.anio + '.csv', '\uFEFF' + Anual.csv(Anual.resumen(ui.anio, S().facturas, S().meses, cfg())), 'text/csv;charset=utf-8'),
+    anualPrint: () => { document.body.classList.add('imprime-anual'); const fin = () => { document.body.classList.remove('imprime-anual'); window.removeEventListener('afterprint', fin); }; window.addEventListener('afterprint', fin); window.print(); },
     json: exportJson,
     restaurar: () => $('#jsonfile').click(),
     restaurarOk: aplicarRespaldo,
@@ -539,6 +541,7 @@
     const k = el.dataset && el.dataset.chg; if (!k) return;
     if (k === 'fMes') { ui.fMes = el.value; render(); }
     else if (k === 'mes') { ui.mes = el.value; render(); }
+    else if (k === 'anio') { ui.anio = el.value; render(); }
     else if (k === 'borr') { ui.borr = el.value; render(); }
     else if (k === 'ivaAcred') { await guarded(() => Store.saveMes(ui.mes, { iva_acreditable: Math.max(0, parseFloat(el.value) || 0) })); render(); }
     else if (k === 'declarada') {

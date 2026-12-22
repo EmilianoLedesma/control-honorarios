@@ -17,7 +17,7 @@
   const cliById = (id) => S().clientes.find((c) => c.id === id);
   const sum = (arr, k) => r2(arr.reduce((a, f) => a + (Number(f[k]) || 0), 0));
 
-  const ui = { tab: 'resumen', mes: null, fMes: '', fEstado: '', borr: null };
+  const ui = { tab: 'resumen', anio: null, mes: null, fMes: '', fEstado: '', borr: null };
 
   function estado(f) {
     if (f.cancelada) return { txt: 'Cancelada', cls: 'off', k: 'cancelada' };
@@ -225,7 +225,30 @@
       '<li>Regresa aquí, marca la declaración como presentada y registra tu pago.</li></ol>' +
       '<p class="hint">Los nombres exactos del menú cambian de vez en cuando. Esta herramienta es un apoyo de control, no una asesoría fiscal.</p></section>';
     h += historial;
+    h += vAnual();
     return h;
+  }
+
+
+  // ---------------------------------------------------------------- Resumen del año
+  function vAnual() {
+    const fs = S().facturas, lista = Anual.anios(fs, todayStr());
+    if (!ui.anio || !lista.includes(ui.anio)) ui.anio = lista[0];
+    const r = Anual.resumen(ui.anio, fs, S().meses, cfg());
+    const est = { pendiente: 'Sin presentar', presentada: 'Presentada', pagada: 'Pagada' };
+    const cel = (v) => '<td class="num">' + (v ? esc(money(v)) : '—') + '</td>';
+    const filas = r.filas.map((f) => '<tr' + (f.cobros ? '' : ' class="vacio"') + '><th scope="row">' + esc(mesLabel(f.mes).split(' ')[0]) + '</th><td class="num">' + (f.cobros || '—') + '</td>' +
+      cel(f.ingresos) + cel(f.ivaCobrado) + cel(f.retIsr) + cel(f.retIva) + cel(f.ivaAcreditable) + cel(f.isrPagar) + cel(f.ivaPagar) + '<td>' + (f.cobros || f.estado !== 'pendiente' ? est[f.estado] : '—') + '</td></tr>').join('');
+    const t = r.tot;
+    return '<section class="panel anual" id="anual"><header><h2>Resumen del año</h2><label class="field no-print"><span>Año</span><select data-chg="anio">' +
+      lista.map((a) => '<option value="' + a + '"' + (a === ui.anio ? ' selected' : '') + '>' + a + '</option>').join('') + '</select></label></header>' +
+      '<p class="muted">Lo cobrado, el IVA y las retenciones de cada mes de ' + esc(ui.anio) + '. Es lo que suele pedir tu contador.</p>' +
+      ((S().settings.nombre || S().settings.rfc) ? '<p class="solo-print">' + esc([S().settings.nombre, S().settings.rfc].filter(Boolean).join(' · ')) + '</p>' : '') +
+      (r.hayCobros ? '<div class="tabla-wrap" role="region" aria-label="Resumen mensual de ' + esc(ui.anio) + '" tabindex="0"><table class="tabla-anual"><thead><tr><th scope="col">Mes</th><th scope="col" class="num">Cobros</th><th scope="col" class="num">Ingresos sin IVA</th><th scope="col" class="num">IVA cobrado</th><th scope="col" class="num">ISR retenido</th><th scope="col" class="num">IVA retenido</th><th scope="col" class="num">IVA acreditable</th><th scope="col" class="num">ISR a pagar</th><th scope="col" class="num">IVA a pagar</th><th scope="col">Declaración</th></tr></thead><tbody>' + filas +
+        '</tbody><tfoot><tr><th scope="row">Total ' + esc(ui.anio) + '</th><td class="num">' + t.cobros + '</td>' + cel(t.ingresos) + cel(t.ivaCobrado) + cel(t.retIsr) + cel(t.retIva) + cel(t.ivaAcreditable) + cel(t.isrPagar) + cel(t.ivaPagar) + '<td></td></tr></tfoot></table></div>' +
+        (t.porCobrar ? '<p class="hint">Además tienes ' + esc(money(t.porCobrar)) + ' facturados en ' + esc(ui.anio) + ' que todavía no cobras. No cuentan para impuestos hasta que los cobres.</p>' : '') +
+        '<div class="row no-print"><button class="btn" data-act="anualCsv">Descargar CSV</button><button class="btn" data-act="anualPrint">Imprimir o guardar PDF</button></div>'
+        : '<div class="empty"><p>No hay cobros registrados en ' + esc(ui.anio) + '. Cuando registres cobros, aquí verás el año completo.</p></div>') + '</section>';
   }
 
   // ---------------------------------------------------------------- Borrador SAT

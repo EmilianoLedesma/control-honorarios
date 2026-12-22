@@ -121,7 +121,12 @@
       '<div class="row"><button class="btn primary" data-act="demo">Ver con datos de ejemplo</button></div></section>';
   }
   const CAPTCHA_EN = ['f-login', 'f-signup', 'f-forgot'];
-  const MSG_CAPTCHA = 'Completa la verificación de seguridad antes de continuar.';
+  const MSG_CAPTCHA = 'Falta completar la verificación de seguridad. Inténtalo de nuevo.';
+  async function tokenCaptcha() {
+    if (!Captcha.enabled()) return null;
+    const t = await Captcha.wait(); if (!t) throw new Error(MSG_CAPTCHA);
+    return t;
+  }
   // ---- Acceso: una sola estructura para entrar, crear cuenta y recuperar contraseña
   function authView(id, titulo, sub, campos, boton, msg, ok, pie) {
     ready = false; render();
@@ -156,8 +161,9 @@
     const m = String((e && e.message) || e);
     if (/already registered/i.test(m)) return 'Ese correo ya tiene cuenta. Entra o recupera tu contraseña.';
     if (/password/i.test(m) && /(least|short|weak)/i.test(m)) return 'La contraseña es muy débil o muy corta (mínimo 8 caracteres).';
+    if (/not authorized/i.test(m)) return 'Por ahora no podemos enviar correos a esa dirección. Inténtalo más tarde.';
     if (/rate limit|too many/i.test(m)) return 'Demasiados intentos. Espera unos minutos.';
-    if (/captcha/i.test(m)) return 'No pasó la verificación de seguridad. Inténtalo de nuevo.';
+    if (/captcha/i.test(m) && m !== MSG_CAPTCHA) return 'No pasó la verificación de seguridad. Inténtalo de nuevo.';
     return m;
   };
   async function authSubmit(form, fn) {
@@ -167,16 +173,14 @@
   async function signup(form) {
     const mail = $('#a-mail', form).value.trim(), pass = $('#a-pass', form).value;
     if (!$('#a-priv', form).checked) { showSignup('Para crear tu cuenta acepta el aviso de privacidad.'); $('#a-mail').value = mail; return; }
-    if (Captcha.enabled() && !Captcha.token()) { showSignup(MSG_CAPTCHA); $('#a-mail').value = mail; return; }
     let conSesion = false;
-    const err = await authSubmit(form, async () => { conSesion = await Store.signUp(mail, pass, Captcha.token()); });
+    const err = await authSubmit(form, async () => { conSesion = await Store.signUp(mail, pass, await tokenCaptcha()); });
     if (err) { showSignup(err); $('#a-mail').value = mail; return; }
     if (conSesion) await start(); else showLogin('Te enviamos un correo para confirmar tu cuenta. Ábrelo y luego entra aquí.', mail, true);
   }
   async function forgot(form) {
     const mail = $('#a-mail', form).value.trim();
-    if (Captcha.enabled() && !Captcha.token()) { showForgot(MSG_CAPTCHA); $('#a-mail').value = mail; return; }
-    const err = await authSubmit(form, () => Store.resetPassword(mail, Captcha.token()));
+    const err = await authSubmit(form, async () => Store.resetPassword(mail, await tokenCaptcha()));
     if (err) { showForgot(err); $('#a-mail').value = mail; } else showForgot('Si ese correo tiene cuenta, te enviamos un enlace para cambiar la contraseña.', true);
   }
   async function newPass(form) {
@@ -200,11 +204,10 @@
   }
   async function login(form) {
     const mail = $('#l-mail', form).value.trim(), pass = $('#l-pass', form).value;
-    if (Captcha.enabled() && !Captcha.token()) { showLogin(MSG_CAPTCHA, mail); return; }
     const btn = $('button[type=submit]', form); btn.disabled = true; btn.textContent = 'Entrando…';
-    try { await Store.signIn(mail, pass, Captcha.token()); await start(); } catch (e) {
+    try { await Store.signIn(mail, pass, await tokenCaptcha()); await start(); } catch (e) {
       const m = String((e && e.message) || e);
-      showLogin(/invalid login/i.test(m) ? 'Correo o contraseña incorrectos.' : 'No se pudo entrar: ' + m, mail);
+      showLogin(m === MSG_CAPTCHA ? m : /captcha/i.test(m) ? authMsg(e) : /email not confirmed/i.test(m) ? 'Falta confirmar tu correo. Abre el enlace que te enviamos (revisa también spam).' : /invalid login/i.test(m) ? 'Correo o contraseña incorrectos.' : 'No se pudo entrar: ' + m, mail);
     }
   }
   async function start() { await Store.loadAll(); ready = true; fromHash(); render(); }
@@ -243,17 +246,18 @@
   }
   const optList = (obj, sel) => Object.keys(obj).map((k) => '<option value="' + k + '"' + (k === sel ? ' selected' : '') + '>' + esc(k + ' · ' + obj[k]) + '</option>').join('');
 
-  function openFactura(id) {
+  function openFactura(id, pre, base) {
     const f = id ? S().facturas.find((x) => x.id === id) : null;
     const cl = clis();
     if (!f && !cl.length) { toast('Primero agrega un cliente.'); go('clientes'); return; }
     const xml = !!(f && f.uuid_cfdi);
-    const v = f || { fecha: todayStr(), folio: nextFolio(), concepto: '', monto: '', iva_incluido: false, ret_isr_on: cl[0].ret_isr, ret_iva_on: cl[0].ret_iva, fecha_cobro: null, notas: '', cliente_id: cl[0].id, sat: {} };
+    const v = f || Object.assign({ fecha: todayStr(), folio: nextFolio(), concepto: '', monto: '', iva_incluido: false, ret_isr_on: cl[0].ret_isr, ret_iva_on: cl[0].ret_iva, fecha_cobro: null, notas: '', cliente_id: cl[0].id, sat: {} }, pre || {});
     const sat = v.sat || {};
     const dis = xml ? ' disabled' : '';
     const huerfano = f && !cliById(f.cliente_id);
     modal('<h2>' + (f ? 'Editar factura' : 'Nueva factura') + '</h2>' +
       (xml ? '<div class="callout">Viene de un XML timbrado: cliente, fecha y montos ya no se editan.</div>' : '') +
+      (base ? '<div class="callout">Copiada de tu factura ' + (base.folio ? '#' + esc(base.folio) + ' ' : '') + 'de ' + esc(Calc.mesLabel(Calc.mesDe(base.fecha))) + '. Revisa el concepto y el monto, y guarda.</div>' : '') +
       '<form id="f-factura" data-id="' + (f ? esc(f.id) : '') + '" style="display:grid;gap:14px"><div class="grid2">' +
       '<label class="field"><span>Cliente</span><select id="ff-cliente"' + dis + '>' + cl.map((c) => '<option value="' + esc(c.id) + '"' + (c.id === v.cliente_id ? ' selected' : '') + '>' + esc(c.nombre) + '</option>').join('') + (huerfano ? '<option value="" selected>' + esc(f.cliente_nombre) + ' (ya no está en Clientes)</option>' : '') + '</select></label>' +
       '<label class="field"><span>Fecha de emisión</span><input id="ff-fecha" type="date" value="' + esc(v.fecha) + '" required' + dis + '></label>' +
@@ -268,7 +272,7 @@
       '<div class="preview" id="ff-prev"></div>' +
       '<div class="grid2"><label class="check"><input type="checkbox" id="ff-pagada"' + (v.fecha_cobro ? ' checked' : '') + '><span>Ya me pagaron</span></label>' +
       '<label class="field"><span>Fecha del cobro</span><input id="ff-fcobro" type="date" value="' + esc(v.fecha_cobro || todayStr()) + '"></label></div>' +
-      '<label class="field"><span>Notas</span><input id="ff-notas" value="' + esc(v.notas) + '"></label>' +
+      '<label class="field"><span>Notas</span><input id="ff-notas" value="' + esc(v.notas) + '"></label>' + (f && !f.cancelada ? mensajeBloque(f) : '') +
       '<details><summary>Datos para el facturador del SAT (opcional)</summary><div class="grid2" style="margin-top:10px">' +
       '<label class="field"><span>Forma de pago</span><select id="ff-forma">' + optList(A.FORMAS, sat.formaPago || '03') + '</select></label>' +
       '<label class="field"><span>Método de pago</span><select id="ff-metodo">' + optList(A.METODOS, sat.metodoPago || 'PUE') + '</select></label>' +
@@ -279,6 +283,14 @@
         '<button type="button" class="btn danger" data-act="delAsk">Eliminar</button><span id="del-confirm" hidden>¿Seguro? <button type="button" class="btn danger small" data-act="delDo" data-id="' + esc(f.id) + '">Sí, eliminar</button></span>' : '') + '</div>' +
       '<button type="button" class="btn" data-act="closeModal">Cancelar</button><button type="submit" class="btn primary">Guardar</button></footer></form>');
     updatePrev(f); checkFolio();
+  }
+  // Correo listo para mandar la factura al cliente (mailto no puede adjuntar: el XML y el PDF los adjunta la persona)
+  function mensajeBloque(f) {
+    const m = Recurrente.mensajeCliente(f, S().settings.nombre, money), txt = m.asunto + '\n\n' + m.cuerpo;
+    return '<details><summary>Mensaje para tu cliente</summary><div style="display:grid;gap:10px;margin-top:10px"><pre class="mensaje">' + esc(txt) + '</pre>' +
+      '<div class="row"><button type="button" class="btn small" data-act="copy" data-v="' + esc(txt) + '">Copiar mensaje</button>' +
+      '<a class="btn small" href="mailto:?subject=' + encodeURIComponent(m.asunto) + '&amp;body=' + encodeURIComponent(m.cuerpo) + '">Abrir correo</a></div>' +
+      '<p class="hint">' + (f.uuid_cfdi ? 'Adjunta el XML y el PDF que descargaste del SAT.' : 'Esta factura aún no está timbrada. Tímbrala en el SAT e importa el XML antes de mandar el correo.') + '</p></div></details>';
   }
   // Aviso (no bloquea) si el folio ya lo usa otra factura
   function checkFolio() {
@@ -373,7 +385,7 @@
     const tabla = [];
     for (let i = 0; $('#t-h-' + i); i++) tabla.push([num('t-h-' + i), num('t-p-' + i)]);
     tabla.sort((a, b) => a[0] - b[0]);
-    const obj = { nombre: $('#s-nombre').value.trim(), rfc: $('#s-rfc').value.trim().toUpperCase(), cp: $('#s-cp').value.trim(), limite: num('s-limite'), iva: num('s-iva'), retIsr: num('s-retisr'), retIva: num('s-retiva'), tabla };
+    const obj = { ...S().settings, nombre: $('#s-nombre').value.trim(), rfc: $('#s-rfc').value.trim().toUpperCase(), cp: $('#s-cp').value.trim(), limite: num('s-limite'), iva: num('s-iva'), retIsr: num('s-retisr'), retIva: num('s-retiva'), tabla };
     const ok = await guarded(() => Store.saveSettings(obj));
     if (ok !== undefined) { render(); toast('Ajustes guardados'); }
   }
@@ -396,7 +408,7 @@
         const aviso = rfcSet && r.emisorRfc && r.emisorRfc.toUpperCase() !== rfcSet ? ' El emisor no coincide con tu RFC de Ajustes.' : '';
         let cl = r.receptor && S().clientes.find((x) => x.rfc && x.rfc.toUpperCase() === r.receptor.rfc.toUpperCase());
         if (!cl && r.receptor) cl = await Store.saveCliente({ nombre: r.receptor.nombre || r.receptor.rfc, rfc: r.receptor.rfc, cp: r.receptor.cp, regimen: r.receptor.regimen, uso_cfdi: r.receptor.uso || 'G03', ret_isr: r.retIsr > 0, ret_iva: r.retIva > 0, notas: '' });
-        const cand = S().facturas.find((f) => !f.uuid_cfdi && !f.cancelada && ((r.folio && f.folio === r.folio) || (cl && f.cliente_id === cl.id && Math.abs(f.subtotal - r.subtotal) < 0.01)));
+        const cand = Recurrente.borradorParaXml(S().facturas, r, cl && cl.id);
         const row = Object.assign({}, cand || {}, {
           cliente_id: cl ? cl.id : null, cliente_nombre: cl ? cl.nombre : '', cliente_rfc: cl ? cl.rfc : '',
           folio: r.folio || (cand && cand.folio) || '', fecha: r.fecha, concepto: r.concepto || (cand && cand.concepto) || '',
@@ -422,6 +434,40 @@
     download('respaldo-honorarios-' + todayStr() + '.json', JSON.stringify({ version: 1, exportado: new Date().toISOString(), datos: S() }, null, 2), 'application/json');
   }
 
+  // ---------------------------------------------------------------- restaurar respaldo
+  let pendRestore = null;
+  async function leerRespaldo(file) {
+    const r = Respaldo.leer(await file.text());
+    if (!r.ok) { toast(r.error); return; }
+    const plan = Respaldo.planear(r.datos, S());
+    pendRestore = { datos: r.datos, plan };
+    const om = plan.omitidos, omN = om.clientes + om.facturas + om.meses;
+    const nada = !plan.facturas.length && !plan.clientes.length && !plan.meses.length && !plan.ajustes;
+    modal('<h3>Restaurar respaldo</h3>' +
+      (r.exportado ? '<p class="muted">Respaldo del ' + esc(String(r.exportado).slice(0, 10)) + '.</p>' : '') +
+      (nada ? '<p>No hay nada nuevo que agregar: todo lo del archivo ya está en tu cuenta.</p>'
+        : '<p>Se agregarán <strong>' + esc(Respaldo.resumen(plan)) + '</strong>' + (plan.ajustes ? ' y tus ajustes' : '') + '.</p>') +
+      (omN ? '<p class="hint">Se omiten ' + omN + ' registros repetidos o sin fecha. No se borra ni se cambia nada de lo que ya existe.</p>' : '') +
+      '<footer><button type="button" class="btn" data-act="closeModal">' + (nada ? 'Cerrar' : 'Cancelar') + '</button>' +
+      (nada ? '' : '<button type="button" class="btn primary" data-act="restaurarOk">Restaurar</button>') + '</footer>');
+  }
+  async function aplicarRespaldo(b) {
+    if (!pendRestore) return;
+    b.disabled = true; b.textContent = 'Restaurando…';
+    const { datos, plan } = pendRestore; pendRestore = null;
+    const ok = await guarded(async () => {
+      for (const c of plan.clientes) await Store.saveCliente(Respaldo.tomar('cliente', c));
+      const porLlave = new Map(S().clientes.map((c) => [Respaldo.llaveCliente(c), c.id]));
+      const idNuevo = {};
+      datos.clientes.forEach((c) => { if (c.id != null && porLlave.has(Respaldo.llaveCliente(c))) idNuevo[c.id] = porLlave.get(Respaldo.llaveCliente(c)); });
+      for (const f of plan.facturas) { const row = Respaldo.tomar('factura', f); row.cliente_id = idNuevo[f.cliente_id] || null; await Store.saveFactura(row); }
+      for (const m of plan.meses) await Store.saveMes(m.mes, Respaldo.tomar('mes', m));
+      if (plan.ajustes) await Store.saveSettings(Respaldo.tomar('ajustes', datos.settings));
+    }, 'No se pudo restaurar');
+    closeModal(); render(); // aunque falle a la mitad, se ve lo que sí entró; repetirlo no duplica
+    if (ok !== undefined) { toast('Respaldo restaurado: ' + Respaldo.resumen(plan)); }
+  }
+
   // ---------------------------------------------------------------- eventos
   const ACT = {
     tab: (b) => go(b.dataset.tab),
@@ -431,13 +477,21 @@
     demo: () => { Store.mode = 'memory'; Store.data = demoData(); ready = true; ui.tab = 'resumen'; render(); },
     salirDemo: () => { location.href = location.pathname; },
     nuevaFactura: () => openFactura(),
+    repetir: (b) => {
+      const base = S().facturas.find((x) => x.id === b.dataset.id); if (!base) return;
+      openFactura(null, Recurrente.borradorDe(base, todayStr(), nextFolio()), base);
+    },
     editFactura: (b) => openFactura(b.dataset.id),
     cobrar: (b) => openCobro(b.dataset.id),
     borrador: (b) => { ui.borr = b.dataset.id; go('borrador'); },
     abrirMes: (b) => { ui.mes = b.dataset.mes; go('declaracion'); },
     importXml: () => $('#xmlfile').click(),
     csv: exportCsv,
+    anualCsv: () => download('resumen-' + ui.anio + '.csv', '\uFEFF' + Anual.csv(Anual.resumen(ui.anio, S().facturas, S().meses, cfg())), 'text/csv;charset=utf-8'),
+    anualPrint: () => { document.body.classList.add('imprime-anual'); const fin = () => { document.body.classList.remove('imprime-anual'); window.removeEventListener('afterprint', fin); }; window.addEventListener('afterprint', fin); window.print(); },
     json: exportJson,
+    restaurar: () => $('#jsonfile').click(),
+    restaurarOk: aplicarRespaldo,
     copy: (b) => copy(b.dataset.v),
     irMes: (b) => { ui.mes = b.dataset.mes; render(); },
     ics: () => download('diecisiete-17.ics', Calc.icsDeclaracion(), 'text/calendar;charset=utf-8'),
@@ -482,6 +536,7 @@
   });
   document.addEventListener('change', async (e) => {
     const el = e.target;
+    if (el.id === 'jsonfile') { const f = el.files[0]; el.value = ''; if (f) leerRespaldo(f); return; }
     if (el.id === 'xmlfile') { const fs = Array.from(el.files); el.value = ''; if (fs.length) importFiles(fs); return; }
     if (el.id === 'ff-cliente') {
       const c = cliById(el.value);
@@ -497,6 +552,7 @@
     const k = el.dataset && el.dataset.chg; if (!k) return;
     if (k === 'fMes') { ui.fMes = el.value; render(); }
     else if (k === 'mes') { ui.mes = el.value; render(); }
+    else if (k === 'anio') { ui.anio = el.value; render(); }
     else if (k === 'borr') { ui.borr = el.value; render(); }
     else if (k === 'ivaAcred') { await guarded(() => Store.saveMes(ui.mes, { iva_acreditable: Math.max(0, parseFloat(el.value) || 0) })); render(); }
     else if (k === 'declarada') {

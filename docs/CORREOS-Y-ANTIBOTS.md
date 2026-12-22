@@ -4,7 +4,7 @@ Dos cosas que importan cuando la app la usa más gente: que **lleguen los correo
 
 ## 1. Correos de acceso (SMTP propio)
 
-El envío de correos de Supabase por defecto es solo para pruebas: 2 correos por hora para todo el proyecto, y desde junio de 2026 los proyectos gratis nuevos que lo usan ya no pueden editar las plantillas. Con un SMTP propio el límite sube (30 por hora al activarlo, ajustable) y puedes personalizar el texto.
+**Es indispensable antes de abrir la app a otras personas.** El envío de correos de Supabase por defecto es solo para pruebas: únicamente entrega a correos que son miembros de tu organización en Supabase, y máximo 2 por hora para todo el proyecto. Sin SMTP propio, alguien más que se registre no recibe el correo de confirmación ni el de recuperar contraseña, y desde junio de 2026 los proyectos gratis nuevos que lo usan ya no pueden editar las plantillas. Con un SMTP propio el límite sube (30 por hora al activarlo, ajustable) y puedes personalizar el texto.
 
 Opciones gratuitas permanentes:
 

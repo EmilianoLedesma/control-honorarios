@@ -23,7 +23,8 @@ if (/^sb_secret_/.test(key)) { console.error('Esa es una clave secret. Usa la an
 
 // Clave PÚBLICA de Cloudflare Turnstile (opcional). Sin ella, la verificación anti-bots queda apagada.
 const ts = (process.env.TURNSTILE_SITE_KEY || '').trim();
-if (ts && !/^[0-9A-Za-z_-]{10,64}$/.test(ts)) { console.error('TURNSTILE_SITE_KEY no parece una clave de sitio de Turnstile. Usa la clave de sitio (pública), no la secreta.'); process.exit(1); }
+// La clave secreta empieza igual pero es más larga (35 caracteres contra 24 o menos): se rechaza por longitud.
+if (ts && !/^[0-3]x[0-9A-Za-z_-]{18,26}$/.test(ts)) { console.error('TURNSTILE_SITE_KEY no parece una clave de sitio de Turnstile. Usa la clave de sitio (pública), no la secreta.'); process.exit(1); }
 
 fs.rmSync(out, { recursive: true, force: true });
 fs.mkdirSync(out, { recursive: true });

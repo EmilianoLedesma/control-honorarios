@@ -496,5 +496,48 @@ body.sin-sesion .top { position: absolute; left: 0; top: 0; background: transpar
 .sheet-group { padding-top: 10px; }
 .sheet-group .sheetgroup { margin-top: 0; }
 
+/* ---------- Resumen del año (tabla para el contador) ---------- */
+.solo-print { display: none; }
+.tabla-wrap { overflow-x: auto; border: 1px solid var(--line); border-radius: 12px; margin-top: 4px; }
+.tabla-wrap:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.tabla-anual { border-collapse: collapse; width: 100%; min-width: 860px; font-size: .92rem; }
+.tabla-anual th, .tabla-anual td { padding: 9px 12px; text-align: left; border-bottom: 1px solid var(--line); white-space: nowrap; }
+.tabla-anual th.num, .tabla-anual td.num { text-align: right; }
+.tabla-anual thead th { font-weight: 600; color: var(--muted); font-size: .8rem; position: sticky; top: 0; background: var(--surface); }
+.tabla-anual tbody th { font-weight: 600; text-transform: capitalize; }
+.tabla-anual tr.vacio { color: var(--muted); }
+.tabla-anual tfoot th, .tabla-anual tfoot td { font-weight: 700; border-top: 2px solid var(--line); border-bottom: 0; }
+.tabla-anual tbody th, .tabla-anual tfoot th { position: sticky; left: 0; background: var(--surface); }
+@media print {
+  body.imprime-anual { background: #fff; color: #000; }
+  body.imprime-anual > :not(main), body.imprime-anual #view > :not(#anual), .no-print { display: none !important; }
+  body.imprime-anual::before { display: none !important; }
+  body.imprime-anual #view, body.imprime-anual main.wrap { display: block; padding: 0; margin: 0 !important; max-width: none; width: 100%; }
+  body.imprime-anual #anual { border: 0; box-shadow: none; background: #fff; padding: 0; }
+  body.imprime-anual .solo-print { display: block; margin: 0 0 10px; font-weight: 600; }
+  body.imprime-anual .tabla-wrap { overflow: visible; border: 0; }
+  body.imprime-anual .tabla-anual { min-width: 0; font-size: 10pt; }
+  body.imprime-anual .tabla-anual th, body.imprime-anual .tabla-anual td { color: #000; background: #fff; position: static; }
+  body.imprime-anual #anual { page: anual; }
+}
+@page anual { size: letter landscape; margin: 14mm; }
+
+/* Toca facturar (Inicio) y mensaje para el cliente */
+.toca { display: grid; gap: 10px; }
+.toca-item { display: grid; gap: 12px; background: var(--accent-soft); border-radius: var(--r-card); padding: 16px 18px; }
+.toca-item .eyebrow { display: block; margin-bottom: 2px; }
+.toca-item .t1 { display: block; font-size: 1.1rem; font-weight: 500; overflow-wrap: anywhere; }
+.toca-item .muted { display: block; margin-top: 2px; }
+.mensaje { white-space: pre-wrap; overflow-wrap: anywhere; font: inherit; font-size: .9rem; margin: 0; padding: 12px 14px; border: 1px solid var(--card-line); border-radius: 16px; }
+@media (max-width: 1023px) {
+  #view[data-tab="resumen"] > .hero { order: -2; }
+  #view[data-tab="resumen"] > .toca { order: -1; }
+}
+@media (min-width: 1024px) {
+  #view[data-tab="resumen"] > .hero, #view[data-tab="resumen"] > .stats { grid-row: 1; }
+  #view[data-tab="resumen"] > .toca { grid-column: 1 / -1; grid-row: 2; }
+  .toca-item { grid-template-columns: 1fr auto; align-items: center; padding: 20px 26px; }
+}
+
 /* ---------- Verificación anti-bots (Turnstile), solo si está configurada ---------- */
 .captcha { min-height: 65px; display: flex; align-items: center; justify-content: center; font-size: .9rem; color: var(--muted); }

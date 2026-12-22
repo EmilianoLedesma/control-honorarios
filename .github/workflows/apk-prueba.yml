@@ -55,6 +55,7 @@ jobs:
           cp app/build/outputs/apk/release/app-release.apk "$GITHUB_WORKSPACE/diecisiete-prueba.apk"
           # La misma app con una versión vieja, solo para probar el aviso de versión nueva en el emulador.
           sed -i 's/"version": "[^"]*"/"version": "1.0.9"/' ../app.json
+          echo "// $(date +%s)" >> ../App.tsx # Gradle solo rehace el paquete si cambia un .js o .ts
           ./gradlew assembleRelease --no-daemon --console=plain -PreactNativeArchitectures=x86_64 2>&1 | tee /tmp/build.log || falla
           cp app/build/outputs/apk/release/app-release.apk "$GITHUB_WORKSPACE/diecisiete-vieja.apk"
       - name: Revisar el APK

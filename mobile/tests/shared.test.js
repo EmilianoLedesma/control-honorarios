@@ -30,4 +30,13 @@ assert.strictEqual(r.retIva, 0);      // el XML manda: no hay retención de IVA
 assert.strictEqual(Calc.r2(r.subtotal + r.iva - r.retIsr - r.retIva), 1147.5);
 assert.strictEqual(typeof Calc.estadoMes, 'function');       // el sync trae las funciones de cumplimiento
 assert.strictEqual(typeof Calc.avisosPendientes, 'function');
+// Factura mensual: misma lógica que la web, con las fechas y conceptos de la app.
+const R = require('../src/shared/recurrente.js');
+const f = (id, fecha, o) => ({ id, fecha, folio: '', cliente_id: 'c1', concepto: 'Servicios de noviembre de 2026', subtotal: 1000, total: 1147.5, ret_isr_on: true, ret_iva_on: false, uuid_cfdi: null, cancelada: false, sat: { claveProd: '80101500' }, ...o });
+const [p] = R.pendientes([f('a', '2026-11-05')], '2026-12-22');
+assert.deepStrictEqual([p.base.id, R.borradorDe(p.base, '2026-12-22', 2).concepto, R.borradorDe(p.base, '2026-12-22', 2).sat.claveProd], ['a', 'Servicios de diciembre de 2026', '80101500']);
+assert.strictEqual(R.pendientes([f('a', '2026-11-05'), f('b', '2026-12-01')], '2026-12-22').length, 0);
+assert.strictEqual(R.borradorParaXml([f('a', '2026-09-05')], r, 'c1'), null, 'el XML no se une con el borrador de otro mes');
+assert.strictEqual(R.borradorParaXml([f('a', '2026-09-05'), f('b', '2026-12-03')], r, 'c1').id, 'b');
+assert.ok(R.mensajeCliente(f('a', '2026-11-05'), 'Emisor', String).asunto.includes('noviembre de 2026'));
 console.log('ok - shared.test.js');

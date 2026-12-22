@@ -29,6 +29,17 @@ export type CfdiResult = {
 
 export const Calc: CalcT = require('../shared/calc.js');
 const CfdiMod: { parse(xml: string, P?: unknown): CfdiResult } = require('../shared/cfdi.js');
+
+// Factura mensual: repetir la anterior, unir el XML con su borrador y el mensaje para el cliente.
+export type Borrador = Pick<Factura, 'cliente_id' | 'fecha' | 'folio' | 'concepto' | 'monto' | 'iva_incluido' | 'ret_isr_on' | 'ret_iva_on' | 'fecha_cobro' | 'notas' | 'sat'>;
+type RecurrenteT = {
+  pendientes(facturas: Factura[], hoy: string, maxMeses?: number): { cliente_id: string; base: Factura }[];
+  borradorDe(base: Factura, hoy: string, folio?: string | number): Borrador;
+  borradorParaXml(facturas: Factura[], xml: Pick<CfdiResult, 'folio' | 'fecha' | 'subtotal'>, clienteId?: string | null, maxDias?: number): Factura | null;
+  mensajeCliente(f: Factura, emisor: string | undefined, money: (n: number) => string): { asunto: string; cuerpo: string };
+};
+export const Recurrente: RecurrenteT = require('../shared/recurrente.js');
+
 // El XML manda: se importan tal cual vienen sus impuestos.
 export const parseCfdi = (xml: string): CfdiResult => {
   try { return CfdiMod.parse(xml, DOMParser); } catch { return { error: 'El archivo no es un XML válido.' } as CfdiResult; }

@@ -1,6 +1,6 @@
 import * as DocumentPicker from 'expo-document-picker';
 import { File } from 'expo-file-system';
-import { parseCfdi } from './logic';
+import { parseCfdi, Recurrente } from './logic';
 import { money } from './format';
 import type { Cliente, Factura } from '../types';
 
@@ -32,7 +32,7 @@ export async function pickAndImport(api: Api): Promise<Resultado[] | null> {
         cl = await api.saveCliente({ nombre: r.receptor.nombre || r.receptor.rfc, rfc: r.receptor.rfc, cp: r.receptor.cp, regimen: r.receptor.regimen, uso_cfdi: r.receptor.uso || 'G03', ret_isr: r.retIsr > 0, ret_iva: r.retIva > 0, notas: '' });
         clientes.push(cl);
       }
-      const cand = facturas.find((f) => !f.uuid_cfdi && !f.cancelada && ((r.folio && f.folio === r.folio) || (cl && f.cliente_id === cl.id && Math.abs(f.subtotal - r.subtotal) < 0.01)));
+      const cand = Recurrente.borradorParaXml(facturas, r, cl?.id); // nunca el borrador de otro mes
       const base: Partial<Factura> = cand ? { ...cand } : { cancelada: false, notas: '', fecha_cobro: null, sat: {} };
       const saved = await api.saveFactura({
         ...base,

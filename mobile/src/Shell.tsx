@@ -1,7 +1,6 @@
 import { useEffect, useState } from 'react';
 import { Alert, ScrollView, StyleSheet, View } from 'react-native';
 import { fmtFecha, money, todayStr } from './lib/format';
-import Animated, { FadeIn } from 'react-native-reanimated';
 import { HomeScreen } from './screens/HomeScreen';
 import { FacturasScreen } from './screens/FacturasScreen';
 import { DeclararScreen } from './screens/DeclararScreen';
@@ -58,7 +57,8 @@ export function Shell() {
   return (
     <View style={s.root}>
       <ScrollView contentContainerStyle={s.content}>
-        <Animated.View key={tab} entering={FadeIn.duration(140)}>
+        {/* Sin animación de entrada: al iniciar sesión podía dejar Inicio en blanco (datos cargados, vista invisible). */}
+        <View key={tab}>
         {ok && tab === 'inicio' ? <HomeScreen onTab={setTab} onOpenMes={(m) => { setMes(m); setTab('declarar'); }} onCobrar={cobrar} onRepetir={setRepetir} />
           : ok && tab === 'facturas' ? <FacturasScreen />
           : ok && tab === 'declarar' ? <DeclararScreen mes={mes} />
@@ -66,7 +66,7 @@ export function Shell() {
           : ok && tab === 'ajustes' ? <AjustesScreen />
           : loading && tab === 'inicio' ? <HomeSkeleton />
           : <Pendiente tab={tab} mes={mes} />}
-        </Animated.View>
+        </View>
       </ScrollView>
       <FacturaForm factura={repetir ? 'nueva' : null} repetir={repetir} onClose={() => setRepetir(null)}
         onGuardada={() => Alert.alert('Factura guardada', 'Falta timbrarla en el portal del SAT. Tus datos ya están listos para copiar.', [

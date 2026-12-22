@@ -10,7 +10,7 @@ PKG = os.environ['PAQUETE']
 os.makedirs('capturas', exist_ok=True)
 
 def adb(*a, check=True):
-    return subprocess.run(['adb', *a], check=check, capture_output=True, text=True).stdout
+    return subprocess.run(['adb', *a], check=check, capture_output=True, text=True, encoding='utf-8', errors='replace').stdout
 
 def pantalla():
     for _ in range(12):
@@ -143,9 +143,10 @@ def factura_mensual():
 hechos = []
 try:
     for paso in recorrido():
-        hechos.append(paso); print('ok -', paso)
+        hechos.append(paso); print('ok -', paso, flush=True)
     print('::notice title=Emulador::' + str(len(hechos)) + ' comprobaciones bien: ' + '; '.join(hechos))
 except Exception as e:
+    print('::error title=Falla::' + f'{type(e).__name__}: {e}'[:1500].replace('%', '%25').replace('\n', '%0A') + '%0APasaron: ' + '; '.join(hechos), flush=True)
     foto('falla')
     log = '\n'.join(l for l in adb('logcat', '-d', check=False).splitlines() if re.search('ReactNativeJS|AndroidRuntime|FATAL', l))[-1500:]
     m = f'{type(e).__name__}: {e}\nPasaron: {hechos}\n{log}'

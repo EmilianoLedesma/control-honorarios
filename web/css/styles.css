@@ -137,11 +137,12 @@ input:focus, select:focus, textarea:focus { outline: 3px solid var(--ink); outli
 
 /* hoja inferior */
 .scrim { position: fixed; inset: 0; z-index: 20; background: rgba(12,10,8,.5); display: flex; align-items: flex-end; justify-content: center; animation: fade .18s ease-out; }
-.sheet { width: min(560px, 100%); max-height: 92dvh; overflow-y: auto; overscroll-behavior: contain; background: var(--bg); color: var(--ink); border-radius: var(--r-sheet) var(--r-sheet) 0 0; padding: 14px 20px calc(18px + env(safe-area-inset-bottom)); display: grid; gap: 14px; animation: up .24s cubic-bezier(.2,.8,.2,1); }
-.sheet::before { content: ""; width: 40px; height: 4px; border-radius: 4px; background: var(--line); justify-self: center; }
+.sheet { width: min(560px, 100%); max-height: 92dvh; overflow-y: auto; overscroll-behavior: contain; background: var(--bg); color: var(--ink); border-radius: var(--r-sheet) var(--r-sheet) 0 0; scroll-padding: 34px 0 96px; padding: 0 20px calc(18px + env(safe-area-inset-bottom)); display: grid; gap: 14px; animation: up .24s cubic-bezier(.2,.8,.2,1); }
+/* Franja fija con la agarradera: al desplazar, el contenido no se asoma por las esquinas redondeadas */
+.sheet::before { content: ""; position: sticky; top: 0; z-index: 2; height: 26px; margin-bottom: -6px; background: linear-gradient(var(--line), var(--line)) center 14px / 40px 4px no-repeat, var(--bg); }
 .sheet footer { display: flex; flex-wrap: wrap; gap: 8px; justify-content: flex-end; position: sticky; bottom: calc(-18px - env(safe-area-inset-bottom)); background: var(--bg); padding: 10px 0 2px; border-top: 1px solid var(--line); }
 .sheet footer .left { margin-right: auto; display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
-@media (min-width: 640px) { .scrim { align-items: center; padding: 16px; } .sheet { border-radius: var(--r-sheet); } .sheet::before { display: none; } }
+@media (min-width: 640px) { .scrim { align-items: center; padding: 16px; } .sheet { border-radius: var(--r-sheet); } .sheet::before { background: var(--bg); } }
 @keyframes up { from { transform: translateY(40px); opacity: .4; } } @keyframes fade { from { opacity: 0; } }
 .preview { background: var(--surface); border: 1px solid var(--card-line); border-radius: var(--r-card); padding: 12px 14px; display: grid; gap: 4px; font-size: .92rem; }
 .preview div { display: flex; justify-content: space-between; gap: 12px; }
@@ -184,7 +185,6 @@ input, select, textarea { border: 1px solid var(--field); }
 textarea { border-radius: 24px; }
 .bar-fill { background: var(--signal); }
 .callout { border-radius: 24px; }
-.sheet::before { background: var(--line); }
 .chip.good { background: var(--good-soft); } .chip.warn { background: var(--warn-soft); color: var(--warn); } .chip.bad { background: var(--bad-soft); }
 .toast { background: var(--ink); }
 

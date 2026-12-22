@@ -36,9 +36,13 @@ t('mismo folio con distinto monto sí es otra factura', () => {
   const d = R.leer(archivo({ facturas: [fac({ total: 100 })] })).datos;
   assert.strictEqual(R.planear(d, { ...vacio, facturas: [fac()] }).facturas.length, 1);
 });
-t('no repite registros dentro del mismo archivo', () => {
-  const d = R.leer(archivo({ facturas: [fac(), fac({ id: 'f2' })] })).datos;
-  assert.strictEqual(R.planear(d, vacio).facturas.length, 1);
+t('dos facturas gemelas sin folio fiscal son dos; con el mismo UUID es una', () => {
+  const dos = R.leer(archivo({ facturas: [fac({ folio: '' }), fac({ id: 'f2', folio: '' })] })).datos;
+  assert.strictEqual(R.planear(dos, vacio).facturas.length, 2);
+  assert.strictEqual(R.planear(dos, { ...vacio, facturas: [fac({ folio: '' })] }).facturas.length, 1);
+  assert.strictEqual(R.planear(dos, { ...vacio, facturas: dos.facturas }).facturas.length, 0);
+  const u = { uuid_cfdi: '00000000-0000-4000-8000-000000000001' };
+  assert.strictEqual(R.planear(R.leer(archivo({ facturas: [fac(u), fac({ ...u, id: 'f2' })] })).datos, vacio).facturas.length, 1);
 });
 t('omite facturas sin fecha y meses mal formados', () => {
   const d = R.leer(archivo({ facturas: [fac({ fecha: '' })], meses: [{ mes: 'octubre' }] })).datos;
@@ -49,9 +53,15 @@ t('los ajustes solo se restauran si la cuenta no tiene', () => {
   assert.strictEqual(R.planear(d, vacio).ajustes, true);
   assert.strictEqual(R.planear(d, { ...vacio, settings: { nombre: 'X' } }).ajustes, false);
 });
-t('limpiar quita id, user_id y fechas del servidor', () => {
-  const r = R.limpiar({ id: 1, user_id: 'u', created_at: 'x', updated_at: 'y', folio: '7' });
-  assert.deepStrictEqual(r, { folio: '7' });
+t('tomar deja solo columnas conocidas, sin id ni user_id', () => {
+  assert.deepStrictEqual(R.tomar('factura', { id: 1, user_id: 'u', created_at: 'x', folio: '7', intruso: 1, __proto__: null }), { folio: '7' });
+});
+t('tomar convierte cada valor a su tipo: nada de HTML donde va un número o una fecha', () => {
+  const mal = '"><img src=x onerror=alert(1)>';
+  const m = R.tomar('mes', { mes: '2026-01', iva_acreditable: mal, declarada: 'si', fecha_pago: mal, monto_pagado: mal });
+  assert.deepStrictEqual(m, { mes: '2026-01', iva_acreditable: 0, declarada: false, fecha_pago: null, monto_pagado: 0 });
+  assert.deepStrictEqual(R.tomar('ajustes', { iva: mal, tabla: [[mal, 1], 'x'] }), { iva: 0, tabla: [[0, 1]] });
+  assert.deepStrictEqual(R.tomar('factura', { sat: { formaPago: '03', otro: mal } }), { sat: { formaPago: '03' } });
 });
 t('resumen en singular y plural', () => {
   assert.strictEqual(R.resumen({ facturas: [1], clientes: [1, 2], meses: [] }), '1 factura, 2 clientes, 0 meses');

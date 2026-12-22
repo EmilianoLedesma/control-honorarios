@@ -209,7 +209,7 @@
       '<div><h3>IVA</h3><div class="calc">' +
       line('IVA de lo cobrado', money(d.ivaCobrado)) +
       line('Menos: IVA que te retuvieron', '− ' + money(d.retIva)) +
-      '<div class="line"><label for="ivaAcred">Menos: IVA acreditable de tus gastos</label><input id="ivaAcred" class="num" style="max-width:130px;text-align:right" type="number" min="0" step="0.01" value="' + (md.iva_acreditable || 0) + '" data-chg="ivaAcred"></div>' +
+      '<div class="line"><label for="ivaAcred">Menos: IVA acreditable de tus gastos</label><input id="ivaAcred" class="num" style="max-width:130px;text-align:right" type="number" min="0" step="0.01" value="' + (Number(md.iva_acreditable) || 0) + '" data-chg="ivaAcred"></div>' +
       line(d.ivaFavor > 0 ? 'IVA a favor' : 'IVA a pagar', money(d.ivaFavor > 0 ? d.ivaFavor : d.ivaPagar), 'total') + '</div></div></div>' +
       '<div class="tile"><span class="lbl">Total a pagar al SAT por ' + esc(mesLabel(mes)) + '</span><span class="big num">' + money(d.totalPagar) + '</span></div>' +
       '<div class="row"><button class="btn" data-act="copiarDecl" data-mes="' + mes + '">Copiar resumen</button>' +

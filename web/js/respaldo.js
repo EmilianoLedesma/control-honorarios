@@ -36,7 +36,9 @@
   /** Compara el respaldo con lo que ya hay y arma el plan: qué se agrega y qué se omite por repetido. */
   function planear(datos, actuales) {
     const cli = new Set((actuales.clientes || []).map(llaveCliente));
-    const fac = new Set((actuales.facturas || []).map(llaveFactura));
+    // Se cuentan, no solo se buscan: dos facturas sin folio del mismo día, cliente y monto son dos facturas.
+    const fac = new Map();
+    (actuales.facturas || []).forEach((f) => { const k = llaveFactura(f); fac.set(k, (fac.get(k) || 0) + 1); });
     const mes = new Set((actuales.meses || []).map((m) => m.mes));
     const plan = { clientes: [], facturas: [], meses: [], omitidos: { clientes: 0, facturas: 0, meses: 0 }, ajustes: false };
     for (const c of datos.clientes) {
@@ -46,8 +48,10 @@
     }
     for (const f of datos.facturas) {
       const k = llaveFactura(f);
-      if (!f.fecha || fac.has(k)) { plan.omitidos.facturas++; continue; }
-      fac.add(k); plan.facturas.push(f);
+      if (!fecha(f.fecha)) { plan.omitidos.facturas++; continue; }
+      if (fac.get(k) > 0) { fac.set(k, fac.get(k) - 1); plan.omitidos.facturas++; continue; }
+      if (k[0] === 'U') fac.set(k, Infinity); // el folio fiscal es único: nunca dos veces
+      plan.facturas.push(f);
     }
     for (const m of datos.meses) {
       if (!/^\d{4}-\d{2}$/.test(String(m.mes || '')) || mes.has(m.mes)) { plan.omitidos.meses++; continue; }
@@ -58,12 +62,24 @@
     return plan;
   }
 
-  const QUITAR = ['id', 'user_id', 'created_at', 'updated_at'];
-  /** Copia una fila sin los campos que genera la base de datos. */
-  function limpiar(row) {
-    const r = Object.assign({}, row);
-    QUITAR.forEach((k) => delete r[k]);
-    return r;
+  // Columnas que se aceptan y su tipo. Todo lo demás del archivo se ignora: puede venir editado o de otra versión.
+  const txt = (v) => (v == null || typeof v === 'object' ? '' : String(v));
+  const numero = (v) => { const n = Number(v); return isFinite(n) ? n : 0; };
+  const si = (v) => v === true;
+  const fecha = (v) => (/^\d{4}-\d{2}-\d{2}$/.test(txt(v)) && !isNaN(Date.parse(v)) ? v : null);
+  const oNulo = (v) => txt(v) || null;
+  const FORMA = {
+    cliente: { nombre: txt, rfc: txt, cp: txt, regimen: txt, uso_cfdi: txt, ret_isr: si, ret_iva: si, notas: txt },
+    factura: { cliente_nombre: txt, cliente_rfc: txt, folio: txt, fecha, concepto: txt, monto: numero, iva_incluido: si, ret_isr_on: si, ret_iva_on: si, subtotal: numero, iva: numero, ret_isr: numero, ret_iva: numero, total: numero, fecha_cobro: fecha, cancelada: si, uuid_cfdi: oNulo, origen: (v) => (v === 'xml' ? 'xml' : 'manual'), notas: txt, sat: (v) => tomar('sat', v) },
+    sat: { formaPago: txt, metodoPago: txt, claveProd: txt, claveUnidad: txt },
+    mes: { mes: txt, iva_acreditable: numero, declarada: si, fecha_presentacion: fecha, fecha_pago: fecha, monto_pagado: (v) => (v == null || v === '' ? null : numero(v)), num_operacion: oNulo },
+    ajustes: { nombre: txt, rfc: txt, cp: txt, limite: numero, iva: numero, retIsr: numero, retIva: numero, tabla: (v) => (Array.isArray(v) ? v.filter(Array.isArray).map((r) => [numero(r[0]), numero(r[1])]) : []) },
+  };
+  /** Copia de una fila solo con las columnas conocidas y con su tipo correcto (sin id, user_id ni fechas del servidor). */
+  function tomar(tipo, row) {
+    const f = FORMA[tipo], o = {};
+    if (row && typeof row === 'object') Object.keys(f).forEach((k) => { if (Object.prototype.hasOwnProperty.call(row, k)) o[k] = f[k](row[k]); });
+    return o;
   }
 
   /** Resumen en una línea para la vista previa. */
@@ -72,5 +88,5 @@
     return [p(plan.facturas.length, 'factura', 'facturas'), p(plan.clientes.length, 'cliente', 'clientes'), p(plan.meses.length, 'mes', 'meses')].join(', ');
   }
 
-  return { leer, planear, limpiar, llaveFactura, llaveCliente, resumen };
+  return { leer, planear, tomar, llaveFactura, llaveCliente, resumen };
 });

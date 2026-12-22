@@ -436,24 +436,25 @@
       (r.exportado ? '<p class="muted">Respaldo del ' + esc(String(r.exportado).slice(0, 10)) + '.</p>' : '') +
       (nada ? '<p>No hay nada nuevo que agregar: todo lo del archivo ya está en tu cuenta.</p>'
         : '<p>Se agregarán <strong>' + esc(Respaldo.resumen(plan)) + '</strong>' + (plan.ajustes ? ' y tus ajustes' : '') + '.</p>') +
-      (omN ? '<p class="hint">Se omiten ' + omN + ' registros que ya tienes, para no duplicarlos. No se borra ni se cambia nada de lo que ya existe.</p>' : '') +
+      (omN ? '<p class="hint">Se omiten ' + omN + ' registros repetidos o sin fecha. No se borra ni se cambia nada de lo que ya existe.</p>' : '') +
       '<footer><button type="button" class="btn" data-act="closeModal">' + (nada ? 'Cerrar' : 'Cancelar') + '</button>' +
       (nada ? '' : '<button type="button" class="btn primary" data-act="restaurarOk">Restaurar</button>') + '</footer>');
   }
-  async function aplicarRespaldo() {
+  async function aplicarRespaldo(b) {
     if (!pendRestore) return;
+    b.disabled = true; b.textContent = 'Restaurando…';
     const { datos, plan } = pendRestore; pendRestore = null;
     const ok = await guarded(async () => {
-      for (const c of plan.clientes) await Store.saveCliente(Respaldo.limpiar(c));
+      for (const c of plan.clientes) await Store.saveCliente(Respaldo.tomar('cliente', c));
       const porLlave = new Map(S().clientes.map((c) => [Respaldo.llaveCliente(c), c.id]));
       const idNuevo = {};
       datos.clientes.forEach((c) => { if (c.id != null && porLlave.has(Respaldo.llaveCliente(c))) idNuevo[c.id] = porLlave.get(Respaldo.llaveCliente(c)); });
-      for (const f of plan.facturas) { const row = Respaldo.limpiar(f); row.cliente_id = idNuevo[f.cliente_id] || null; await Store.saveFactura(row); }
-      for (const m of plan.meses) await Store.saveMes(m.mes, Respaldo.limpiar(m));
-      if (plan.ajustes) await Store.saveSettings(datos.settings);
+      for (const f of plan.facturas) { const row = Respaldo.tomar('factura', f); row.cliente_id = idNuevo[f.cliente_id] || null; await Store.saveFactura(row); }
+      for (const m of plan.meses) await Store.saveMes(m.mes, Respaldo.tomar('mes', m));
+      if (plan.ajustes) await Store.saveSettings(Respaldo.tomar('ajustes', datos.settings));
     }, 'No se pudo restaurar');
-    closeModal();
-    if (ok !== undefined) { render(); toast('Respaldo restaurado: ' + Respaldo.resumen(plan)); }
+    closeModal(); render(); // aunque falle a la mitad, se ve lo que sí entró; repetirlo no duplica
+    if (ok !== undefined) { toast('Respaldo restaurado: ' + Respaldo.resumen(plan)); }
   }
 
   // ---------------------------------------------------------------- eventos

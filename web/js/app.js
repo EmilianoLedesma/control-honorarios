@@ -209,7 +209,7 @@
       '<div><h3>IVA</h3><div class="calc">' +
       line('IVA de lo cobrado', money(d.ivaCobrado)) +
       line('Menos: IVA que te retuvieron', '− ' + money(d.retIva)) +
-      '<div class="line"><label for="ivaAcred">Menos: IVA acreditable de tus gastos</label><input id="ivaAcred" class="num" style="max-width:130px;text-align:right" type="number" min="0" step="0.01" value="' + (md.iva_acreditable || 0) + '" data-chg="ivaAcred"></div>' +
+      '<div class="line"><label for="ivaAcred">Menos: IVA acreditable de tus gastos</label><input id="ivaAcred" class="num" style="max-width:130px;text-align:right" type="number" min="0" step="0.01" value="' + (Number(md.iva_acreditable) || 0) + '" data-chg="ivaAcred"></div>' +
       line(d.ivaFavor > 0 ? 'IVA a favor' : 'IVA a pagar', money(d.ivaFavor > 0 ? d.ivaFavor : d.ivaPagar), 'total') + '</div></div></div>' +
       '<div class="tile"><span class="lbl">Total a pagar al SAT por ' + esc(mesLabel(mes)) + '</span><span class="big num">' + money(d.totalPagar) + '</span></div>' +
       '<div class="row"><button class="btn" data-act="copiarDecl" data-mes="' + mes + '">Copiar resumen</button>' +
@@ -308,7 +308,7 @@
     h += '<section class="panel"><header><h2>Apariencia</h2></header><p class="muted">Elige cómo se ve la app en este dispositivo.</p><div class="chips seg" role="group" aria-label="Tema">' +
       [['auto', 'Automático'], ['claro', 'Claro'], ['oscuro', 'Oscuro']].map(([v, t]) => '<button class="fchip" data-act="tema" data-v="' + v + '" aria-pressed="' + (v === tema) + '">' + t + '</button>').join('') + '</div></section>';
     h += '<section class="panel"><header><h2>Respaldo</h2></header><p class="muted">El plan gratis de Supabase no hace respaldos por ti. Exporta tus datos después de cada declaración.</p>' +
-      '<div class="row"><button class="btn" data-act="csv">Exportar facturas (CSV)</button><button class="btn" data-act="json">Respaldo completo (JSON)</button>' +
+      '<div class="row"><button class="btn" data-act="csv">Exportar facturas (CSV)</button><button class="btn" data-act="json">Respaldo completo (JSON)</button><button class="btn" data-act="restaurar">Restaurar respaldo</button>' +
       '</div></section>';
     if (Store.mode === 'remote') h += '<section class="panel"><header><h2>Borrar mi cuenta</h2></header><p class="muted">Elimina tu cuenta y todos tus datos de forma permanente.</p>' +
       '<div class="row"><button class="btn danger" data-act="borrarCuenta">Borrar mi cuenta</button></div></section>';

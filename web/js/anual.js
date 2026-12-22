@@ -37,6 +37,34 @@
     return { anio, filas, tot, hayCobros: tot.cobros > 0 };
   }
 
+  /**
+   * Compara el IVA normal con la opción del 7 % para RESICO (LIF 2027, art. 25, fr. XVIII; solo ejercicio 2027):
+   * 7 % sobre lo cobrado gravado, sin acreditar gastos, menos el IVA retenido. Si la retención es mayor, no hay pago
+   * (la ley no dice qué pasa con el excedente, así que se informa aparte). Solo compara; no cambia la declaración.
+   * Con cobros en 2027 usa esos; sin cobros, un mes de ejemplo con la última factura viva.
+   */
+  function comparaIva7(facturas, meses, cfg) {
+    const mes7 = (cobradas, retIva) => {
+      const base = r2(cobradas.reduce((a, f) => a + (Number(f.iva) > 0 ? Number(f.subtotal) || 0 : 0), 0));
+      const neto = r2(base * 0.07 - retIva);
+      return { base, pagar: Math.max(0, neto), excedente: Math.max(0, r2(-neto)) };
+    };
+    const res = resumen('2027', facturas, meses, cfg);
+    if (res.hayCobros) {
+      const o = { ejemplo: false, meses: 0, normal: 0, opcion: 0, excedente: 0 };
+      res.filas.filter((f) => f.cobros).forEach((f) => {
+        const c = mes7(facturas.filter((x) => !x.cancelada && String(x.fecha_cobro || '').slice(0, 7) === f.mes), f.retIva);
+        o.meses++; o.normal += f.ivaPagar; o.opcion += c.pagar; o.excedente += c.excedente;
+      });
+      ['normal', 'opcion', 'excedente'].forEach((k) => { o[k] = r2(o[k]); });
+      return Object.assign(o, { diferencia: r2(o.normal - o.opcion) });
+    }
+    const u = facturas.filter((f) => !f.cancelada && Number(f.iva) > 0).sort((a, b) => (a.fecha < b.fecha ? 1 : -1))[0];
+    if (!u) return null;
+    const c = mes7([u], Number(u.ret_iva) || 0), normal = Math.max(0, r2(u.iva - u.ret_iva));
+    return { ejemplo: true, meses: 1, normal, opcion: c.pagar, excedente: c.excedente, diferencia: r2(normal - c.pagar) };
+  }
+
   const q = (v) => '"' + String(v == null ? '' : v).replace(/"/g, '""') + '"';
   /** CSV con BOM-less texto; la app agrega el BOM al descargar. */
   function csv(res) {
@@ -47,5 +75,5 @@
     return lines.join('\r\n');
   }
 
-  return { anios, resumen, csv };
+  return { anios, resumen, comparaIva7, csv };
 });

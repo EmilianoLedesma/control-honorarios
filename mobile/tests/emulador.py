@@ -114,7 +114,17 @@ def factura_mensual():
     for i, valor in enumerate(['prueba@example.com', 'ClaveDePrueba1']):
         tocar([n for n in pantalla() if n.get('class') == 'android.widget.EditText'][i]); adb('shell', 'input', 'text', valor); cerrar_teclado()
     tocar(esperar('^Entrar$', clickable='true'))
-    esperar('(?i)toca facturar', 40); foto('5-toca-facturar')
+    try:
+        esperar('(?i)toca facturar', 40)
+    except AssertionError as e:
+        foto('falla-inicio'); d = [str(e), 'peticiones: ' + ' '.join(p.split('?')[0].rsplit('/', 1)[-1] for p in falso.PETICIONES)]
+        d.append('nodos: ' + ' '.join(n.get('class').rsplit('.', 1)[-1] + n.get('bounds') for n in pantalla())[:900])
+        tocar(esperar('^Facturas', clickable='true')); d.append('tras ir a Facturas: ' + ' | '.join(filter(None, (n.get('text') for n in pantalla())))[:200])
+        tocar(esperar('^Inicio', clickable='true')); d.append('al volver a Inicio: ' + ' | '.join(filter(None, (n.get('text') for n in pantalla())))[:200])
+        adb('shell', 'am', 'force-stop', PKG); adb('shell', 'monkey', '-p', PKG, '-c', 'android.intent.category.LAUNCHER', '1'); time.sleep(12)
+        d.append('al reabrir: ' + ' | '.join(filter(None, (n.get('text') for n in pantalla())))[:200])
+        raise AssertionError('\n'.join(d))
+    foto('5-toca-facturar')
     assert buscar(r'17,429\.19 más IVA, te depositan \$20,000\.00') is not None, 'la tarjeta no trae los montos'
     yield 'Inicio avisa que toca facturar'
     tocar(bajar_hasta('^Preparar factura', clickable='true'))
@@ -148,6 +158,6 @@ try:
 except Exception as e:
     print('::error title=Falla::' + f'{type(e).__name__}: {e}'[:1500].replace('%', '%25').replace('\n', '%0A') + '%0APasaron: ' + '; '.join(hechos), flush=True)
     foto('falla')
-    log = '\n'.join(l for l in adb('logcat', '-d', check=False).splitlines() if re.search('ReactNativeJS|AndroidRuntime|FATAL', l))[-1500:]
+    log = '\n'.join(l for l in adb('logcat', '-d', check=False).splitlines() if re.search('ReactNativeJS|FATAL|unknown:Re', l))[-1500:]
     m = f'{type(e).__name__}: {e}\nPasaron: {hechos}\n{log}'
     print('::error title=Emulador::' + m.replace('%', '%25').replace('\n', '%0A')); sys.exit(1)

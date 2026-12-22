@@ -4,6 +4,7 @@ from datetime import date, timedelta
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 
 PUERTO = 54399
+PETICIONES = []  # para diagnosticar
 MESES = 'enero febrero marzo abril mayo junio julio agosto septiembre octubre noviembre diciembre'.split()
 
 def datos(hoy: date):
@@ -33,6 +34,7 @@ def arrancar(hoy: date):
         def _tabla(self): return self.path.split('?')[0].rsplit('/', 1)[-1]
         def _json(self): return json.loads(self.rfile.read(int(self.headers.get('Content-Length') or 0)) or b'{}')
         def do_GET(self):
+            PETICIONES.append(self.path)
             self._r(usuario if '/auth/v1/user' in self.path else db.get(self._tabla(), []))
         def do_POST(self):
             j = self._json()

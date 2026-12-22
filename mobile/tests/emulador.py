@@ -22,7 +22,8 @@ def pantalla():
     raise AssertionError('No se pudo leer la pantalla')
 
 def texto(n):
-    return ' '.join(x for m in n.iter('node') for x in (m.get('text'), m.get('content-desc')) if x)
+    # Un botón repite su texto como descripción: se cuenta una vez.
+    return ' '.join(dict.fromkeys(x for m in n.iter('node') for x in (m.get('text'), m.get('content-desc')) if x))
 
 def buscar(pat, **attrs):
     """El nodo más pequeño que contiene el texto y cumple los atributos."""

@@ -65,7 +65,8 @@ export function HomeScreen({ onTab, onOpenMes, onCobrar }: Props) {
   const dec = decl(mes);
   const pend = fs.filter((f) => !f.cancelada && !f.fecha_cobro);
   const cobAnio = sum(fs.filter((f) => !f.cancelada && f.fecha_cobro && f.fecha_cobro.slice(0, 4) === anio), 'subtotal');
-  const pct = Math.min(100, (cobAnio / cfg.limite) * 100);
+  const tope = Calc.topeAnual(cfg, anio);
+  const pct = Math.min(100, (cobAnio / tope) * 100);
   const pendMeses = mesesPendientes(fs, getMes);
   const hm = pendMeses[0] ?? mes;
   const hd = hm === mes ? dec : decl(hm);
@@ -94,7 +95,7 @@ export function HomeScreen({ onTab, onOpenMes, onCobrar }: Props) {
       <Card>
         <Label>Tope anual {anio} · {pct.toFixed(1)} %</Label>
         <ProgressBar pct={pct} />
-        <Body muted>{money(cobAnio)} de {money(cfg.limite)}</Body>
+        <Body muted>{money(cobAnio)} de {money(tope)}</Body>
       </Card>
 
       {pendMeses.slice(1).length > 0 && <Label>También pendientes</Label>}

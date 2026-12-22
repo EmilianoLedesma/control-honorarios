@@ -5,6 +5,7 @@ import { Alert, Share, StyleSheet, Switch, Text, View } from 'react-native';
 import * as Haptics from 'expo-haptics';
 import { supabase } from '../lib/supabase';
 import { Calc, Settings } from '../lib/logic';
+import { todayStr } from '../lib/format';
 import { useStore } from '../store';
 import { Body, Button, Card, Field, Label, Seccion, Sheet } from '../components/ui';
 import { color, font, radius, space } from '../theme';
@@ -24,7 +25,7 @@ export function AjustesScreen() {
   const [nombre, setNombre] = useState(st.nombre ?? '');
   const [rfc, setRfc] = useState(st.rfc ?? '');
   const [cp, setCp] = useState(st.cp ?? '');
-  const [limite, setLimite] = useState(String(cfg.limite));
+  const [limite, setLimite] = useState(String(Calc.topeAnual(cfg, todayStr().slice(0, 4))));
   const [iva, setIva] = useState(String(cfg.iva));
   const [retIsr, setRetIsr] = useState(String(cfg.retIsr));
   const [retIva, setRetIva] = useState(String(cfg.retIva));
@@ -37,13 +38,13 @@ export function AjustesScreen() {
     if ([limite, iva, retIsr, retIva].some((v) => !isFinite(n(v))) || t.some(([h, p]) => !isFinite(h) || !isFinite(p))) { Alert.alert('Revisa los números', 'Hay valores que no son números.'); return; }
     setBusy(true);
     try {
-      const obj: Settings = { nombre: nombre.trim(), rfc: rfc.trim().toUpperCase(), cp: cp.trim(), limite: n(limite), iva: n(iva), retIsr: n(retIsr), retIva: n(retIva), tabla: t };
+      const obj: Settings = { ...st, nombre: nombre.trim(), rfc: rfc.trim().toUpperCase(), cp: cp.trim(), limite: n(limite), iva: n(iva), retIsr: n(retIsr), retIva: n(retIva), tabla: t };
       await saveSettings(obj);
       Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success).catch(() => {});
       Alert.alert('Listo', 'Ajustes guardados.');
     } catch (e) { err(e); } finally { setBusy(false); }
   }
-  const restablecer = () => { const d = Calc.config({}); setLimite(String(d.limite)); setIva(String(d.iva)); setRetIsr(String(d.retIsr)); setRetIva(String(d.retIva)); setTabla(d.tabla.map(([h, p]) => [String(h), String(p)])); };
+  const restablecer = () => { const d = Calc.config({}); setLimite(String(Calc.topeAnual(d, todayStr().slice(0, 4)))); setIva(String(d.iva)); setRetIsr(String(d.retIsr)); setRetIva(String(d.retIva)); setTabla(d.tabla.map(([h, p]) => [String(h), String(p)])); };
 
   // ---- Clientes
   const [cli, setCli] = useState<(Partial<Cliente> & typeof NUEVO) | null>(null);

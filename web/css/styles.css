@@ -538,3 +538,6 @@ body.sin-sesion .top { position: absolute; left: 0; top: 0; background: transpar
   #view[data-tab="resumen"] > .toca { grid-column: 1 / -1; grid-row: 2; }
   .toca-item { grid-template-columns: 1fr auto; align-items: center; padding: 20px 26px; }
 }
+
+/* ---------- Verificación anti-bots (Turnstile), solo si está configurada ---------- */
+.captcha { min-height: 65px; display: flex; align-items: center; justify-content: center; font-size: .9rem; color: var(--muted); }

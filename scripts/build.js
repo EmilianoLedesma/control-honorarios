@@ -21,9 +21,14 @@ try {
 } catch (e) { /* las claves "sb_publishable_..." no son JWT: está bien */ }
 if (/^sb_secret_/.test(key)) { console.error('Esa es una clave secret. Usa la anon/publishable.'); process.exit(1); }
 
+// Clave PÚBLICA de Cloudflare Turnstile (opcional). Sin ella, la verificación anti-bots queda apagada.
+const ts = (process.env.TURNSTILE_SITE_KEY || '').trim();
+// La clave secreta empieza igual pero es más larga (35 caracteres contra 24 o menos): se rechaza por longitud.
+if (ts && !/^[0-3]x[0-9A-Za-z_-]{18,26}$/.test(ts)) { console.error('TURNSTILE_SITE_KEY no parece una clave de sitio de Turnstile. Usa la clave de sitio (pública), no la secreta.'); process.exit(1); }
+
 fs.rmSync(out, { recursive: true, force: true });
 fs.mkdirSync(out, { recursive: true });
 for (const f of ['index.html', 'app', 'manifest.webmanifest', 'css', 'js', 'vendor', 'fonts', 'icons', 'img', 'privacidad', 'robots.txt', 'sw.js']) fs.cpSync(path.join(src, f), path.join(out, f), { recursive: true });
 fs.writeFileSync(path.join(out, 'js', 'config.js'),
-  'window.CONFIG = ' + JSON.stringify({ SUPABASE_URL: url.replace(/\/$/, ''), SUPABASE_ANON_KEY: key }, null, 2) + ';\n');
+  'window.CONFIG = ' + JSON.stringify(Object.assign({ SUPABASE_URL: url.replace(/\/$/, ''), SUPABASE_ANON_KEY: key }, ts ? { TURNSTILE_SITE_KEY: ts } : {}), null, 2) + ';\n');
 console.log('Listo: dist/ generado con tu configuración de Supabase.');

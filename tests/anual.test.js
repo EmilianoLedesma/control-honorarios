@@ -51,4 +51,25 @@ t('csv: encabezado, 12 meses y total', () => {
   const lines = A.csv(A.resumen('2026', fs, [], cfg)).split('\r\n');
   assert.strictEqual(lines.length, 14); assert.ok(lines[0].startsWith('"Mes"')); assert.ok(lines[13].startsWith('"Total 2026"'));
 });
+const de27 = (o) => fac(Object.assign({ fecha: '2027-01-05', fecha_cobro: '2027-01-20' }, o));
+t('IVA 7 %: sin retención de IVA ni gastos conviene la opción', () => {
+  assert.deepStrictEqual(A.comparaIva7([de27()], [], cfg), { ejemplo: false, meses: 1, normal: 2788.67, opcion: 1220.04, excedente: 0, diferencia: 1568.63 });
+});
+t('IVA 7 %: con dos tercios retenidos no se paga y se informa el excedente', () => {
+  const r = A.comparaIva7([de27({ subtotal: 23000, iva: 3680, ret_iva: 2453.34 })], [], cfg);
+  assert.deepStrictEqual([r.normal, r.opcion, r.excedente], [1226.66, 0, 843.34]);
+});
+t('IVA 7 %: con muchos gastos conviene lo normal', () => {
+  const r = A.comparaIva7([de27({ subtotal: 30000, iva: 4800 })], [{ mes: '2027-01', iva_acreditable: 3200 }], cfg);
+  assert.deepStrictEqual([r.normal, r.opcion, r.diferencia], [1600, 2100, -500]);
+});
+t('IVA 7 %: la retención de un mes no compensa a otro, y lo no gravado no entra en la base', () => {
+  const r = A.comparaIva7([de27({ subtotal: 1000, iva: 160, ret_iva: 106.67 }), de27({ fecha_cobro: '2027-02-10', subtotal: 1000, iva: 160 }), de27({ fecha_cobro: '2027-02-11', subtotal: 9000, iva: 0 })], [], cfg);
+  assert.deepStrictEqual([r.meses, r.opcion, r.excedente], [2, 70, 36.67]);
+});
+t('IVA 7 %: sin cobros en 2027 usa la última factura como ejemplo; sin facturas, nada', () => {
+  const r = A.comparaIva7([fac({ fecha: '2026-12-01' })], [], cfg); assert(r.ejemplo && r.diferencia === 1568.63);
+  assert.strictEqual(A.comparaIva7([], [], cfg), null);
+});
+
 console.log(n + ' pruebas pasaron');

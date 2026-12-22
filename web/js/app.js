@@ -79,7 +79,8 @@
     const dec = declaracion(mes, fs, c, { ivaAcreditable: Store.getMes(mes).iva_acreditable });
     const pend = fs.filter((f) => !f.cancelada && !f.fecha_cobro);
     const cobAnio = sum(fs.filter((f) => !f.cancelada && f.fecha_cobro && f.fecha_cobro.slice(0, 4) === anio), 'subtotal');
-    const pct = Math.min(100, (cobAnio / c.limite) * 100);
+    const tope = Calc.topeAnual(c, todayStr().slice(0, 4));
+    const pct = Math.min(100, (cobAnio / tope) * 100);
     const pendMeses = mesesPendientes();
     const hm = pendMeses.length ? pendMeses[0] : mes;
     const hd = hm === mes ? dec : declaracion(hm, fs, c, { ivaAcreditable: Store.getMes(hm).iva_acreditable });
@@ -102,7 +103,7 @@
       '<div class="stat"><span class="lbl">Por cobrar</span><span class="big num">' + esc(money(sum(pend, 'total'))) + '</span><span class="sub">' + pend.length + ' factura(s), neto</span></div>' +
       '<div class="stat wide"><span class="lbl">Tope anual RESICO ' + esc(anio) + ' · ' + pct.toFixed(1) + ' %</span>' +
       '<div class="bar-track" role="progressbar" aria-label="Avance contra el tope anual" aria-valuemin="0" aria-valuemax="100" aria-valuenow="' + pct.toFixed(1) + '"><div class="bar-fill" style="width:' + pct.toFixed(1) + '%"></div></div>' +
-      '<span class="sub">' + esc(money(cobAnio)) + ' de ' + esc(money(c.limite)) + '</span></div></div>';
+      '<span class="sub">' + esc(money(cobAnio)) + ' de ' + esc(money(tope)) + '</span></div></div>';
 
     const otros = pendMeses.slice(1);
     if (otros.length) {
@@ -225,10 +226,26 @@
       '<li>Regresa aquí, marca la declaración como presentada y registra tu pago.</li></ol>' +
       '<p class="hint">Los nombres exactos del menú cambian de vez en cuando. Esta herramienta es un apoyo de control, no una asesoría fiscal.</p></section>';
     h += historial;
+    h += vIva7();
     h += vAnual();
     return h;
   }
 
+
+  // ---------------------------------------------------------------- IVA opcional del 7 % (solo 2027)
+  function vIva7() {
+    const hoy = todayStr(); if (hoy < '2026-12-01' || hoy > '2027-12-31') return '';
+    const r = Anual.comparaIva7(S().facturas, S().meses, cfg()); if (!r) return '';
+    const dif = r.diferencia, cuando = r.ejemplo ? 'Con una factura como la última que registraste' : 'Con lo que llevas cobrado en 2027 (' + r.meses + (r.meses === 1 ? ' mes' : ' meses') + ')';
+    return '<section class="panel" id="iva7"><header><h2>IVA opcional del 7 % en 2027</h2></header>' +
+      '<p>' + cuando + ', ' + (dif > 0 ? 'pagarías <strong>' + esc(money(dif)) + ' menos</strong> de IVA con la opción nueva.' : dif < 0 ? 'pagarías <strong>' + esc(money(-dif)) + ' más</strong> con la opción nueva.' : 'pagarías lo mismo con las dos formas.') + '</p>' +
+      '<div class="calc"><div class="line"><span>IVA normal (16 % menos retenido y gastos)</span><span class="num">' + esc(money(r.normal)) + '</span></div>' +
+      '<div class="line"><span>Opción del 7 % (menos retenido, sin restar gastos)</span><span class="num">' + esc(money(r.opcion)) + '</span></div></div>' +
+      (r.excedente ? '<p class="hint">Te retienen ' + esc(money(r.excedente)) + ' más que el 7 %. La ley no dice si ese excedente se recupera: pregúntalo antes de elegir.</p>' : '') +
+      (r.ejemplo ? '<p class="hint">El ejemplo no incluye IVA de tus gastos. Si tienes gastos con IVA, la ventaja baja.</p>' : '') +
+      '<details><summary>Qué debes saber antes de elegir</summary><ul><li>Tus facturas no cambian: sigues cobrando el IVA del 16 %.</li><li>Se elige con un aviso al SAT dentro de los 30 días siguientes a tu primer cobro de 2027, y no puedes cambiar en el año.</li><li>Al 21 de diciembre de 2026 el SAT no había publicado cómo presentar el aviso. Revísalo con tu contador.</li><li>Fundamento: Ley de Ingresos de la Federación 2027, artículo 25, fracción XVIII.</li></ul></details>' +
+      '<p class="hint">Esta comparación no cambia tus declaraciones en la app, que usan el IVA normal.</p></section>';
+  }
 
   // ---------------------------------------------------------------- Resumen del año
   function vAnual() {
@@ -318,7 +335,7 @@
       '<label class="field"><span>Nombre</span><input id="s-nombre" value="' + esc(st.nombre) + '" autocomplete="name"></label>' +
       '<label class="field"><span>Tu RFC</span><input id="s-rfc" value="' + esc(st.rfc) + '" autocapitalize="characters" maxlength="13"></label>' +
       '<label class="field"><span>Tu C.P. fiscal (lugar de expedición)</span><input id="s-cp" value="' + esc(st.cp) + '" inputmode="numeric" maxlength="5"></label>' +
-      '<label class="field"><span>Tope anual de RESICO ($)</span><input id="s-limite" type="number" step="1" value="' + c.limite + '"></label>' +
+      '<label class="field"><span>Tope anual de RESICO ($)</span><input id="s-limite" type="number" step="1" value="' + Calc.topeAnual(c, todayStr().slice(0, 4)) + '"></label>' +
       '<label class="field"><span>IVA (%)</span><input id="s-iva" type="number" step="0.01" value="' + c.iva + '"></label>' +
       '<label class="field"><span>Retención de ISR de personas morales (%)</span><input id="s-retisr" type="number" step="0.0001" value="' + c.retIsr + '"></label>' +
       '<label class="field"><span>Retención de IVA, % sobre el honorario</span><input id="s-retiva" type="number" step="0.0001" value="' + c.retIva + '"></label></form>' +

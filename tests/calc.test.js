@@ -153,4 +153,11 @@ t('icsDeclaracion: evento mensual el 17 con alarma 5 días antes', () => {
   assert(ics.includes('\r\n') && !/[^\r]\n/.test(ics), 'líneas con CRLF');
 });
 
+t('topeAnual: 3.5 millones hasta 2026, 5 desde 2027, y respeta el que cambió la persona', () => {
+  const c = C.config({});
+  assert.strictEqual(C.topeAnual(c, '2026'), 3500000); assert.strictEqual(C.topeAnual(c, 2027), 5000000);
+  assert.strictEqual(C.topeAnual(C.config({ limite: 3500000 }), 2027), 5000000); // guardado antes de la reforma
+  assert.strictEqual(C.topeAnual(C.config({ limite: 2000000 }), 2027), 2000000);
+});
+
 console.log('\n' + n + ' pruebas pasaron');

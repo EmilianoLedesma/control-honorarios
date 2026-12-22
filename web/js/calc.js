@@ -16,7 +16,7 @@
     iva: 16,          // % de IVA trasladado
     retIsr: 1.25,     // % de ISR que retiene una persona moral a un RESICO
     retIva: 10.6667,  // % sobre el honorario (dos terceras partes del 16%)
-    limite: 3500000,  // tope anual de ingresos en RESICO
+    limite: 3500000,  // tope anual de ingresos en RESICO (hasta 2026; ver topeAnual)
     // [ingreso mensual hasta, tasa %]
     tabla: [[25000, 1], [50000, 1.1], [83333.33, 1.5], [208333.33, 2], [291666.67, 2.5]],
   };
@@ -29,6 +29,13 @@
     const pick = (k) => (s[k] === undefined || s[k] === null || s[k] === '' ? DEFAULTS[k] : Number(s[k]));
     const tabla = Array.isArray(s.tabla) && s.tabla.length ? s.tabla.map((r) => [Number(r[0]), Number(r[1])]) : DEFAULTS.tabla;
     return { iva: pick('iva'), retIsr: pick('retIsr'), retIva: pick('retIva'), limite: pick('limite'), tabla };
+  }
+
+  /** Tope anual de RESICO para un año. Desde 2027 son 5 millones (art. 113-E LISR, DOF 13-nov-2026).
+   *  Un tope que la persona haya cambiado en Ajustes se respeta. */
+  function topeAnual(cfg, anio) {
+    const l = (cfg || DEFAULTS).limite;
+    return l === DEFAULTS.limite && Number(anio) >= 2027 ? 5000000 : l;
   }
 
   /** Montos de una factura a partir del monto capturado. */
@@ -171,5 +178,5 @@
     ].join('\r\n');
   }
 
-  return { r2, DEFAULTS, MESES, config, montos, desdeNeto, tasaIsr, mesDe, nextMes, prevMes, mesLabel, fechaLarga, diasEntre, limite17, declaracion, sumaDias, estadoMes, avisosPendientes, icsDeclaracion };
+  return { r2, DEFAULTS, MESES, config, topeAnual, montos, desdeNeto, tasaIsr, mesDe, nextMes, prevMes, mesLabel, fechaLarga, diasEntre, limite17, declaracion, sumaDias, estadoMes, avisosPendientes, icsDeclaracion };
 });

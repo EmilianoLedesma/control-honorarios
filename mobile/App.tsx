@@ -12,6 +12,7 @@ import { LockScreen } from './src/screens/LockScreen';
 import { activado } from './src/lib/biometric';
 import { DataProvider } from './src/store';
 import { Shell } from './src/Shell';
+import { Actualizacion } from './src/components/Actualizacion';
 import { color } from './src/theme';
 
 SplashScreen.preventAutoHideAsync();
@@ -47,6 +48,7 @@ export default function App() {
     <SafeAreaProvider>
     <SafeAreaView style={s.root}>
       <StatusBar style="dark" />
+      {!(session && locked) && <Actualizacion />}
       {session && locked ? <LockScreen onUnlock={() => setLocked(false)} /> : session ? (
         // key: al cambiar de usuario se descartan los datos del anterior.
         <DataProvider key={session.user.id} userId={session.user.id} email={session.user.email ?? ''}><Shell /></DataProvider>

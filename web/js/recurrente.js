@@ -20,12 +20,27 @@
     return nuevo;
   }
 
-  /** Cambia el mes (y el año que lo acompaña) de un texto al mes `mes` ('AAAA-MM'). Si no hay mes escrito, lo deja igual. */
+  /** Meses distintos que menciona un texto, en minúsculas. */
+  const mesesEn = (texto) => [...new Set(Array.from(String(texto || '').matchAll(RE_MES), (m) => m[1].toLowerCase()))];
+
+  /** Cambia el mes (y el año que lo acompaña) de un texto al mes `mes` ('AAAA-MM'). Si no hay mes escrito, o hay más de uno, lo deja igual. */
   function moverMes(texto, mes) {
     const [anio, m] = String(mes).split('-');
     const nombre = MESES[Number(m) - 1];
     if (!nombre || !texto) return texto || '';
+    if (mesesEn(texto).length !== 1) return String(texto); // "enero a marzo": no se adivina, lo cambia la persona
     return String(texto).replace(RE_MES, (_, mm, de, yy) => conEstilo(mm, nombre) + (de || '') + (yy ? anio : ''));
+  }
+
+  /** Borrador sin timbrar al que corresponde un XML: mismo folio o mismo honorario, del mismo cliente.
+   * Por monto solo acepta fechas a `maxDias` o menos: con un pago fijo mensual, un borrador lejano es de otro mes. */
+  function borradorParaXml(facturas, xml, clienteId, maxDias) {
+    if (!clienteId) return null;
+    const dias = (a, b) => Math.abs(Date.parse(a) - Date.parse(b)) / 864e5, tope = maxDias == null ? 20 : maxDias;
+    const libres = (facturas || []).filter((f) => !f.uuid_cfdi && !f.cancelada && f.cliente_id === clienteId);
+    return (xml.folio && libres.find((f) => f.folio === xml.folio)) ||
+      libres.filter((f) => Math.abs(f.subtotal - xml.subtotal) < 0.01 && dias(f.fecha, xml.fecha) <= tope)
+        .sort((a, b) => dias(a.fecha, xml.fecha) - dias(b.fecha, xml.fecha))[0] || null;
   }
 
   /** La factura viva más reciente de un cliente (por fecha de emisión). */
@@ -74,16 +89,19 @@
   /** Asunto y texto del correo para mandar la factura al cliente. */
   function mensajeCliente(f, emisor, money) {
     const mes = mesDe(f.fecha), [y, m] = mes.split('-');
-    const periodo = MESES[Number(m) - 1] ? MESES[Number(m) - 1] + ' de ' + y : '';
+    // El periodo es el del concepto si nombra un solo mes (se puede facturar en octubre lo de septiembre); si no, el de emisión.
+    const enConcepto = mesesEn(f.concepto), i = enConcepto.length === 1 ? MESES.indexOf(enConcepto[0]) : Number(m) - 1;
+    const anio = i > Number(m) - 1 ? Number(y) - 1 : y;
+    const periodo = MESES[i] ? MESES[i] + ' de ' + anio : '';
     const asunto = 'Factura ' + (f.folio ? f.folio + ' · ' : '') + (emisor || 'Honorarios') + (periodo ? ' · ' + periodo : '');
     const lineas = ['Buen día,', '', 'Adjunto la factura (XML y PDF)' + (periodo ? ' correspondiente a ' + periodo : '') + '.'];
     if (f.concepto) lineas.push('', 'Concepto: ' + f.concepto);
-    lineas.push('Total: ' + money(f.total) + (f.uuid_cfdi ? '' : ' (pendiente de timbrar)'));
+    lineas.push('Total: ' + money(f.total));
     if (f.uuid_cfdi) lineas.push('Folio fiscal: ' + f.uuid_cfdi);
     lineas.push('', 'Quedo atento a cualquier observación.', 'Saludos' + (emisor ? ',' : '.'));
     if (emisor) lineas.push(emisor);
     return { asunto, cuerpo: lineas.join('\n') };
   }
 
-  return { MESES, moverMes, ultimaDelCliente, pendientes, borradorDe, mensajeCliente };
+  return { MESES, moverMes, mesesEn, borradorParaXml, ultimaDelCliente, pendientes, borradorDe, mensajeCliente };
 });

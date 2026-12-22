@@ -78,10 +78,28 @@ t('mensajeCliente con XML timbrado incluye el folio fiscal y el total', () => {
   assert(m.cuerpo.includes('Total: $20000.00') && m.cuerpo.includes('Folio fiscal: 00000000-0000-4000'));
   assert(!m.cuerpo.includes('pendiente de timbrar'));
 });
-t('mensajeCliente sin timbrar avisa que está pendiente y sin nombre no se rompe', () => {
+t('mensajeCliente sin timbrar no le habla al cliente del timbrado y sin nombre no se rompe', () => {
   const m = R.mensajeCliente({ ...sep, uuid_cfdi: null, folio: '' }, '', money);
-  assert(m.cuerpo.includes('pendiente de timbrar'));
+  assert(!m.cuerpo.includes('timbrar'));
   assert.strictEqual(m.asunto, 'Factura Honorarios · septiembre de 2026');
 });
 
+t('moverMes no toca un concepto con varios meses', () => assert.strictEqual(R.moverMes('Servicios de enero a marzo de 2026', '2026-04'), 'Servicios de enero a marzo de 2026'));
+t('mensajeCliente usa el mes del concepto, también al cruzar el año', () => {
+  const f = { ...sep, folio: '9', fecha: '2027-01-04', concepto: 'Servicios de DICIEMBRE' };
+  assert(R.mensajeCliente(f, 'X', money).asunto.endsWith('diciembre de 2026'));
+  assert(R.mensajeCliente({ ...f, concepto: 'Servicios' }, 'X', money).asunto.endsWith('enero de 2027'));
+});
+const bor = (id, fecha, o) => Object.assign({ id, fecha, folio: '', cliente_id: 'c1', subtotal: 1000, uuid_cfdi: null, cancelada: false }, o);
+const xml = { folio: '', fecha: '2026-12-05', subtotal: 1000 };
+t('borradorParaXml elige el más cercano y nunca uno de otro mes', () => {
+  assert.strictEqual(R.borradorParaXml([bor('a', '2026-11-20'), bor('b', '2026-12-03')], xml, 'c1').id, 'b');
+  assert.strictEqual(R.borradorParaXml([bor('a', '2026-02-05')], xml, 'c1'), null);
+});
+t('borradorParaXml por folio exige el mismo cliente y que no esté timbrada', () => {
+  const x = { ...xml, folio: '7' };
+  assert.strictEqual(R.borradorParaXml([bor('a', '2026-12-01', { folio: '7', cliente_id: 'c2' })], x, 'c1'), null);
+  assert.strictEqual(R.borradorParaXml([bor('a', '2026-12-01', { folio: '7', uuid_cfdi: 'u' })], x, 'c1'), null);
+  assert.strictEqual(R.borradorParaXml([bor('a', '2026-01-01', { folio: '7' })], x, 'c1').id, 'a');
+});
 console.log('\n' + n + ' pruebas pasaron');

@@ -261,7 +261,7 @@
       '<div class="preview" id="ff-prev"></div>' +
       '<div class="grid2"><label class="check"><input type="checkbox" id="ff-pagada"' + (v.fecha_cobro ? ' checked' : '') + '><span>Ya me pagaron</span></label>' +
       '<label class="field"><span>Fecha del cobro</span><input id="ff-fcobro" type="date" value="' + esc(v.fecha_cobro || todayStr()) + '"></label></div>' +
-      '<label class="field"><span>Notas</span><input id="ff-notas" value="' + esc(v.notas) + '"></label>' + (f ? mensajeBloque(f) : '') +
+      '<label class="field"><span>Notas</span><input id="ff-notas" value="' + esc(v.notas) + '"></label>' + (f && !f.cancelada ? mensajeBloque(f) : '') +
       '<details><summary>Datos para el facturador del SAT (opcional)</summary><div class="grid2" style="margin-top:10px">' +
       '<label class="field"><span>Forma de pago</span><select id="ff-forma">' + optList(A.FORMAS, sat.formaPago || '03') + '</select></label>' +
       '<label class="field"><span>Método de pago</span><select id="ff-metodo">' + optList(A.METODOS, sat.metodoPago || 'PUE') + '</select></label>' +
@@ -279,7 +279,7 @@
     return '<details><summary>Mensaje para tu cliente</summary><div style="display:grid;gap:10px;margin-top:10px"><pre class="mensaje">' + esc(txt) + '</pre>' +
       '<div class="row"><button type="button" class="btn small" data-act="copy" data-v="' + esc(txt) + '">Copiar mensaje</button>' +
       '<a class="btn small" href="mailto:?subject=' + encodeURIComponent(m.asunto) + '&amp;body=' + encodeURIComponent(m.cuerpo) + '">Abrir correo</a></div>' +
-      '<p class="hint">Adjunta el XML y el PDF que descargaste del SAT.</p></div></details>';
+      '<p class="hint">' + (f.uuid_cfdi ? 'Adjunta el XML y el PDF que descargaste del SAT.' : 'Esta factura aún no está timbrada. Tímbrala en el SAT e importa el XML antes de mandar el correo.') + '</p></div></details>';
   }
   // Aviso (no bloquea) si el folio ya lo usa otra factura
   function checkFolio() {
@@ -397,10 +397,7 @@
         const aviso = rfcSet && r.emisorRfc && r.emisorRfc.toUpperCase() !== rfcSet ? ' El emisor no coincide con tu RFC de Ajustes.' : '';
         let cl = r.receptor && S().clientes.find((x) => x.rfc && x.rfc.toUpperCase() === r.receptor.rfc.toUpperCase());
         if (!cl && r.receptor) cl = await Store.saveCliente({ nombre: r.receptor.nombre || r.receptor.rfc, rfc: r.receptor.rfc, cp: r.receptor.cp, regimen: r.receptor.regimen, uso_cfdi: r.receptor.uso || 'G03', ret_isr: r.retIsr > 0, ret_iva: r.retIva > 0, notas: '' });
-        const sinTimbrar = S().facturas.filter((f) => !f.uuid_cfdi && !f.cancelada);
-        const cand = (r.folio && sinTimbrar.find((f) => f.folio === r.folio)) ||
-          (cl && sinTimbrar.filter((f) => f.cliente_id === cl.id && Math.abs(f.subtotal - r.subtotal) < 0.01)
-            .sort((a, b) => Math.abs(Calc.diasEntre(a.fecha, r.fecha)) - Math.abs(Calc.diasEntre(b.fecha, r.fecha)))[0]) || undefined;
+        const cand = Recurrente.borradorParaXml(S().facturas, r, cl && cl.id);
         const row = Object.assign({}, cand || {}, {
           cliente_id: cl ? cl.id : null, cliente_nombre: cl ? cl.nombre : '', cliente_rfc: cl ? cl.rfc : '',
           folio: r.folio || (cand && cand.folio) || '', fecha: r.fecha, concepto: r.concepto || (cand && cand.concepto) || '',

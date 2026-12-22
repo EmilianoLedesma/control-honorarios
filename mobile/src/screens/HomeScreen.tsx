@@ -1,12 +1,13 @@
 import { Pressable, StyleSheet, Text, View } from 'react-native';
-import { Calc } from '../lib/logic';
+import { Calc, Recurrente } from '../lib/logic';
 import { estado, fmtFecha, mesesPendientes, money, plazoMes, sum, todayStr } from '../lib/format';
 import { useStore } from '../store';
 import { Body, Button, Card, Chip, Label, Money } from '../components/ui';
 import { ProgressBar, useCountUp } from '../components/motion';
 import { color, font, num, radius, space } from '../theme';
+import type { Factura } from '../types';
 
-type Props = { onTab: (t: 'facturas' | 'declarar' | 'ajustes') => void; onOpenMes: (mes: string) => void; onCobrar: (id: string) => void };
+type Props = { onTab: (t: 'facturas' | 'declarar' | 'ajustes') => void; onOpenMes: (mes: string) => void; onCobrar: (id: string) => void; onRepetir: (base: Factura) => void };
 
 // Cifra grande con los centavos más pequeños.
 function BigMoney({ n }: { n: number }) {
@@ -14,7 +15,7 @@ function BigMoney({ n }: { n: number }) {
   return <Text style={[s.amount, num]}>{i < 0 ? t : t.slice(0, i)}{i >= 0 && <Text style={s.cents}>{t.slice(i)}</Text>}</Text>;
 }
 
-export function HomeScreen({ onTab, onOpenMes, onCobrar }: Props) {
+export function HomeScreen({ onTab, onOpenMes, onCobrar, onRepetir }: Props) {
   const { data, getMes } = useStore();
   const cfg = Calc.config(data.settings);
   const hoy = todayStr(), mes = hoy.slice(0, 7), anio = hoy.slice(0, 4);
@@ -71,6 +72,7 @@ export function HomeScreen({ onTab, onOpenMes, onCobrar }: Props) {
   const hm = pendMeses[0] ?? mes;
   const hd = hm === mes ? dec : decl(hm);
   const pz = plazoMes(hm, getMes(hm));
+  const toca = Recurrente.pendientes(fs, hoy).slice(0, 3); // clientes de cada mes que aún no tienen la de este
   const mesNombre = Calc.mesLabel(mes).split(' de ')[0];
 
   return (
@@ -87,6 +89,15 @@ export function HomeScreen({ onTab, onOpenMes, onCobrar }: Props) {
         <Chip text={pz.txt} tone={pz.tone} />
         <Button kind="primary" title="Abrir declaración" onPress={() => onOpenMes(hm)} style={s.heroBtn} />
       </View>
+
+      {toca.map(({ base }) => (
+        <Card key={base.id} style={s.toca}>
+          <Label>Toca facturar · {mesNombre}</Label>
+          <Text style={s.tocaCli}>{base.cliente_nombre}</Text>
+          <Body>Igual que la de {Calc.mesLabel(Calc.mesDe(base.fecha)).split(' de ')[0]}: {money(base.subtotal)} más IVA, te depositan {money(base.total)}.</Body>
+          <Button kind="primary" title="Preparar factura" onPress={() => onRepetir(base)} />
+        </Card>
+      ))}
 
       <View style={s.stats}>
         <Card style={s.stat}><Label>Cobrado en {mesNombre}</Label><Money>{money(dec.ingresos)}</Money><Body muted>{dec.cobradas.length} cobro(s), sin IVA</Body></Card>
@@ -134,6 +145,8 @@ const s = StyleSheet.create({
   paso: { flexDirection: 'row', alignItems: 'center', gap: space.md, minHeight: 44 },
   check: { fontFamily: font.bold, fontSize: 20, color: color.muted, width: 24, textAlign: 'center' },
   heroBtn: { backgroundColor: color.bg, marginTop: space.xs },
+  toca: { backgroundColor: color.warnSoft },
+  tocaCli: { fontFamily: font.semibold, fontSize: 18, color: color.ink },
   stats: { flexDirection: 'row', gap: space.md },
   stat: { flex: 1, padding: space.lg },
   head: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },

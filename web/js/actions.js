@@ -235,17 +235,18 @@
   }
   const optList = (obj, sel) => Object.keys(obj).map((k) => '<option value="' + k + '"' + (k === sel ? ' selected' : '') + '>' + esc(k + ' · ' + obj[k]) + '</option>').join('');
 
-  function openFactura(id) {
+  function openFactura(id, pre, base) {
     const f = id ? S().facturas.find((x) => x.id === id) : null;
     const cl = clis();
     if (!f && !cl.length) { toast('Primero agrega un cliente.'); go('clientes'); return; }
     const xml = !!(f && f.uuid_cfdi);
-    const v = f || { fecha: todayStr(), folio: nextFolio(), concepto: '', monto: '', iva_incluido: false, ret_isr_on: cl[0].ret_isr, ret_iva_on: cl[0].ret_iva, fecha_cobro: null, notas: '', cliente_id: cl[0].id, sat: {} };
+    const v = f || Object.assign({ fecha: todayStr(), folio: nextFolio(), concepto: '', monto: '', iva_incluido: false, ret_isr_on: cl[0].ret_isr, ret_iva_on: cl[0].ret_iva, fecha_cobro: null, notas: '', cliente_id: cl[0].id, sat: {} }, pre || {});
     const sat = v.sat || {};
     const dis = xml ? ' disabled' : '';
     const huerfano = f && !cliById(f.cliente_id);
     modal('<h2>' + (f ? 'Editar factura' : 'Nueva factura') + '</h2>' +
       (xml ? '<div class="callout">Viene de un XML timbrado: cliente, fecha y montos ya no se editan.</div>' : '') +
+      (base ? '<div class="callout">Copiada de tu factura ' + (base.folio ? '#' + esc(base.folio) + ' ' : '') + 'de ' + esc(Calc.mesLabel(Calc.mesDe(base.fecha))) + '. Revisa el concepto y el monto, y guarda.</div>' : '') +
       '<form id="f-factura" data-id="' + (f ? esc(f.id) : '') + '" style="display:grid;gap:14px"><div class="grid2">' +
       '<label class="field"><span>Cliente</span><select id="ff-cliente"' + dis + '>' + cl.map((c) => '<option value="' + esc(c.id) + '"' + (c.id === v.cliente_id ? ' selected' : '') + '>' + esc(c.nombre) + '</option>').join('') + (huerfano ? '<option value="" selected>' + esc(f.cliente_nombre) + ' (ya no está en Clientes)</option>' : '') + '</select></label>' +
       '<label class="field"><span>Fecha de emisión</span><input id="ff-fecha" type="date" value="' + esc(v.fecha) + '" required' + dis + '></label>' +
@@ -260,7 +261,7 @@
       '<div class="preview" id="ff-prev"></div>' +
       '<div class="grid2"><label class="check"><input type="checkbox" id="ff-pagada"' + (v.fecha_cobro ? ' checked' : '') + '><span>Ya me pagaron</span></label>' +
       '<label class="field"><span>Fecha del cobro</span><input id="ff-fcobro" type="date" value="' + esc(v.fecha_cobro || todayStr()) + '"></label></div>' +
-      '<label class="field"><span>Notas</span><input id="ff-notas" value="' + esc(v.notas) + '"></label>' +
+      '<label class="field"><span>Notas</span><input id="ff-notas" value="' + esc(v.notas) + '"></label>' + (f && !f.cancelada ? mensajeBloque(f) : '') +
       '<details><summary>Datos para el facturador del SAT (opcional)</summary><div class="grid2" style="margin-top:10px">' +
       '<label class="field"><span>Forma de pago</span><select id="ff-forma">' + optList(A.FORMAS, sat.formaPago || '03') + '</select></label>' +
       '<label class="field"><span>Método de pago</span><select id="ff-metodo">' + optList(A.METODOS, sat.metodoPago || 'PUE') + '</select></label>' +
@@ -271,6 +272,14 @@
         '<button type="button" class="btn danger" data-act="delAsk">Eliminar</button><span id="del-confirm" hidden>¿Seguro? <button type="button" class="btn danger small" data-act="delDo" data-id="' + esc(f.id) + '">Sí, eliminar</button></span>' : '') + '</div>' +
       '<button type="button" class="btn" data-act="closeModal">Cancelar</button><button type="submit" class="btn primary">Guardar</button></footer></form>');
     updatePrev(f); checkFolio();
+  }
+  // Correo listo para mandar la factura al cliente (mailto no puede adjuntar: el XML y el PDF los adjunta la persona)
+  function mensajeBloque(f) {
+    const m = Recurrente.mensajeCliente(f, S().settings.nombre, money), txt = m.asunto + '\n\n' + m.cuerpo;
+    return '<details><summary>Mensaje para tu cliente</summary><div style="display:grid;gap:10px;margin-top:10px"><pre class="mensaje">' + esc(txt) + '</pre>' +
+      '<div class="row"><button type="button" class="btn small" data-act="copy" data-v="' + esc(txt) + '">Copiar mensaje</button>' +
+      '<a class="btn small" href="mailto:?subject=' + encodeURIComponent(m.asunto) + '&amp;body=' + encodeURIComponent(m.cuerpo) + '">Abrir correo</a></div>' +
+      '<p class="hint">' + (f.uuid_cfdi ? 'Adjunta el XML y el PDF que descargaste del SAT.' : 'Esta factura aún no está timbrada. Tímbrala en el SAT e importa el XML antes de mandar el correo.') + '</p></div></details>';
   }
   // Aviso (no bloquea) si el folio ya lo usa otra factura
   function checkFolio() {
@@ -365,7 +374,7 @@
     const tabla = [];
     for (let i = 0; $('#t-h-' + i); i++) tabla.push([num('t-h-' + i), num('t-p-' + i)]);
     tabla.sort((a, b) => a[0] - b[0]);
-    const obj = { nombre: $('#s-nombre').value.trim(), rfc: $('#s-rfc').value.trim().toUpperCase(), cp: $('#s-cp').value.trim(), limite: num('s-limite'), iva: num('s-iva'), retIsr: num('s-retisr'), retIva: num('s-retiva'), tabla };
+    const obj = { ...S().settings, nombre: $('#s-nombre').value.trim(), rfc: $('#s-rfc').value.trim().toUpperCase(), cp: $('#s-cp').value.trim(), limite: num('s-limite'), iva: num('s-iva'), retIsr: num('s-retisr'), retIva: num('s-retiva'), tabla };
     const ok = await guarded(() => Store.saveSettings(obj));
     if (ok !== undefined) { render(); toast('Ajustes guardados'); }
   }
@@ -388,7 +397,7 @@
         const aviso = rfcSet && r.emisorRfc && r.emisorRfc.toUpperCase() !== rfcSet ? ' El emisor no coincide con tu RFC de Ajustes.' : '';
         let cl = r.receptor && S().clientes.find((x) => x.rfc && x.rfc.toUpperCase() === r.receptor.rfc.toUpperCase());
         if (!cl && r.receptor) cl = await Store.saveCliente({ nombre: r.receptor.nombre || r.receptor.rfc, rfc: r.receptor.rfc, cp: r.receptor.cp, regimen: r.receptor.regimen, uso_cfdi: r.receptor.uso || 'G03', ret_isr: r.retIsr > 0, ret_iva: r.retIva > 0, notas: '' });
-        const cand = S().facturas.find((f) => !f.uuid_cfdi && !f.cancelada && ((r.folio && f.folio === r.folio) || (cl && f.cliente_id === cl.id && Math.abs(f.subtotal - r.subtotal) < 0.01)));
+        const cand = Recurrente.borradorParaXml(S().facturas, r, cl && cl.id);
         const row = Object.assign({}, cand || {}, {
           cliente_id: cl ? cl.id : null, cliente_nombre: cl ? cl.nombre : '', cliente_rfc: cl ? cl.rfc : '',
           folio: r.folio || (cand && cand.folio) || '', fecha: r.fecha, concepto: r.concepto || (cand && cand.concepto) || '',
@@ -414,6 +423,40 @@
     download('respaldo-honorarios-' + todayStr() + '.json', JSON.stringify({ version: 1, exportado: new Date().toISOString(), datos: S() }, null, 2), 'application/json');
   }
 
+  // ---------------------------------------------------------------- restaurar respaldo
+  let pendRestore = null;
+  async function leerRespaldo(file) {
+    const r = Respaldo.leer(await file.text());
+    if (!r.ok) { toast(r.error); return; }
+    const plan = Respaldo.planear(r.datos, S());
+    pendRestore = { datos: r.datos, plan };
+    const om = plan.omitidos, omN = om.clientes + om.facturas + om.meses;
+    const nada = !plan.facturas.length && !plan.clientes.length && !plan.meses.length && !plan.ajustes;
+    modal('<h3>Restaurar respaldo</h3>' +
+      (r.exportado ? '<p class="muted">Respaldo del ' + esc(String(r.exportado).slice(0, 10)) + '.</p>' : '') +
+      (nada ? '<p>No hay nada nuevo que agregar: todo lo del archivo ya está en tu cuenta.</p>'
+        : '<p>Se agregarán <strong>' + esc(Respaldo.resumen(plan)) + '</strong>' + (plan.ajustes ? ' y tus ajustes' : '') + '.</p>') +
+      (omN ? '<p class="hint">Se omiten ' + omN + ' registros repetidos o sin fecha. No se borra ni se cambia nada de lo que ya existe.</p>' : '') +
+      '<footer><button type="button" class="btn" data-act="closeModal">' + (nada ? 'Cerrar' : 'Cancelar') + '</button>' +
+      (nada ? '' : '<button type="button" class="btn primary" data-act="restaurarOk">Restaurar</button>') + '</footer>');
+  }
+  async function aplicarRespaldo(b) {
+    if (!pendRestore) return;
+    b.disabled = true; b.textContent = 'Restaurando…';
+    const { datos, plan } = pendRestore; pendRestore = null;
+    const ok = await guarded(async () => {
+      for (const c of plan.clientes) await Store.saveCliente(Respaldo.tomar('cliente', c));
+      const porLlave = new Map(S().clientes.map((c) => [Respaldo.llaveCliente(c), c.id]));
+      const idNuevo = {};
+      datos.clientes.forEach((c) => { if (c.id != null && porLlave.has(Respaldo.llaveCliente(c))) idNuevo[c.id] = porLlave.get(Respaldo.llaveCliente(c)); });
+      for (const f of plan.facturas) { const row = Respaldo.tomar('factura', f); row.cliente_id = idNuevo[f.cliente_id] || null; await Store.saveFactura(row); }
+      for (const m of plan.meses) await Store.saveMes(m.mes, Respaldo.tomar('mes', m));
+      if (plan.ajustes) await Store.saveSettings(Respaldo.tomar('ajustes', datos.settings));
+    }, 'No se pudo restaurar');
+    closeModal(); render(); // aunque falle a la mitad, se ve lo que sí entró; repetirlo no duplica
+    if (ok !== undefined) { toast('Respaldo restaurado: ' + Respaldo.resumen(plan)); }
+  }
+
   // ---------------------------------------------------------------- eventos
   const ACT = {
     tab: (b) => go(b.dataset.tab),
@@ -423,6 +466,10 @@
     demo: () => { Store.mode = 'memory'; Store.data = demoData(); ready = true; ui.tab = 'resumen'; render(); },
     salirDemo: () => { location.href = location.pathname; },
     nuevaFactura: () => openFactura(),
+    repetir: (b) => {
+      const base = S().facturas.find((x) => x.id === b.dataset.id); if (!base) return;
+      openFactura(null, Recurrente.borradorDe(base, todayStr(), nextFolio()), base);
+    },
     editFactura: (b) => openFactura(b.dataset.id),
     cobrar: (b) => openCobro(b.dataset.id),
     borrador: (b) => { ui.borr = b.dataset.id; go('borrador'); },
@@ -432,6 +479,8 @@
     anualCsv: () => download('resumen-' + ui.anio + '.csv', '\uFEFF' + Anual.csv(Anual.resumen(ui.anio, S().facturas, S().meses, cfg())), 'text/csv;charset=utf-8'),
     anualPrint: () => { document.body.classList.add('imprime-anual'); const fin = () => { document.body.classList.remove('imprime-anual'); window.removeEventListener('afterprint', fin); }; window.addEventListener('afterprint', fin); window.print(); },
     json: exportJson,
+    restaurar: () => $('#jsonfile').click(),
+    restaurarOk: aplicarRespaldo,
     copy: (b) => copy(b.dataset.v),
     irMes: (b) => { ui.mes = b.dataset.mes; render(); },
     ics: () => download('diecisiete-17.ics', Calc.icsDeclaracion(), 'text/calendar;charset=utf-8'),
@@ -476,6 +525,7 @@
   });
   document.addEventListener('change', async (e) => {
     const el = e.target;
+    if (el.id === 'jsonfile') { const f = el.files[0]; el.value = ''; if (f) leerRespaldo(f); return; }
     if (el.id === 'xmlfile') { const fs = Array.from(el.files); el.value = ''; if (fs.length) importFiles(fs); return; }
     if (el.id === 'ff-cliente') {
       const c = cliById(el.value);

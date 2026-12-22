@@ -89,6 +89,14 @@
       '<p>' + (hd.sinCobros ? 'No hay cobros en ese mes: presenta en ceros o suspende actividades.' : 'ISR ' + esc(money(hd.isrPagar)) + ' + IVA ' + esc(money(hd.ivaPagar)) + '. Se presenta antes del ' + esc(fechaLarga(limite17(hm).fecha)) + '.') + '</p>' +
       '<div class="row">' + plazoChip(hm) + '<button class="btn primary" data-act="abrirMes" data-mes="' + hm + '">Abrir declaración</button></div></section>';
 
+    const toca = Recurrente.pendientes(fs, todayStr()).slice(0, 3);
+    if (toca.length) {
+      const mesCorto = (k) => mesLabel(k).split(' de ')[0];
+      h += '<section class="toca" aria-label="Toca facturar">' + toca.map((p) => '<div class="toca-item"><div><span class="eyebrow">Toca facturar · ' + esc(mesCorto(mesDe(todayStr()))) + '</span>' +
+        '<strong class="t1">' + esc(p.base.cliente_nombre) + '</strong>' +
+        '<span class="muted">Igual que la de ' + esc(mesCorto(mesDe(p.base.fecha))) + ': ' + esc(money(p.base.subtotal)) + ' más IVA, te depositan ' + esc(money(p.base.total)) + '.</span></div>' +
+        '<button class="btn primary" data-act="repetir" data-id="' + esc(p.base.id) + '">Preparar factura</button></div>').join('') + '</section>';
+    }
     h += '<div class="stats">' +
       '<div class="stat"><span class="lbl">Cobrado en ' + esc(mesLabel(mes).split(' de ')[0]) + '</span><span class="big num">' + esc(money(dec.ingresos)) + '</span><span class="sub">' + dec.cobradas.length + ' cobro(s), sin IVA</span></div>' +
       '<div class="stat"><span class="lbl">Por cobrar</span><span class="big num">' + esc(money(sum(pend, 'total'))) + '</span><span class="sub">' + pend.length + ' factura(s), neto</span></div>' +
@@ -201,7 +209,7 @@
       '<div><h3>IVA</h3><div class="calc">' +
       line('IVA de lo cobrado', money(d.ivaCobrado)) +
       line('Menos: IVA que te retuvieron', '− ' + money(d.retIva)) +
-      '<div class="line"><label for="ivaAcred">Menos: IVA acreditable de tus gastos</label><input id="ivaAcred" class="num" style="max-width:130px;text-align:right" type="number" min="0" step="0.01" value="' + (md.iva_acreditable || 0) + '" data-chg="ivaAcred"></div>' +
+      '<div class="line"><label for="ivaAcred">Menos: IVA acreditable de tus gastos</label><input id="ivaAcred" class="num" style="max-width:130px;text-align:right" type="number" min="0" step="0.01" value="' + (Number(md.iva_acreditable) || 0) + '" data-chg="ivaAcred"></div>' +
       line(d.ivaFavor > 0 ? 'IVA a favor' : 'IVA a pagar', money(d.ivaFavor > 0 ? d.ivaFavor : d.ivaPagar), 'total') + '</div></div></div>' +
       '<div class="tile"><span class="lbl">Total a pagar al SAT por ' + esc(mesLabel(mes)) + '</span><span class="big num">' + money(d.totalPagar) + '</span></div>' +
       '<div class="row"><button class="btn" data-act="copiarDecl" data-mes="' + mes + '">Copiar resumen</button>' +
@@ -230,14 +238,14 @@
     const est = { pendiente: 'Sin presentar', presentada: 'Presentada', pagada: 'Pagada' };
     const cel = (v) => '<td class="num">' + (v ? esc(money(v)) : '—') + '</td>';
     const filas = r.filas.map((f) => '<tr' + (f.cobros ? '' : ' class="vacio"') + '><th scope="row">' + esc(mesLabel(f.mes).split(' ')[0]) + '</th><td class="num">' + (f.cobros || '—') + '</td>' +
-      cel(f.ingresos) + cel(f.ivaCobrado) + cel(f.retIsr) + cel(f.retIva) + cel(f.isrPagar) + cel(f.ivaPagar) + '<td>' + (f.cobros || f.estado !== 'pendiente' ? est[f.estado] : '—') + '</td></tr>').join('');
+      cel(f.ingresos) + cel(f.ivaCobrado) + cel(f.retIsr) + cel(f.retIva) + cel(f.ivaAcreditable) + cel(f.isrPagar) + cel(f.ivaPagar) + '<td>' + (f.cobros || f.estado !== 'pendiente' ? est[f.estado] : '—') + '</td></tr>').join('');
     const t = r.tot;
     return '<section class="panel anual" id="anual"><header><h2>Resumen del año</h2><label class="field no-print"><span>Año</span><select data-chg="anio">' +
       lista.map((a) => '<option value="' + a + '"' + (a === ui.anio ? ' selected' : '') + '>' + a + '</option>').join('') + '</select></label></header>' +
       '<p class="muted">Lo cobrado, el IVA y las retenciones de cada mes de ' + esc(ui.anio) + '. Es lo que suele pedir tu contador.</p>' +
       ((S().settings.nombre || S().settings.rfc) ? '<p class="solo-print">' + esc([S().settings.nombre, S().settings.rfc].filter(Boolean).join(' · ')) + '</p>' : '') +
-      (r.hayCobros ? '<div class="tabla-wrap" role="region" aria-label="Resumen mensual de ' + esc(ui.anio) + '" tabindex="0"><table class="tabla-anual"><thead><tr><th scope="col">Mes</th><th scope="col" class="num">Cobros</th><th scope="col" class="num">Ingresos sin IVA</th><th scope="col" class="num">IVA cobrado</th><th scope="col" class="num">ISR retenido</th><th scope="col" class="num">IVA retenido</th><th scope="col" class="num">ISR a pagar</th><th scope="col" class="num">IVA a pagar</th><th scope="col">Declaración</th></tr></thead><tbody>' + filas +
-        '</tbody><tfoot><tr><th scope="row">Total ' + esc(ui.anio) + '</th><td class="num">' + t.cobros + '</td>' + cel(t.ingresos) + cel(t.ivaCobrado) + cel(t.retIsr) + cel(t.retIva) + cel(t.isrPagar) + cel(t.ivaPagar) + '<td></td></tr></tfoot></table></div>' +
+      (r.hayCobros ? '<div class="tabla-wrap" role="region" aria-label="Resumen mensual de ' + esc(ui.anio) + '" tabindex="0"><table class="tabla-anual"><thead><tr><th scope="col">Mes</th><th scope="col" class="num">Cobros</th><th scope="col" class="num">Ingresos sin IVA</th><th scope="col" class="num">IVA cobrado</th><th scope="col" class="num">ISR retenido</th><th scope="col" class="num">IVA retenido</th><th scope="col" class="num">IVA acreditable</th><th scope="col" class="num">ISR a pagar</th><th scope="col" class="num">IVA a pagar</th><th scope="col">Declaración</th></tr></thead><tbody>' + filas +
+        '</tbody><tfoot><tr><th scope="row">Total ' + esc(ui.anio) + '</th><td class="num">' + t.cobros + '</td>' + cel(t.ingresos) + cel(t.ivaCobrado) + cel(t.retIsr) + cel(t.retIva) + cel(t.ivaAcreditable) + cel(t.isrPagar) + cel(t.ivaPagar) + '<td></td></tr></tfoot></table></div>' +
         (t.porCobrar ? '<p class="hint">Además tienes ' + esc(money(t.porCobrar)) + ' facturados en ' + esc(ui.anio) + ' que todavía no cobras. No cuentan para impuestos hasta que los cobres.</p>' : '') +
         '<div class="row no-print"><button class="btn" data-act="anualCsv">Descargar CSV</button><button class="btn" data-act="anualPrint">Imprimir o guardar PDF</button></div>'
         : '<div class="empty"><p>No hay cobros registrados en ' + esc(ui.anio) + '. Cuando registres cobros, aquí verás el año completo.</p></div>') + '</section>';
@@ -256,32 +264,34 @@
     if (!ui.borr || !candidatas.some((f) => f.id === ui.borr)) ui.borr = candidatas[0].id;
     const f = candidatas.find((x) => x.id === ui.borr), cl = cliById(f.cliente_id) || {};
     const sat = f.sat || {};
-    const row = (k, v, copiar) => '<div class="sheetrow"><span class="k">' + esc(k) + '</span><span class="v">' + (v === '' || v == null ? '<span class="muted">(falta)</span>' : esc(v)) + '</span>' +
+    const L = [];
+    const grupo = (t) => { L.push('', t.toUpperCase()); return '<h3 class="sheetgroup">' + esc(t) + '</h3>'; };
+    const row = (k, v, copiar) => (L.push(k + ': ' + (v == null ? '' : v)), '') + '<div class="sheetrow"><span class="k">' + esc(k) + '</span><span class="v">' + (v === '' || v == null ? '<span class="muted">(falta)</span>' : esc(v)) + '</span>' +
       (copiar !== false && v !== '' && v != null ? '<button class="btn small" data-act="copy" data-v="' + esc(v) + '">Copiar</button>' : '<span></span>') + '</div>';
     const tasa = (p) => (p / 100).toFixed(6);
     const forma = sat.formaPago || '03', metodo = sat.metodoPago || 'PUE';
     let h = '<section class="panel"><header><h2>Borrador para el facturador del SAT</h2><label class="field"><span>Factura</span><select data-chg="borr">' +
-      candidatas.map((x) => '<option value="' + esc(x.id) + '"' + (x.id === f.id ? ' selected' : '') + '>' + esc((x.folio || 's/f') + ' · ' + x.cliente_nombre + ' · ' + money(x.subtotal)) + '</option>').join('') + '</select></label></header>' +
+      candidatas.map((x) => '<option value="' + esc(x.id) + '"' + (x.id === f.id ? ' selected' : '') + '>' + esc((x.folio || 's/f') + ' · ' + x.cliente_nombre + ' · ' + money(x.subtotal)) + '</option>').join('') + '</select></label><button class="btn" data-act="copy" data-v="%%TODO%%">Copiar todo</button></header>' +
       notaSat();
     if (!cl.cp || !cl.regimen || !cl.rfc) h += '<div class="callout warn">Al cliente le faltan datos fiscales (RFC, C.P. o régimen). Pídelos a quien te paga, que salen de su constancia, y complétalos en Ajustes.</div>';
-    h += '<div class="sheet-cols"><div class="sheet-group"><h3 class="sheetgroup">Receptor (tu cliente)</h3>' +
+    h += '<div class="sheet-cols"><div class="sheet-group">' + grupo('Receptor (tu cliente)') +
       row('RFC', cl.rfc || f.cliente_rfc) + row('Nombre o razón social', cl.nombre || f.cliente_nombre) + row('Código postal fiscal', cl.cp) + row('Régimen fiscal del receptor', cl.regimen) + row('Uso del CFDI', cl.uso_cfdi) +
-      '</div><div class="sheet-group"><h3 class="sheetgroup">Comprobante</h3>' +
+      '</div><div class="sheet-group">' + grupo('Comprobante') +
       row('Tipo de comprobante', 'Ingreso (I)', false) + row('Moneda', 'MXN', false) + row('Forma de pago', forma + ' ' + FORMAS[forma], false) + row('Método de pago', metodo + ' ' + METODOS[metodo], false) +
       row('Lugar de expedición (tu C.P.)', st.cp) + row('Folio interno', f.folio) +
-      '</div><div class="sheet-group"><h3 class="sheetgroup">Concepto</h3>' +
+      '</div><div class="sheet-group">' + grupo('Concepto') +
       row('Descripción', f.concepto) + row('Clave de producto o servicio', sat.claveProd) + row('Clave de unidad', sat.claveUnidad || 'E48') + row('Cantidad', '1', false) +
       row('Valor unitario', f.subtotal.toFixed(2)) + row('Objeto de impuesto', '02 Sí objeto de impuesto', false) +
-      '</div><div class="sheet-group"><h3 class="sheetgroup">Impuestos del concepto</h3>' +
+      '</div><div class="sheet-group">' + grupo('Impuestos del concepto') +
       row('IVA trasladado, tasa ' + tasa(c.iva), f.iva.toFixed(2)) +
       (f.ret_isr_on ? row('Retención de ISR, tasa ' + tasa(c.retIsr), f.ret_isr.toFixed(2)) : '') +
       (f.ret_iva_on ? row('Retención de IVA, tasa ' + tasa(c.retIva), f.ret_iva.toFixed(2)) : '') +
-      '</div><div class="sheet-group"><h3 class="sheetgroup">Totales que debe mostrar</h3>' +
+      '</div><div class="sheet-group">' + grupo('Totales que debe mostrar') +
       row('Subtotal', f.subtotal.toFixed(2)) + row('Total (lo que te depositan)', f.total.toFixed(2)) +
       '</div></div><div class="row"><button class="btn" data-act="editFactura" data-id="' + esc(f.id) + '">Editar datos</button><button class="btn primary" data-act="importXml">Ya la timbré: importar el XML</button></div>';
     if (metodo === 'PPD') h += '<div class="callout warn">Con PPD tendrás que emitir un complemento de pago cuando te paguen. Si te pagan en una sola exhibición, usa PUE.</div>';
     h += '</section>';
-    return h;
+    return h.replace('%%TODO%%', () => esc(L.join('\n').trim()));
   }
   function notaSat() {
     return '<div class="callout">El facturador gratuito del SAT no tiene conexión para apps. Hazlo así: copia estos datos al facturador, timbra, descarga el XML y súbelo aquí con “Importar XML”. Así tus montos quedan exactos y la factura queda ligada a su folio fiscal.</div>';
@@ -321,7 +331,7 @@
     h += '<section class="panel"><header><h2>Apariencia</h2></header><p class="muted">Elige cómo se ve la app en este dispositivo.</p><div class="chips seg" role="group" aria-label="Tema">' +
       [['auto', 'Automático'], ['claro', 'Claro'], ['oscuro', 'Oscuro']].map(([v, t]) => '<button class="fchip" data-act="tema" data-v="' + v + '" aria-pressed="' + (v === tema) + '">' + t + '</button>').join('') + '</div></section>';
     h += '<section class="panel"><header><h2>Respaldo</h2></header><p class="muted">El plan gratis de Supabase no hace respaldos por ti. Exporta tus datos después de cada declaración.</p>' +
-      '<div class="row"><button class="btn" data-act="csv">Exportar facturas (CSV)</button><button class="btn" data-act="json">Respaldo completo (JSON)</button>' +
+      '<div class="row"><button class="btn" data-act="csv">Exportar facturas (CSV)</button><button class="btn" data-act="json">Respaldo completo (JSON)</button><button class="btn" data-act="restaurar">Restaurar respaldo</button>' +
       '</div></section>';
     if (Store.mode === 'remote') h += '<section class="panel"><header><h2>Borrar mi cuenta</h2></header><p class="muted">Elimina tu cuenta y todos tus datos de forma permanente.</p>' +
       '<div class="row"><button class="btn danger" data-act="borrarCuenta">Borrar mi cuenta</button></div></section>';

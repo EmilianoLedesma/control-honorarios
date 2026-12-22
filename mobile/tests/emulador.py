@@ -42,6 +42,15 @@ def foto(nombre):
     with open(f'capturas/{nombre}.png', 'wb') as f:
         f.write(subprocess.run(['adb', 'exec-out', 'screencap', '-p'], capture_output=True).stdout)
 
+def teclado():
+    return 'mInputShown=true' in adb('shell', 'dumpsys', 'input_method')
+
+def cerrar_teclado():
+    for _ in range(4):
+        if not teclado(): return
+        adb('shell', 'input', 'keyevent', '4'); time.sleep(1.5)
+    raise AssertionError('El teclado no se cerró')
+
 def boton_crear():
     n = [n for n in pantalla() if n.get('clickable') == 'true' and texto(n).strip() in ('Crear cuenta', 'Crear cuenta Crear cuenta')]
     n += [n for n in pantalla() if n.get('enabled') == 'false' and re.fullmatch(r'(Crear cuenta ?)+', texto(n).strip())]
@@ -59,13 +68,26 @@ def recorrido():
     foto('2-registro'); yield 'registro muestra aviso y casilla sin marcar'
     for i, valor in enumerate(['prueba@example.com', 'ClaveDePrueba1']):
         tocar([n for n in pantalla() if n.get('class') == 'android.widget.EditText'][i])
-        adb('shell', 'input', 'text', valor); adb('shell', 'input', 'keyevent', '111'); time.sleep(1)
+        adb('shell', 'input', 'text', valor); cerrar_teclado()
     assert boton_crear().get('enabled') == 'false', 'sin consentimiento el botón debe estar deshabilitado'
     yield 'sin consentimiento no deja crear la cuenta'
-    tocar(esperar('Leí el aviso de privacidad', checkable='true'))
-    assert esperar('Leí el aviso de privacidad', checkable='true').get('checked') == 'true', 'la casilla no se marcó'
+    foto('2b-antes-de-aceptar')
+    c = esperar('Leí el aviso de privacidad', checkable='true'); tocar(c)
+    d = esperar('Leí el aviso de privacidad', checkable='true')
+    assert d.get('checked') == 'true', f'la casilla no se marcó. Toqué {c.get("bounds")}, ahora {d.get("bounds")}, teclado {teclado()}, botón {boton_crear().get("enabled")}, nodos {[(n.get("class"), n.get("bounds"), n.get("checked"), n.get("clickable")) for n in pantalla() if "Leí el aviso" in texto(n)]}'
     assert boton_crear().get('enabled') == 'true', 'con consentimiento el botón debe habilitarse'
     foto('3-consentimiento'); yield 'con consentimiento se habilita el botón'
+    assert buscar('Hay una versión nueva') is None, 'no debe avisar si ya es la última'
+    # La misma app con versión 1.0.9: debe ofrecer el último release publicado.
+    api = subprocess.run(['curl', '-s', '-o', '/dev/null', '-w', '%{http_code}', 'https://api.github.com/repos/EmilianoLedesma/control-honorarios/releases/latest'], capture_output=True, text=True).stdout
+    if api == '200':
+        adb('install', '-r', sys.argv[2]); adb('shell', 'monkey', '-p', PKG, '-c', 'android.intent.category.LAUNCHER', '1')
+        esperar(r'Hay una versión nueva \(\d+\.\d+\.\d+\)', 60); assert buscar('^Descargar') is not None
+        foto('4-version-nueva'); tocar(esperar('^Después', clickable='true'))
+        assert buscar('Hay una versión nueva') is None, 'Después no cerró el aviso'
+        yield 'una versión vieja avisa que hay una nueva'
+    else:
+        yield f'aviso de versión sin probar (GitHub respondió {api})'
     fatal = [l for l in adb('logcat', '-d').splitlines() if 'FATAL EXCEPTION' in l or 'ReactNativeJS: Error' in l]
     assert not fatal, 'errores: ' + ' / '.join(fatal[:3]); yield 'sin cierres inesperados'
 

@@ -8,6 +8,7 @@ import { SatScreen } from './screens/SatScreen';
 import { AjustesScreen } from './screens/AjustesScreen';
 import { supabase } from './lib/supabase';
 import { Calc } from './lib/logic';
+import { textoApartar } from './lib/apartar';
 import { reprogramar } from './lib/avisos';
 import { useStore } from './store';
 import { FacturaForm } from './components/FacturaForm';
@@ -35,13 +36,13 @@ export function Shell() {
   const [tab, setTab] = useState<Tab>('inicio');
   const [mes, setMes] = useState<string | null>(null); // mes que abre la pestaña Declarar (se usa en su pantalla)
   const [repetir, setRepetir] = useState<Factura | null>(null); // factura anterior de la que sale la de este mes
-  const { data, loading, error, saveFactura } = useStore();
+  const { data, loading, error, saveFactura, getMes } = useStore();
 
   // Registro rápido de cobro con fecha de hoy; la pantalla Facturas permite elegir otra fecha.
   const cobrar = (id: string) => {
     const f = data.facturas.find((x) => x.id === id);
     if (!f) return;
-    Alert.alert('Registrar cobro', `${f.cliente_nombre}: ${money(f.total)} cobrado hoy (${fmtFecha(todayStr())}).`, [
+    Alert.alert('Registrar cobro', `${f.cliente_nombre}: ${money(f.total)} cobrado hoy (${fmtFecha(todayStr())}).\n\n${textoApartar(f, todayStr(), data, getMes)}`, [
       { text: 'Cancelar', style: 'cancel' },
       { text: 'Registrar', onPress: () => saveFactura({ ...f, fecha_cobro: todayStr() }).catch((e) => Alert.alert('No se pudo guardar', String(e.message ?? e))) },
     ]);

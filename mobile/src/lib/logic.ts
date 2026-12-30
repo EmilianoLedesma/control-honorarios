@@ -18,6 +18,9 @@ type CalcT = {
   limite17(mes: string): { fecha: string; movida: boolean };
   declaracion(mes: string, facturas: Factura[], cfg: Cfg, extra: { ivaAcreditable?: number }): Declaracion;
   sumaDias(fecha: string, n: number): string;
+  reparto(d: Declaracion): { depositado: number; apartar: number; libre: number };
+  apartarDe(f: Factura, fecha: string, facturas: Factura[], cfg: Cfg, extra: { ivaAcreditable?: number }): number;
+  avisoCfdi(f: Factura, hoy: string): { tipo: 'reexpedir' } | { tipo: 'complemento'; limite: string } | null;
   estadoMes(m: Pick<Mes, 'declarada' | 'fecha_pago'>): 'pendiente' | 'presentada' | 'pagada';
   avisosPendientes(hoy: string, meses: Mes[], facturas: Factura[], cfg: Cfg, cuantos?: number): Aviso[];
   icsDeclaracion(): string;

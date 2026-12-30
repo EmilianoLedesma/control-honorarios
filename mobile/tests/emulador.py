@@ -152,6 +152,15 @@ def factura_mensual():
     tocar(bajar_hasta('(?i)mensaje para tu cliente', clickable='true')); bajar_hasta('^Compartir$', clickable='true'); foto('9-mensaje')
     assert buscar('Adjunto la factura') is not None and buscar('aún no está timbrada') is not None, 'falta el mensaje o su aviso'
     yield 'el mensaje para el cliente está listo'
+    # Reabre la app para salir de la hoja y cobra desde Inicio: debe decir cuánto apartar (ISR ya retenido, IVA completo).
+    adb('shell', 'am', 'force-stop', PKG); adb('shell', 'monkey', '-p', PKG, '-c', 'android.intent.category.LAUNCHER', '1'); esperar('(?i)para apartar', 60)
+    tocar(bajar_hasta('^Cobrar$', clickable='true'))
+    esperar(r'Aparta \$2,788\.67 para el SAT\. Te quedan \$17,211\.33', 15); foto('10-cuanto-apartar')
+    tocar(esperar('(?i)^registrar$', clickable='true')); time.sleep(2)
+    cobradas = [f for f in db['facturas'] if f['fecha_cobro']]
+    assert len(cobradas) == 1 and cobradas[0]['fecha_cobro'] == hoy.isoformat(), f'el cobro no se guardó: {db["facturas"]}'
+    foto('11-inicio-con-cobro')
+    yield 'al cobrar dice cuánto apartar y lo guarda'
 
 hechos = []
 try:

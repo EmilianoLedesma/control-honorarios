@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { Alert, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import Animated, { FadeIn, FadeOut, LinearTransition } from 'react-native-reanimated';
 import { Calc } from '../lib/logic';
+import { textoApartar } from '../lib/apartar';
 import { estado, fmtFecha, money, sum, todayStr } from '../lib/format';
 import * as Haptics from 'expo-haptics';
 import { pickAndImport, Resultado } from '../lib/importXml';
@@ -22,7 +23,7 @@ const FChip = ({ t, on, onPress }: { t: string; on: boolean; onPress: () => void
 );
 
 export function FacturasScreen() {
-  const { data, saveFactura, saveCliente } = useStore();
+  const { data, getMes, saveFactura, saveCliente } = useStore();
   const [editing, setEditing] = useState<Factura | 'nueva' | null>(null);
   const [resultados, setResultados] = useState<Resultado[] | null>(null);
   const [importando, setImportando] = useState(false);
@@ -106,6 +107,7 @@ export function FacturasScreen() {
       <Sheet visible={!!cobro} onClose={() => setCobro(null)}>
         <Label>Registrar cobro</Label>
         {cobro && <Body>{cobro.cliente_nombre} · {money(cobro.total)}</Body>}
+        {cobro && /^\d{4}-\d{2}-\d{2}$/.test(fecha) && <Body style={{ fontFamily: font.semibold }}>{textoApartar(cobro, fecha, data, getMes)}</Body>}
         <Field label="Fecha del depósito (AAAA-MM-DD)" value={fecha} onChangeText={setFecha} keyboardType="numbers-and-punctuation" maxLength={10} />
         <Body muted>El ISR y el IVA se cuentan en el mes de esta fecha.</Body>
         <View style={{ flexDirection: 'row', gap: space.sm, justifyContent: 'flex-end' }}>

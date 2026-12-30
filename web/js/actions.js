@@ -230,13 +230,14 @@
     const c = Calc.config({});
     const cl = { id: 'demo-c1', nombre: 'Plantel de ejemplo (organismo público)', rfc: 'AAA010101AAA', cp: '76000', regimen: '603', uso_cfdi: 'G03', ret_isr: true, ret_iva: true, notas: '' };
     const p2 = (n) => String(n).padStart(2, '0');
+    const hace = (n) => { let m = todayStr().slice(0, 7); while (n-- > 0) m = Calc.prevMes(m); return m; };
     const fac = (i, atras, monto, cobrada) => {
       const d = new Date(); d.setDate(1); d.setMonth(d.getMonth() - atras);
       const y = d.getFullYear(), m = p2(d.getMonth() + 1);
       const mo = montos(monto, { retIsrOn: true, retIvaOn: true }, c);
       return { id: 'demo-f' + i, cliente_id: cl.id, cliente_nombre: cl.nombre, cliente_rfc: cl.rfc, folio: String(i), fecha: y + '-' + m + '-05', concepto: 'Desarrollo de software (ejemplo)', monto, iva_incluido: false, ret_isr_on: true, ret_iva_on: true, subtotal: mo.subtotal, iva: mo.iva, ret_isr: mo.retIsr, ret_iva: mo.retIva, total: mo.total, fecha_cobro: cobrada ? y + '-' + m + '-25' : null, cancelada: false, uuid_cfdi: null, origen: 'manual', notas: '', sat: { formaPago: '03', metodoPago: 'PUE', claveProd: '', claveUnidad: 'E48' } };
     };
-    return { settings: { nombre: 'Ejemplo', rfc: '', cp: '76900' }, clientes: [cl], facturas: [fac(1, 3, 23000, true), fac(2, 2, 23000, true), fac(3, 1, 23000, true), fac(4, 0, 23000, false)], meses: [] };
+    return { settings: { nombre: 'Ejemplo', rfc: '', cp: '76900' }, clientes: [cl], facturas: [fac(1, 3, 23000, true), fac(2, 2, 23000, true), fac(3, 1, 23000, true), fac(4, 0, 23000, false)], meses: [3, 2].map((n) => { const m = hace(n); return { mes: m, iva_acreditable: 0, declarada: true, fecha_presentacion: Calc.nextMes(m) + '-12', fecha_pago: Calc.nextMes(m) + '-12', monto_pagado: 1226.66, num_operacion: '' }; }) };
   }
 
   // ---------------------------------------------------------------- factura
@@ -342,10 +343,17 @@
     if (ok) { closeModal(); render(); toast('Factura guardada'); }
   }
 
+  /** Cuánto guardar de este depósito, según la fecha en que se cobró. */
+  function apartarDe(f, fecha) { return Calc.apartarDe(f, fecha, S().facturas, cfg(), { ivaAcreditable: Store.getMes(fecha.slice(0, 7)).iva_acreditable }); }
+  function textoApartar(f, fecha) {
+    const a = apartarDe(f, fecha);
+    return a > 0 ? 'Aparta <strong>' + esc(money(a)) + '</strong> para el SAT. Te quedan <strong>' + esc(money(Calc.r2(f.total - a))) + '</strong>.' : 'No tienes que apartar nada de este depósito.';
+  }
   function openCobro(id) {
     const f = S().facturas.find((x) => x.id === id); if (!f) return;
     modal('<h3>Registrar cobro</h3><p class="muted">' + esc(f.cliente_nombre) + ' · folio ' + esc(f.folio || '—') + ' · depósito ' + money(f.total) + '</p>' +
       '<form id="f-cobro" data-id="' + esc(id) + '" style="display:grid;gap:12px"><label class="field"><span>Fecha en que te pagaron</span><input id="fc-fecha" type="date" value="' + todayStr() + '" required></label>' +
+      '<p class="apartar-de" id="fc-apartar" role="status">' + textoApartar(f, todayStr()) + '</p>' +
       '<p class="hint">El ISR y el IVA se declaran en el mes en que cobras, no en el mes en que facturas.</p>' +
       '<footer><button type="button" class="btn" data-act="closeModal">Cancelar</button><button type="submit" class="btn primary">Registrar</button></footer></form>');
   }
@@ -568,6 +576,10 @@
     if (el.id === 'ff-folio') checkFolio();
   });
   document.addEventListener('input', (e) => {
+    if (e.target.id === 'fc-fecha') {
+      const f = S().facturas.find((x) => x.id === e.target.form.dataset.id);
+      if (f && e.target.value) $('#fc-apartar').innerHTML = textoApartar(f, e.target.value);
+    }
     if (e.target.closest && e.target.closest('#f-factura')) {
       const id = $('#f-factura').dataset.id;
       updatePrev(id ? S().facturas.find((x) => x.id === id) : null);
@@ -585,8 +597,9 @@
     else if (f.id === 'f-newpass') newPass(f);
     else if (f.id === 'f-cobro') {
       const fac = S().facturas.find((x) => x.id === f.dataset.id);
-      const ok = await guarded(() => Store.saveFactura(Object.assign({}, fac, { fecha_cobro: $('#fc-fecha').value || todayStr() })));
-      if (ok) { closeModal(); render(); toast('Cobro registrado'); }
+      const fecha = $('#fc-fecha').value || todayStr(), a = apartarDe(fac, fecha);
+      const ok = await guarded(() => Store.saveFactura(Object.assign({}, fac, { fecha_cobro: fecha })));
+      if (ok) { closeModal(); render(); toast(a > 0 ? 'Cobro registrado. Aparta ' + money(a) + ' para el SAT.' : 'Cobro registrado. No tienes que apartar nada.'); }
     }
   });
   document.addEventListener('keydown', (e) => {

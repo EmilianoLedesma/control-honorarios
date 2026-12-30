@@ -278,7 +278,7 @@
       '<label class="field"><span>Método de pago</span><select id="ff-metodo">' + optList(A.METODOS, sat.metodoPago || 'PUE') + '</select></label>' +
       '<label class="field"><span>Clave de producto o servicio</span><input id="ff-prod" value="' + esc(sat.claveProd || '') + '" placeholder="Búscala en el catálogo del SAT"></label>' +
       '<label class="field"><span>Clave de unidad</span><input id="ff-unidad" value="' + esc(sat.claveUnidad || 'E48') + '"></label></div>' +
-      '<p class="hint">PUE si te pagan de una sola vez. PPD obliga a emitir complemento de pago.</p></details>' +
+      '<p class="hint">PUE solo si te pagan completo antes de que termine el mes en que facturas. Si no, PPD con forma de pago 99 y un complemento cuando te paguen.</p></details>' +
       '<footer><div class="left">' + (f ? '<button type="button" class="btn" data-act="toggleCancel" data-id="' + esc(f.id) + '">' + (f.cancelada ? 'Reactivar' : 'Marcar cancelada') + '</button>' +
         '<button type="button" class="btn danger" data-act="delAsk">Eliminar</button><span id="del-confirm" hidden>¿Seguro? <button type="button" class="btn danger small" data-act="delDo" data-id="' + esc(f.id) + '">Sí, eliminar</button></span>' : '') + '</div>' +
       '<button type="button" class="btn" data-act="closeModal">Cancelar</button><button type="submit" class="btn primary">Guardar</button></footer></form>');
@@ -416,6 +416,8 @@
           subtotal: r.subtotal, iva: r.iva, ret_isr: r.retIsr, ret_iva: r.retIva, total: r.total, uuid_cfdi: r.uuid, origen: 'xml',
         });
         if (!cand) { delete row.id; row.cancelada = false; row.notas = ''; row.fecha_cobro = null; row.sat = {}; }
+        // Manda lo timbrado: de aquí salen los avisos de PUE y PPD en Inicio.
+        row.sat = Object.assign({}, row.sat, r.metodoPago ? { metodoPago: r.metodoPago } : {}, r.formaPago ? { formaPago: r.formaPago } : {});
         await Store.saveFactura(row);
         out.push({ ok: true, name: file.name, msg: (cand ? 'Se unió con tu borrador' : 'Factura agregada') + ' · depósito ' + money(r.total) + '.' + aviso });
       } catch (e) { out.push({ ok: false, name: file.name, msg: (e && e.message) || String(e) }); }
@@ -554,6 +556,7 @@
     else if (k === 'mes') { ui.mes = el.value; render(); }
     else if (k === 'anio') { ui.anio = el.value; render(); }
     else if (k === 'borr') { ui.borr = el.value; render(); }
+    else if (k === 'iva7') { await guarded(() => Store.saveSettings({ ...S().settings, iva7: el.checked ? '2027' : '' })); render(); }
     else if (k === 'ivaAcred') { await guarded(() => Store.saveMes(ui.mes, { iva_acreditable: Math.max(0, parseFloat(el.value) || 0) })); render(); }
     else if (k === 'declarada') {
       if (el.checked) await guarded(() => Store.saveMes(ui.mes, { declarada: true, fecha_presentacion: todayStr() }));

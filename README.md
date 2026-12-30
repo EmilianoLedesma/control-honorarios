@@ -113,6 +113,7 @@ Cada release (ver abajo) queda registrado en GitHub; el sitio se actualiza solo 
 ## Supuestos del cálculo
 
 - ISR RESICO sobre lo **cobrado**, sin IVA y sin deducciones, con la tabla mensual editable en Ajustes (1.00 %, 1.10 %, 1.50 %, 2.00 %, 2.50 %).
+- Resolución Miscelánea Fiscal 2027 (DOF 29-dic-2026): IVA opcional del 7 % (3.13.38 y 3.13.39, se marca en Declarar), devolución de ISR a favor (3.13.33), PUE y PPD (2.7.1.38) y complemento de pago (2.7.1.31). El ISR trimestral opcional (3.13.35) solo se menciona: la app calcula mes por mes.
 - Retención de ISR de 1.25 % cuando paga una persona moral; IVA 16 %; retención de IVA de 2/3 (10.6667 %) si aplica. Verifica qué te retienen realmente.
 - El IVA acreditable se captura a mano por mes (solo gastos de tu actividad con CFDI válido).
 - No conoce días festivos.

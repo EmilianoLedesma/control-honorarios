@@ -29,7 +29,7 @@
     const s = settings || {};
     const pick = (k) => (s[k] === undefined || s[k] === null || s[k] === '' ? DEFAULTS[k] : Number(s[k]));
     const tabla = Array.isArray(s.tabla) && s.tabla.length ? s.tabla.map((r) => [Number(r[0]), Number(r[1])]) : DEFAULTS.tabla;
-    return { iva: pick('iva'), retIsr: pick('retIsr'), retIva: pick('retIva'), limite: pick('limite'), tabla };
+    return { iva: pick('iva'), retIsr: pick('retIsr'), retIva: pick('retIva'), limite: pick('limite'), tabla, iva7: s.iva7 ? String(s.iva7) : '' };
   }
 
   /** Tope anual de RESICO para un año. Desde 2027 son 5 millones (art. 113-E LISR, DOF 13-nov-2026).
@@ -125,15 +125,33 @@
     const isrCausado = r2(ingresos * tasa / 100);
     const isrPagar = Math.max(0, r2(isrCausado - retIsr));
     const isrFavor = Math.max(0, r2(retIsr - isrCausado));
-    const ivaAcreditable = r2(num(e.ivaAcreditable));
-    const ivaNeto = r2(ivaCobrado - retIva - ivaAcreditable);
+    // Opción del 7 % (LIF 2027, art. 25, fr. XVIII; RMF 2027, 3.13.38 y 3.13.39): solo el año elegido, sobre lo cobrado
+    // gravado, sin acreditar gastos y restando el IVA retenido del mismo mes. La ley no trata el excedente como saldo a favor.
+    const iva7 = !!c.iva7 && c.iva7 === mes.slice(0, 4);
+    const base7 = r2(cobradas.reduce((a, f) => a + (num(f.iva) > 0 ? num(f.subtotal) : 0), 0));
+    const ivaCausado = iva7 ? r2(base7 * 0.07) : ivaCobrado;
+    const ivaAcreditable = iva7 ? 0 : r2(num(e.ivaAcreditable));
+    const ivaNeto = r2(ivaCausado - retIva - ivaAcreditable);
     const ivaPagar = Math.max(0, ivaNeto);
-    const ivaFavor = Math.max(0, -ivaNeto);
+    const ivaFavor = iva7 ? 0 : Math.max(0, -ivaNeto);
+    const ivaExcedente = iva7 ? Math.max(0, -ivaNeto) : 0;
     return {
       mes, cobradas, ingresos, ivaCobrado, retIsr, retIva, tasa, isrCausado, isrPagar, isrFavor,
-      ivaAcreditable, ivaPagar, ivaFavor, totalPagar: r2(isrPagar + ivaPagar),
+      iva7, base7, ivaCausado, ivaExcedente, ivaAcreditable, ivaPagar, ivaFavor, totalPagar: r2(isrPagar + ivaPagar),
       sinCobros: cobradas.length === 0,
     };
+  }
+
+  /** Qué falta con el CFDI según cómo y cuándo pagaron (RMF 2027, reglas 2.7.1.31 y 2.7.1.38). null si nada.
+   *  - 'reexpedir': es PUE y no se cobró en el mes en que se expidió: se cancela y se sustituye por una PPD.
+   *  - 'complemento': es PPD y ya se cobró: complemento de pago a más tardar el día 5 del mes siguiente al cobro. */
+  function avisoCfdi(f, hoy) {
+    if (!f || f.cancelada || !f.uuid_cfdi) return null;
+    const metodo = (f.sat || {}).metodoPago, cobro = f.fecha_cobro || null;
+    if (cobro && diasEntre(cobro, hoy) > 45) return null; // ya pasó: no se insiste con lo viejo
+    if (metodo === 'PUE' && mesDe(f.fecha) < mesDe(cobro || hoy)) return { tipo: 'reexpedir' };
+    if (metodo === 'PPD' && cobro) return { tipo: 'complemento', limite: nextMes(mesDe(cobro)) + '-05' };
+    return null;
   }
 
   /** Suma n días (negativo resta) a una fecha 'AAAA-MM-DD'. */
@@ -179,5 +197,5 @@
     ].join('\r\n');
   }
 
-  return { r2, DEFAULTS, MESES, config, topeAnual, montos, desdeNeto, tasaIsr, mesDe, nextMes, prevMes, mesLabel, fechaLarga, diasEntre, limite17, declaracion, sumaDias, estadoMes, avisosPendientes, icsDeclaracion };
+  return { r2, DEFAULTS, MESES, config, topeAnual, montos, avisoCfdi, desdeNeto, tasaIsr, mesDe, nextMes, prevMes, mesLabel, fechaLarga, diasEntre, limite17, declaracion, sumaDias, estadoMes, avisosPendientes, icsDeclaracion };
 });

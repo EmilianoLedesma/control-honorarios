@@ -11,7 +11,7 @@ vc.on('error', (...a) => errors.push(a.join(' ')));
 // Misma fecha que el borrador del mes en curso de los datos de ejemplo: un XML de otro mes no debe unirse a él.
 const HOY = new Date(), DIA5 = HOY.getFullYear() + '-' + String(HOY.getMonth() + 1).padStart(2, '0') + '-05';
 const CFDI = `<?xml version="1.0" encoding="utf-8"?>
-<cfdi:Comprobante xmlns:cfdi="http://www.sat.gob.mx/cfd/4" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" Version="4.0" Serie="A" Folio="77" Fecha="${DIA5}T10:00:00" SubTotal="23000.00" Moneda="MXN" Total="23939.16" TipoDeComprobante="I" LugarExpedicion="76900">
+<cfdi:Comprobante xmlns:cfdi="http://www.sat.gob.mx/cfd/4" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" Version="4.0" Serie="A" Folio="77" Fecha="${DIA5}T10:00:00" SubTotal="23000.00" Moneda="MXN" Total="23939.16" TipoDeComprobante="I" MetodoPago="PPD" FormaPago="99" LugarExpedicion="76900">
   <cfdi:Emisor Rfc="XAXX010101000" Nombre="PERSONA DE PRUEBA" RegimenFiscal="626"/>
   <cfdi:Receptor Rfc="AAA010101AAA" Nombre="PLANTEL DE EJEMPLO" DomicilioFiscalReceptor="76000" RegimenFiscalReceptor="603" UsoCFDI="G03"/>
   <cfdi:Conceptos><cfdi:Concepto ClaveProdServ="81111500" Cantidad="1" ClaveUnidad="E48" Descripcion="Desarrollo de software" ValorUnitario="23000.00" Importe="23000.00" ObjetoImp="02">
@@ -87,6 +87,7 @@ const CFDI = `<?xml version="1.0" encoding="utf-8"?>
   // parser directo
   const r = w.Cfdi.parse(CFDI, w.DOMParser);
   assert.deepStrictEqual([r.subtotal, r.iva, r.retIsr, r.retIva, r.total, r.folio], [23000, 3680, 287.5, 2453.34, 23939.16, 'A77']);
+  assert.strictEqual(r.metodoPago, 'PPD');
   console.log('ok - parser CFDI');
 
   // acreditable y declarada

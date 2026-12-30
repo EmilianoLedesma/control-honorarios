@@ -13,7 +13,7 @@ const texto = (d: Declaracion) => [
   `Tasa de ISR: ${d.tasa} % → ISR causado ${money(d.isrCausado)}`,
   `ISR retenido por tus clientes: ${money(d.retIsr)}`,
   d.isrFavor > 0 ? `ISR a favor: ${money(d.isrFavor)}` : `ISR a pagar: ${money(d.isrPagar)}`,
-  `IVA cobrado: ${money(d.ivaCobrado)} | IVA retenido: ${money(d.retIva)} | IVA acreditable: ${money(d.ivaAcreditable)}`,
+  `IVA cobrado: ${money(d.ivaCobrado)} | IVA retenido: ${money(d.retIva)} | ${d.iva7 ? `Opción del 7 %: ${money(d.ivaCausado)}` : `IVA acreditable: ${money(d.ivaAcreditable)}`}`,
   d.ivaFavor > 0 ? `IVA a favor: ${money(d.ivaFavor)}` : `IVA a pagar: ${money(d.ivaPagar)}`,
   `TOTAL A PAGAR: ${money(d.totalPagar)}`,
   `Fecha límite: ${Calc.fechaLarga(Calc.limite17(d.mes).fecha)}`,
@@ -85,9 +85,10 @@ export function DeclararScreen({ mes: mesIn }: { mes: string | null }) {
       <Card>
         <Label>IVA</Label>
         <Line t="IVA de lo cobrado" v={money(d.ivaCobrado)} />
+        {d.iva7 && <Line t={`Opción del 7 % sobre ${money(d.base7)}`} v={money(d.ivaCausado)} />}
         <Line t="Menos: IVA que te retuvieron" v={`− ${money(d.retIva)}`} />
-        <Field label="Menos: IVA acreditable de tus gastos ($)" value={acred} onChangeText={setAcred} keyboardType="decimal-pad"
-          onEndEditing={() => guardar({ iva_acreditable: Math.max(0, parseFloat(acred) || 0) })} />
+        {!d.iva7 && <Field label="Menos: IVA acreditable de tus gastos ($)" value={acred} onChangeText={setAcred} keyboardType="decimal-pad"
+          onEndEditing={() => guardar({ iva_acreditable: Math.max(0, parseFloat(acred) || 0) })} />}
         <Line total t={d.ivaFavor > 0 ? 'IVA a favor' : 'IVA a pagar'} v={money(d.ivaFavor > 0 ? d.ivaFavor : d.ivaPagar)} />
       </Card>
 
@@ -99,13 +100,13 @@ export function DeclararScreen({ mes: mesIn }: { mes: string | null }) {
       <Cumplimiento key={mes} md={md} totalPagar={d.totalPagar} onSave={guardar} />
       <Button title="Compartir resumen" onPress={() => Share.share({ message: texto(d) })} />
 
-      {d.isrFavor > 0 && <Body muted>Te retuvieron más ISR del que causaste este mes. Ese saldo a favor se puede aplicar contra pagos siguientes; confirma en el portal cómo lo toma el SAT.</Body>}
-      <Body muted>IVA acreditable: solo cuenta el IVA de gastos de tu actividad con factura (CFDI) y que sí pagaste. Con RESICO no hay deducciones para el ISR. Si tienes dudas, pregunta a un contador.</Body>
+      {d.isrFavor > 0 && <Body muted>Te retuvieron más ISR del que causaste. Puedes pedir la devolución al mes siguiente, o juntar todo lo del año y pedirlo desde el 17 de enero (regla 3.13.33).</Body>}
+      {d.iva7 ? <Body muted>Usas la opción del 7 % de IVA en {mes.slice(0, 4)}, así que el IVA de tus gastos no se resta. Se cambia en la versión web, en Declarar.</Body> : <Body muted>IVA acreditable: solo cuenta el IVA de gastos de tu actividad con factura (CFDI) y que sí pagaste. Con RESICO no hay deducciones para el ISR. Si tienes dudas, pregunta a un contador.</Body>}
 
       <Seccion titulo="Cómo presentarla en el portal del SAT">
         {['Entra con tu RFC y contraseña al portal del SAT, sección Declaraciones.',
           'Elige el pago provisional mensual de ISR de RESICO. El SAT precarga tus facturas emitidas: compara sus ingresos con los de arriba.',
-          'Presenta también la declaración de IVA del mismo mes.',
+          d.iva7 ? 'Contesta SI a “¿Deseas aplicar la opción de declarar el IVA al 7%?”: el IVA va en esa misma declaración.' : 'Presenta también la declaración de IVA del mismo mes.',
           'Si sale cantidad a pagar, el portal te da una línea de captura para pagar en banca en línea. Guarda el acuse.',
           'Regresa aquí, marca la declaración como presentada y registra tu pago.'].map((t, i) => <Body key={i}>{i + 1}. {t}</Body>)}
         <Body muted>Los nombres exactos del menú cambian de vez en cuando. Esta herramienta es un apoyo de control, no una asesoría fiscal.</Body>

@@ -40,6 +40,7 @@ export async function pickAndImport(api: Api): Promise<Resultado[] | null> {
         folio: r.folio || cand?.folio || '', fecha: r.fecha, concepto: r.concepto || cand?.concepto || '',
         monto: r.subtotal, iva_incluido: false, ret_isr_on: r.retIsr > 0, ret_iva_on: r.retIva > 0,
         subtotal: r.subtotal, iva: r.iva, ret_isr: r.retIsr, ret_iva: r.retIva, total: r.total, uuid_cfdi: r.uuid, origen: 'xml',
+        sat: { ...(base.sat ?? {}), ...(r.metodoPago ? { metodoPago: r.metodoPago } : {}), ...(r.formaPago ? { formaPago: r.formaPago } : {}) },
       });
       if (cand) { const i = facturas.findIndex((f) => f.id === cand.id); facturas[i] = saved; } else facturas.push(saved);
       out.push({ name: a.name, ok: true, msg: `${cand ? 'Se unió con tu borrador' : 'Factura agregada'} · depósito ${money(r.total)}.${aviso}` });

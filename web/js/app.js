@@ -98,6 +98,11 @@
         '<span class="muted">Igual que la de ' + esc(mesCorto(mesDe(p.base.fecha))) + ': ' + esc(money(p.base.subtotal)) + ' más IVA, te depositan ' + esc(money(p.base.total)) + '.</span></div>' +
         '<button class="btn primary" data-act="repetir" data-id="' + esc(p.base.id) + '">Preparar factura</button></div>').join('') + '</section>';
     }
+    // Facturas timbradas a las que les falta algo según cómo pagaron (PUE sin cobrar en su mes, o complemento de una PPD).
+    const cfdi = fs.map((f) => ({ f, a: Calc.avisoCfdi(f, todayStr()) })).filter((x) => x.a).slice(0, 3);
+    if (cfdi.length) h += '<section class="toca" aria-label="Revisa tus facturas">' + cfdi.map(({ f, a }) => '<div class="toca-item"><div><span class="eyebrow">' + (a.tipo === 'reexpedir' ? 'Factura por sustituir' : 'Falta el complemento de pago') + '</span>' +
+      '<strong class="t1">' + esc((f.folio ? '#' + f.folio + ' · ' : '') + f.cliente_nombre) + '</strong><span class="muted">' + textoCfdi(f, a) + '</span></div>' +
+      '<button class="btn" data-act="editFactura" data-id="' + esc(f.id) + '">Ver factura</button></div>').join('') + '</section>';
     h += '<div class="stats">' +
       '<div class="stat"><span class="lbl">Cobrado en ' + esc(mesLabel(mes).split(' de ')[0]) + '</span><span class="big num">' + esc(money(dec.ingresos)) + '</span><span class="sub">' + dec.cobradas.length + ' cobro(s), sin IVA</span></div>' +
       '<div class="stat"><span class="lbl">Por cobrar</span><span class="big num">' + esc(money(sum(pend, 'total'))) + '</span><span class="sub">' + pend.length + ' factura(s), neto</span></div>' +
@@ -148,6 +153,13 @@
     return h;
   }
 
+  /** Qué hacer con una factura según Calc.avisoCfdi. */
+  function textoCfdi(f, a) {
+    return a.tipo === 'reexpedir'
+      ? 'Es PUE y no te pagaron en ' + esc(mesLabel(mesDe(f.fecha)).split(' de ')[0]) + '. Cancélala en el SAT y emite otra como PPD con forma de pago 99, relacionada como sustitución. Después márcala aquí como cancelada e importa la nueva.'
+      : 'Es PPD y ya te pagaron. Emite el complemento de pago en el SAT a más tardar el ' + esc(fechaLarga(a.limite)) + '.';
+  }
+
   // ---------------------------------------------------------------- Declaración
   function mesesDisponibles() {
     const hoyMes = todayStr().slice(0, 7);
@@ -164,7 +176,7 @@
       'Tasa de ISR: ' + d.tasa + ' % → ISR causado ' + money(d.isrCausado),
       'ISR retenido por tus clientes: ' + money(d.retIsr),
       d.isrFavor > 0 ? 'ISR a favor: ' + money(d.isrFavor) : 'ISR a pagar: ' + money(d.isrPagar),
-      'IVA cobrado: ' + money(d.ivaCobrado) + ' | IVA retenido: ' + money(d.retIva) + ' | IVA acreditable: ' + money(d.ivaAcreditable),
+      'IVA cobrado: ' + money(d.ivaCobrado) + ' | IVA retenido: ' + money(d.retIva) + (d.iva7 ? ' | Opción del 7 %: ' + money(d.ivaCausado) : ' | IVA acreditable: ' + money(d.ivaAcreditable)),
       d.ivaFavor > 0 ? 'IVA a favor: ' + money(d.ivaFavor) : 'IVA a pagar: ' + money(d.ivaPagar),
       'TOTAL A PAGAR: ' + money(d.totalPagar),
       'Fecha límite: ' + fechaLarga(lim.fecha)].join('\n');
@@ -209,21 +221,26 @@
       line(d.isrFavor > 0 ? 'ISR a favor' : 'ISR a pagar', money(d.isrFavor > 0 ? d.isrFavor : d.isrPagar), 'total') + '</div></div>' +
       '<div><h3>IVA</h3><div class="calc">' +
       line('IVA de lo cobrado', money(d.ivaCobrado)) +
+      (d.iva7 ? line('Opción del 7 % sobre ' + money(d.base7), money(d.ivaCausado)) : '') +
       line('Menos: IVA que te retuvieron', '− ' + money(d.retIva)) +
-      '<div class="line"><label for="ivaAcred">Menos: IVA acreditable de tus gastos</label><input id="ivaAcred" class="num" style="max-width:130px;text-align:right" type="number" min="0" step="0.01" value="' + (Number(md.iva_acreditable) || 0) + '" data-chg="ivaAcred"></div>' +
+      (d.iva7 ? '' :
+      '<div class="line"><label for="ivaAcred">Menos: IVA acreditable de tus gastos</label><input id="ivaAcred" class="num" style="max-width:130px;text-align:right" type="number" min="0" step="0.01" value="' + (Number(md.iva_acreditable) || 0) + '" data-chg="ivaAcred"></div>') +
       line(d.ivaFavor > 0 ? 'IVA a favor' : 'IVA a pagar', money(d.ivaFavor > 0 ? d.ivaFavor : d.ivaPagar), 'total') + '</div></div></div>' +
       '<div class="tile"><span class="lbl">Total a pagar al SAT por ' + esc(mesLabel(mes)) + '</span><span class="big num">' + money(d.totalPagar) + '</span></div>' +
       '<div class="row"><button class="btn" data-act="copiarDecl" data-mes="' + mes + '">Copiar resumen</button>' +
       '<button class="btn" data-act="ics">Agregar recordatorio al calendario</button></div>' + cumplimiento;
-    if (d.isrFavor > 0) h += '<div class="callout">Te retuvieron más ISR del que causaste este mes. Ese saldo a favor se puede aplicar contra pagos siguientes; confirma en el portal cómo lo toma el SAT.</div>';
-    h += '<div class="callout warn">IVA acreditable: solo cuenta el IVA de gastos de tu actividad con factura (CFDI) y que sí pagaste. Si tienes dudas, pregunta a un contador. Con RESICO no hay deducciones para el ISR.</div></section>';
+    if (d.isrFavor > 0) h += '<div class="callout">Te retuvieron más ISR del que causaste. Puedes pedir la devolución al mes siguiente, o juntar todo lo del año y pedirlo desde el 17 de enero (regla 3.13.33).</div>';
+    if (d.iva7) h += '<div class="callout">Usas la opción del 7 % de IVA en ' + esc(mes.slice(0, 4)) + ', así que el IVA de tus gastos no se resta.' + (d.ivaExcedente ? ' Te retuvieron ' + esc(money(d.ivaExcedente)) + ' más que el 7 %; la ley no dice si se recupera, pregúntalo a un contador.' : '') + '</div></section>';
+    else h += '<div class="callout warn">IVA acreditable: solo cuenta el IVA de gastos de tu actividad con factura (CFDI) y que sí pagaste. Si tienes dudas, pregunta a un contador. Con RESICO no hay deducciones para el ISR.</div></section>';
 
     h += '<section class="panel"><h3>Cómo presentarla en el portal del SAT</h3><ol class="steps">' +
       '<li>Entra con tu RFC y contraseña al portal del SAT, sección Declaraciones.</li>' +
       '<li>Elige el pago provisional mensual de ISR de RESICO. El SAT precarga tus facturas emitidas: compara sus ingresos con la columna “Honorario” de arriba.</li>' +
-      '<li>Presenta también la declaración de IVA del mismo mes.</li>' +
+      (mes.slice(0, 4) === '2027' ? '<li>Al entrar a la de ISR, el SAT pregunta “¿Deseas aplicar la opción de declarar el IVA al 7%?”. ' + (d.iva7 ? 'Elige <strong>SI</strong>: el IVA va en esa misma declaración.' : 'Decide antes de contestar: si eliges SI, no puedes cambiar en todo el año.') + '</li>' : '') +
+      (d.iva7 ? '' : '<li>Presenta también la declaración de IVA del mismo mes.</li>') +
       '<li>Si sale cantidad a pagar, el portal te da una línea de captura para pagar en banca en línea. Guarda el acuse.</li>' +
       '<li>Regresa aquí, marca la declaración como presentada y registra tu pago.</li></ol>' +
+      (mes.slice(0, 4) === '2027' ? '<p class="hint">En 2027 también puedes declarar el ISR cada trimestre (regla 3.13.35), pero el IVA sigue siendo mensual. Esta app calcula mes por mes.</p>' : '') +
       '<p class="hint">Los nombres exactos del menú cambian de vez en cuando. Esta herramienta es un apoyo de control, no una asesoría fiscal.</p></section>';
     h += historial;
     h += vIva7();
@@ -238,13 +255,14 @@
     const r = Anual.comparaIva7(S().facturas, S().meses, cfg()); if (!r) return '';
     const dif = r.diferencia, cuando = r.ejemplo ? 'Con una factura como la última que registraste' : 'Con lo que llevas cobrado en 2027 (' + r.meses + (r.meses === 1 ? ' mes' : ' meses') + ')';
     return '<section class="panel" id="iva7"><header><h2>IVA opcional del 7 % en 2027</h2></header>' +
+      '<label class="check"><input type="checkbox" data-chg="iva7"' + (cfg().iva7 === '2027' ? ' checked' : '') + '><span>Ya elegí el 7 % en mi declaración del SAT de 2027</span></label>' +
       '<p>' + cuando + ', ' + (dif > 0 ? 'pagarías <strong>' + esc(money(dif)) + ' menos</strong> de IVA con la opción nueva.' : dif < 0 ? 'pagarías <strong>' + esc(money(-dif)) + ' más</strong> con la opción nueva.' : 'pagarías lo mismo con las dos formas.') + '</p>' +
       '<div class="calc"><div class="line"><span>IVA normal (16 % menos retenido y gastos)</span><span class="num">' + esc(money(r.normal)) + '</span></div>' +
       '<div class="line"><span>Opción del 7 % (menos retenido, sin restar gastos)</span><span class="num">' + esc(money(r.opcion)) + '</span></div></div>' +
       (r.excedente ? '<p class="hint">Te retienen ' + esc(money(r.excedente)) + ' más que el 7 %. La ley no dice si ese excedente se recupera: pregúntalo antes de elegir.</p>' : '') +
       (r.ejemplo ? '<p class="hint">El ejemplo no incluye IVA de tus gastos. Si tienes gastos con IVA, la ventaja baja.</p>' : '') +
-      '<details><summary>Qué debes saber antes de elegir</summary><ul><li>Tus facturas no cambian: sigues cobrando el IVA del 16 %.</li><li>Se elige con un aviso al SAT dentro de los 30 días siguientes a tu primer cobro de 2027, y no puedes cambiar en el año.</li><li>Al 21 de diciembre de 2026 el SAT no había publicado cómo presentar el aviso. Revísalo con tu contador.</li><li>Fundamento: Ley de Ingresos de la Federación 2027, artículo 25, fracción XVIII.</li></ul></details>' +
-      '<p class="hint">Esta comparación no cambia tus declaraciones en la app, que usan el IVA normal.</p></section>';
+      '<details><summary>Qué debes saber antes de elegir</summary><ul><li>Tus facturas no cambian: sigues cobrando el IVA del 16 %.</li><li>Se elige en la primera declaración de ISR del año, contestando SI a la pregunta del 7 %. No puedes cambiar durante 2027.</li><li>La Ley de Ingresos pide además un aviso dentro de los 30 días siguientes a tu primer cobro del año, y la regla no aclara si la declaración lo sustituye. Pregúntalo a tu contador y guarda el acuse.</li><li>Fundamento: Ley de Ingresos de la Federación 2027, artículo 25, fracción XVIII, y Resolución Miscelánea Fiscal 2027, reglas 3.13.38 y 3.13.39.</li></ul></details>' +
+      '<p class="hint">Marca la casilla solo cuando ya lo hayas elegido en el SAT: cambia el cálculo de tus declaraciones de 2027 en la app.</p></section>';
   }
 
   // ---------------------------------------------------------------- Resumen del año
@@ -259,10 +277,11 @@
     const t = r.tot;
     return '<section class="panel anual" id="anual"><header><h2>Resumen del año</h2><label class="field no-print"><span>Año</span><select data-chg="anio">' +
       lista.map((a) => '<option value="' + a + '"' + (a === ui.anio ? ' selected' : '') + '>' + a + '</option>').join('') + '</select></label></header>' +
-      '<p class="muted">Lo cobrado, el IVA y las retenciones de cada mes de ' + esc(ui.anio) + '. Es lo que suele pedir tu contador.</p>' +
+      '<p class="muted">Lo cobrado, el IVA y las retenciones de cada mes de ' + esc(ui.anio) + '. Es lo que suele pedir tu contador. En RESICO tus pagos mensuales son definitivos y no presentas anual por estos ingresos (regla 3.13.7); si además tienes sueldo u otros ingresos, revísalo aparte.</p>' +
       ((S().settings.nombre || S().settings.rfc) ? '<p class="solo-print">' + esc([S().settings.nombre, S().settings.rfc].filter(Boolean).join(' · ')) + '</p>' : '') +
       (r.hayCobros ? '<div class="tabla-wrap" role="region" aria-label="Resumen mensual de ' + esc(ui.anio) + '" tabindex="0"><table class="tabla-anual"><thead><tr><th scope="col">Mes</th><th scope="col" class="num">Cobros</th><th scope="col" class="num">Ingresos sin IVA</th><th scope="col" class="num">IVA cobrado</th><th scope="col" class="num">ISR retenido</th><th scope="col" class="num">IVA retenido</th><th scope="col" class="num">IVA acreditable</th><th scope="col" class="num">ISR a pagar</th><th scope="col" class="num">IVA a pagar</th><th scope="col">Declaración</th></tr></thead><tbody>' + filas +
         '</tbody><tfoot><tr><th scope="row">Total ' + esc(ui.anio) + '</th><td class="num">' + t.cobros + '</td>' + cel(t.ingresos) + cel(t.ivaCobrado) + cel(t.retIsr) + cel(t.retIva) + cel(t.ivaAcreditable) + cel(t.isrPagar) + cel(t.ivaPagar) + '<td></td></tr></tfoot></table></div>' +
+        (t.isrFavor ? '<p class="hint">Llevas ' + esc(money(t.isrFavor)) + ' de ISR a favor en ' + esc(ui.anio) + '. Puedes pedir la devolución de todo junto desde el 17 de enero de ' + (Number(ui.anio) + 1) + ' (regla 3.13.33).</p>' : '') +
         (t.porCobrar ? '<p class="hint">Además tienes ' + esc(money(t.porCobrar)) + ' facturados en ' + esc(ui.anio) + ' que todavía no cobras. No cuentan para impuestos hasta que los cobres.</p>' : '') +
         '<div class="row no-print"><button class="btn" data-act="anualCsv">Descargar CSV</button><button class="btn" data-act="anualPrint">Imprimir o guardar PDF</button></div>'
         : '<div class="empty"><p>No hay cobros registrados en ' + esc(ui.anio) + '. Cuando registres cobros, aquí verás el año completo.</p></div>') + '</section>';
@@ -306,7 +325,7 @@
       '</div><div class="sheet-group">' + grupo('Totales que debe mostrar') +
       row('Subtotal', f.subtotal.toFixed(2)) + row('Total (lo que te depositan)', f.total.toFixed(2)) +
       '</div></div><div class="row"><button class="btn" data-act="editFactura" data-id="' + esc(f.id) + '">Editar datos</button><button class="btn primary" data-act="importXml">Ya la timbré: importar el XML</button></div>';
-    if (metodo === 'PPD') h += '<div class="callout warn">Con PPD tendrás que emitir un complemento de pago cuando te paguen. Si te pagan en una sola exhibición, usa PUE.</div>';
+    h += '<div class="callout">' + (metodo === 'PPD' ? 'Con PPD usa forma de pago 99. Cuando te paguen, emite el complemento de pago a más tardar el día 5 del mes siguiente.' : 'PUE es solo si te pagan completo antes de que termine el mes en que facturas. Si tu cliente suele tardar más, usa PPD.') + '</div>';
     h += '</section>';
     return h.replace('%%TODO%%', () => esc(L.join('\n').trim()));
   }

@@ -73,7 +73,7 @@
     factura: { cliente_nombre: txt, cliente_rfc: txt, folio: txt, fecha, concepto: txt, monto: numero, iva_incluido: si, ret_isr_on: si, ret_iva_on: si, subtotal: numero, iva: numero, ret_isr: numero, ret_iva: numero, total: numero, fecha_cobro: fecha, cancelada: si, uuid_cfdi: oNulo, origen: (v) => (v === 'xml' ? 'xml' : 'manual'), notas: txt, sat: (v) => tomar('sat', v) },
     sat: { formaPago: txt, metodoPago: txt, claveProd: txt, claveUnidad: txt },
     mes: { mes: txt, iva_acreditable: numero, declarada: si, fecha_presentacion: fecha, fecha_pago: fecha, monto_pagado: (v) => (v == null || v === '' ? null : numero(v)), num_operacion: oNulo },
-    ajustes: { nombre: txt, rfc: txt, cp: txt, limite: numero, iva: numero, retIsr: numero, retIva: numero, tabla: (v) => (Array.isArray(v) ? v.filter(Array.isArray).map((r) => [numero(r[0]), numero(r[1])]) : []) },
+    ajustes: { iva7: (v) => (/^\d{4}$/.test(txt(v)) ? txt(v) : ''), nombre: txt, rfc: txt, cp: txt, limite: numero, iva: numero, retIsr: numero, retIva: numero, tabla: (v) => (Array.isArray(v) ? v.filter(Array.isArray).map((r) => [numero(r[0]), numero(r[1])]) : []) },
   };
   /** Copia de una fila solo con las columnas conocidas y con su tipo correcto (sin id, user_id ni fechas del servidor). */
   function tomar(tipo, row) {

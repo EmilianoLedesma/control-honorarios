@@ -542,3 +542,11 @@ body.sin-sesion .top { position: absolute; left: 0; top: 0; background: transpar
 
 /* ---------- Verificación anti-bots (Turnstile), solo si está configurada ---------- */
 .captcha { min-height: 65px; display: flex; align-items: center; justify-content: center; font-size: .9rem; color: var(--muted); }
+
+/* de lo depositado, qué parte es del SAT (naranja) y cuál es tuya */
+.reparto { display: grid; gap: 8px; width: 100%; }
+.reparto-b { height: 10px; border-radius: 99px; background: #f3f0ee; overflow: hidden; display: flex; }
+.reparto-b i { background: var(--orbit); }
+.hero .reparto p { max-width: none; } .reparto strong { color: var(--hero-ink); font-weight: 600; }
+.apartar-de { background: var(--accent-soft); border-radius: 24px; padding: 14px 18px; font-size: 1.05rem; }
+#toast { width: max-content; max-width: min(calc(100vw - 32px), 460px); }

@@ -28,7 +28,7 @@
   <div class="prog" aria-hidden="true"></div>
   <header class="bar"><div class="wrap">
     <a class="logo" href="./"><i aria-hidden="true"></i>Diecisiete</a>
-    <nav aria-label="Secciones"><a href="#funciones">Qué hace</a><a href="#como">Cómo funciona</a><a href="#privacidad">Privacidad</a><a href="#preguntas">Preguntas</a></nav>
+    <nav aria-label="Secciones"><a href="#calculadora">Calcula</a><a href="#funciones">Qué hace</a><a href="#como">Cómo funciona</a><a href="#cambios-2027">2027</a><a href="#preguntas">Preguntas</a></nav>
     <a class="btn dark" href="app/">Entrar</a>
   </div></header>
 
@@ -47,14 +47,45 @@
       </div>
     </div>
 
+    <section id="calculadora"><div class="wrap">
+      <div class="head"><span class="eyebrow">Haz la cuenta</span><h2>¿Cuánto te queda de lo que cobras?</h2><p>Escribe lo que cobras al mes y mira qué parte es tuya y qué parte le toca al SAT. No se guarda nada.</p></div>
+      <div class="calcu">
+        <form class="calcu-in" id="calcu">
+          <label class="campo" for="c-monto"><span>Honorarios al mes, sin IVA</span><span class="monto"><i aria-hidden="true">$</i><input id="c-monto" type="text" inputmode="decimal" value="20,000" autocomplete="off" maxlength="12" aria-describedby="c-msg"></span></label>
+          <p class="campo-msg" id="c-msg" role="alert"></p>
+          <fieldset><legend>¿Quién te paga?</legend>
+            <div class="opc"><label><input type="radio" name="quien" value="pm" checked><span>Empresa o institución</span></label><label><input type="radio" name="quien" value="pf"><span>Una persona</span></label></div>
+          </fieldset>
+          <label class="sw" id="c-riva-w"><input type="checkbox" id="c-riva"><span><b>También me retienen IVA</b><small>Dos tercios del IVA. Pregúntalo a quien te paga.</small></span></label>
+          <label class="sw"><input type="checkbox" id="c-siete"><span><b>Usar la opción del 7 % de IVA</b><small>Nueva y opcional en 2027. No permite restar gastos.</small></span></label>
+        </form>
+        <div class="calcu-out">
+          <p class="eyebrow">Te quedan al mes</p>
+          <output class="cifra" id="c-libre" for="c-monto c-riva c-siete">$19,750.00</output>
+          <div class="parte" aria-hidden="true"><i id="c-barra" style="width:13.94%"></i></div>
+          <dl>
+            <div><dt>Te depositan</dt><dd id="c-dep">$22,950.00</dd></div>
+            <div><dt>Pagas de ISR</dt><dd id="c-isr">$0.00</dd></div>
+            <div><dt>Pagas de IVA</dt><dd id="c-iva">$3,200.00</dd></div>
+          </dl>
+          <p class="calcu-nota" id="c-nota">Con la opción del 7 % te quedarían $1,800.00 más.</p>
+          <a class="btn signal" href="app/?registro=1">Llevar mi cuenta real</a>
+        </div>
+      </div>
+      <p class="note">Cálculo con las reglas de 2027 para RESICO, un solo pago al mes y sin gastos con factura. Es una estimación, no asesoría fiscal.</p>
+    </div></section>
+
     <section id="funciones"><div class="wrap">
-      <div class="head"><span class="eyebrow">Qué hace</span><h2>Lo que necesitas cada mes, nada más.</h2><p>Pensada para quien acaba de empezar a emitir facturas y no quiere perderse entre porcentajes.</p></div>
+      <div class="head"><span class="eyebrow">Qué hace</span><h2>Lo que necesitas cada mes.</h2><p>Para quien empieza a emitir facturas y no quiere perderse entre porcentajes.</p></div>
       <div class="grid">
         <article class="card big"><span class="ico"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v18M17 7.5c0-1.9-2.2-3-5-3s-5 1.1-5 3 2.2 2.8 5 3.5 5 1.6 5 3.5-2.2 3-5 3-5-1.1-5-3"/></svg></span><h3>Cuánto apartar</h3><p>Al abrir la app ves el monto del mes: ISR más IVA, con la fecha límite y los días que faltan. Si el 17 cae en fin de semana, lo recorre al lunes.</p></article>
         <article class="card"><span class="ico"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 6h12M8 12h12M8 18h12M4 6h.01M4 12h.01M4 18h.01"/></svg></span><h3>Facturas y cobros</h3><p>Lleva qué facturaste, qué ya te pagaron y qué sigue pendiente. En RESICO el ISR se calcula sobre lo cobrado, y aquí se ve así.</p></article>
         <article class="card"><span class="ico"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8zM14 3v5h5M9 13h6M9 17h6"/></svg></span><h3>Importa tu XML</h3><p>Sube el XML timbrado y los montos quedan exactos, con sus retenciones reales. Si hay XML, manda el XML.</p></article>
         <article class="card"><span class="ico"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="8" y="3" width="12" height="14" rx="2"/><path d="M16 17v2a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V9a2 2 0 0 1 2-2h2"/></svg></span><h3>Borrador para el facturador</h3><p>Datos listos para copiar al facturador gratuito del SAT, campo por campo, para que no se te pase nada.</p></article>
         <article class="card"><span class="ico"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3M4.9 4.9l2.1 2.1M17 17l2.1 2.1M19.1 4.9 17 7M7 17l-2.1 2.1"/></svg></span><h3>Retenciones por cliente</h3><p>No todos retienen igual: unos solo ISR, otros también IVA. Lo configuras por cliente y no se supone nada.</p></article>
+        <article class="card"><span class="ico"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 12a8 8 0 0 1 14-5.3L20 9M20 4v5h-5M20 12a8 8 0 0 1-14 5.3L4 15M4 20v-5h5"/></svg></span><h3>Repite la del mes pasado</h3><p>Si facturas lo mismo cada mes, la app te avisa cuando toca y deja la nueva lista, con el mes del concepto ya cambiado.</p></article>
+        <article class="card"><span class="ico"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4 2.8 20h18.4zM12 10v4M12 17h.01"/></svg></span><h3>Avisos a tiempo</h3><p>Te dice si una factura no se pagó en su mes y hay que sustituirla, o si falta el complemento de pago.</p></article>
+        <article class="card"><span class="ico"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/></svg></span><h3>El año completo</h3><p>Ingresos, IVA y retenciones de cada mes en una tabla que puedes descargar o imprimir para tu contador.</p></article>
       </div>
       <div class="desk"><img src="img/escritorio.webp" alt="La app en escritorio: monto a apartar del mes, cobros y avance contra el tope anual" width="2560" height="1600" loading="lazy"></div>
     </div></section>
@@ -67,6 +98,17 @@
         <li><h3>Marca cuando te paguen</h3><p>El cobro es lo que cuenta para el mes en RESICO.</p></li>
         <li><h3>Declara con el número listo</h3><p>Copia el resumen, presenta en el portal del SAT y marca el mes como pagado.</p></li>
       </ol>
+    </div></section>
+
+    <section id="cambios-2027"><div class="wrap">
+      <div class="head"><span class="eyebrow">Reglas al día</span><h2>Lo que cambia para RESICO en 2027.</h2><p>La app ya usa estas reglas. Esto es lo que significan para ti.</p></div>
+      <dl class="cambios">
+        <div><dt>El tope sube a 5 millones</dt><dd>Puedes seguir en RESICO mientras cobres hasta 5 millones de pesos al año. Antes eran 3.5.</dd></div>
+        <div><dt>Puedes pagar 7 % de IVA</dt><dd>En tus facturas sigues cobrando 16 %. Lo eliges en tu primera declaración del año y no puedes cambiar hasta el siguiente.</dd></div>
+        <div><dt>El ISR puede ser trimestral</dt><dd>Es opcional. El IVA se sigue declarando cada mes, y la app calcula mes por mes.</dd></div>
+        <div><dt>Más tiempo para la e.firma</dt><dd>En RESICO, tener e.firma y buzón tributario deja de ser urgente: el plazo pasa al 1 de enero de 2028.</dd></div>
+      </dl>
+      <p class="note">Fuentes: Ley del ISR, artículo 113-E; Ley de Ingresos de la Federación 2027, artículo 25; Resolución Miscelánea Fiscal 2027, reglas 3.13.35 y 3.13.38 y transitorio décimo octavo.</p>
     </div></section>
 
     <section id="privacidad"><div class="wrap"><div class="priv">
@@ -84,6 +126,8 @@
       <details><summary>¿Reemplaza a mi contador?</summary><p>No. Es una herramienta de control y cálculo personal. No es asesoría fiscal; si tu situación tiene casos especiales, consulta a un contador.</p></details>
       <details><summary>¿Timbra mis facturas o se conecta al SAT?</summary><p>No. El facturador gratuito del SAT no ofrece conexión para apps. Aquí preparas los datos, timbras en el portal del SAT y luego importas el XML para que los montos queden exactos.</p></details>
       <details><summary>¿Qué tasas usa?</summary><p>La tabla mensual de ISR de RESICO para personas físicas, IVA al 16 % y retención de ISR de 1.25 % cuando te paga una persona moral. Las tasas se pueden ajustar en la app si el SAT las actualiza. La retención de IVA no se asume: depende del cliente y del servicio.</p></details>
+      <details><summary>¿Tengo que presentar declaración anual?</summary><p>Por tus ingresos de RESICO, no: los pagos mensuales son definitivos (regla 3.13.7 de la Resolución Miscelánea Fiscal 2027). Si además tienes sueldo u otros ingresos, revísalo aparte.</p></details>
+      <details><summary>¿Facturo con PUE o con PPD?</summary><p>PUE si te van a pagar completo antes de que termine el mes en que facturas. Si te pagan después, PPD, y cuando recibas el dinero emites un complemento de pago a más tardar el día 5 del mes siguiente.</p></details>
       <details><summary>¿Funciona en el celular?</summary><p>Sí. Se usa desde el navegador y se puede instalar en la pantalla de inicio. También se trabaja en una app nativa para Android.</p></details>
       <details><summary>¿Cuánto cuesta?</summary><p>Por ahora es un proyecto personal de uso gratuito.</p></details>
     </div></section>
@@ -102,7 +146,7 @@
         <a class="btn signal" href="app/?registro=1">Crear mi cuenta</a>
       </div>
       <nav class="foot-cols" aria-label="Pie de página">
-        <div><h3>Producto</h3><a href="#funciones">Qué hace</a><a href="#como">Cómo funciona</a><a href="#preguntas">Preguntas</a></div>
+        <div><h3>Producto</h3><a href="#calculadora">Calculadora</a><a href="#funciones">Qué hace</a><a href="#como">Cómo funciona</a><a href="#preguntas">Preguntas</a></div>
         <div><h3>La app</h3><a href="app/">Entrar</a><a href="app/?registro=1">Crear cuenta</a><a href="app/?demo=1">Ver ejemplo</a></div>
         <div><h3>Proyecto</h3><a href="privacidad/">Aviso de privacidad</a><a href="borrar-cuenta/">Borrar mi cuenta</a><a href="https://github.com/EmilianoLedesma/control-honorarios" rel="noopener">Código en GitHub</a></div>
       </nav>
@@ -117,11 +161,13 @@
   // Respaldo para navegadores sin animaciones por scroll en CSS: IntersectionObserver
   (function () {
     if (CSS.supports('animation-timeline', 'view()') || matchMedia('(prefers-reduced-motion: reduce)').matches || !('IntersectionObserver' in window)) return;
-    var els = document.querySelectorAll('.head, .card, .pasos li, .priv, .desk, details, .final > *');
+    var els = document.querySelectorAll('.head, .calcu, .card, .pasos li, .cambios > div, .priv, .desk, details, .final > *');
     document.documentElement.classList.add('io');
     var io = new IntersectionObserver(function (es) { es.forEach(function (e) { if (e.isIntersecting) { e.target.classList.add('in'); io.unobserve(e.target); } }); }, { threshold: .15 });
     els.forEach(function (el, i) { el.style.transitionDelay = ((i % 4) * 70) + 'ms'; io.observe(el); });
   })();
   </script>
+<script src="js/calc.js" defer></script>
+<script src="js/landing.js" defer></script>
 </body>
 </html>

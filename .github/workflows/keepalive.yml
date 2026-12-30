@@ -4,7 +4,7 @@
 name: keepalive
 on:
   schedule:
-    - cron: '17 13 * * 1,4'
+    - cron: '17 13 * * *' # diario: con dos veces por semana, Supabase se pausó el 28-dic-2026
   workflow_dispatch:
 jobs:
   ping:

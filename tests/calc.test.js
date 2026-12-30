@@ -194,4 +194,21 @@ t('limite17: las doce fechas de 2027', () => {
   assert.deepStrictEqual(v, ['01-18', '02-17', '03-17', '04-19', '05-17', '06-17', '07-19', '08-17', '09-17', '10-18', '11-17', '12-17']);
 });
 
+t('reparto: lo depositado menos lo del SAT es lo que te queda', () => {
+  const d = C.declaracion('2027-01', [f27(), f27({ id: 'y', fecha_cobro: '2027-02-02' })].map((f) => ({ ...f, total: 20816.67 })), C.config({}), {});
+  assert.deepStrictEqual(C.reparto(d), { depositado: 20816.67, apartar: 1066.67, libre: 19750 });
+});
+t('apartarDe: cuenta los demás cobros del mes, el salto de tasa y no duplica la misma factura', () => {
+  const a = f27({ id: 'a', ret_isr: 0, ret_iva: 0 }), b = f27({ id: 'b', ret_isr: 0, ret_iva: 0, fecha_cobro: null });
+  assert.strictEqual(C.apartarDe(b, '2027-01-20', [b], C.config({})), 3400); // 200 de ISR + 3,200 de IVA
+  assert.strictEqual(C.apartarDe(b, '2027-01-25', [a, b], C.config({})), 3440); // 40,000 al 1.1 %: 440 - 200 + 3,200
+  assert.strictEqual(C.apartarDe(a, '2027-01-25', [a], C.config({})), 3400);
+});
+t('simula: los casos que muestra la landing', () => {
+  const r = C.simula(20000, { retIsr: true, retIva: false }), q = C.simula(20000, { retIsr: true, retIva: true }), p = C.simula(20000, { retIva: true });
+  assert.deepStrictEqual([r.normal.depositado, r.normal.isr, r.normal.isrFavor, r.normal.iva, r.normal.libre, r.siete.iva, r.siete.libre], [22950, 0, 50, 3200, 19750, 1400, 21550]);
+  assert.deepStrictEqual([q.normal.depositado, q.normal.iva, q.siete.iva, q.siete.libre], [20816.66, 1066.66, 0, 20816.66]);
+  assert.deepStrictEqual([p.normal.depositado, p.normal.isr, p.normal.libre], [23200, 200, 19800]); // una persona no retiene
+});
+
 console.log('\n' + n + ' pruebas pasaron');

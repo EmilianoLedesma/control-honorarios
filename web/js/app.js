@@ -54,6 +54,14 @@
   const itemBtn = (act, attrs, t1, t2, amt, chipHtml) =>
     '<button class="item-main" data-act="' + act + '" ' + attrs + '><span class="t1">' + t1 + '</span><span class="t2">' + t2 + '</span><span class="side"><span class="amt num">' + amt + '</span>' + (chipHtml || '') + '</span></button>';
 
+  /** Barra "del SAT / tuyo" con lo depositado en el mes. */
+  function vReparto(d) {
+    const r = Calc.reparto(d); if (!(r.depositado > 0)) return '';
+    const p = Math.min(100, Math.max(0, r.apartar / r.depositado * 100));
+    return '<div class="reparto"><div class="reparto-b" aria-hidden="true"><i style="width:' + p.toFixed(2) + '%"></i></div>' +
+      '<p>De ' + esc(money(r.depositado)) + ' que te depositaron, <strong>te quedan ' + esc(money(r.libre)) + '</strong>.</p></div>';
+  }
+
   function vResumen() {
     const c = cfg(), hoy = todayStr(), mes = hoy.slice(0, 7), anio = hoy.slice(0, 4), fs = facs();
     const st = S().settings;
@@ -87,7 +95,7 @@
 
     let h = '<section class="hero" aria-labelledby="hero-t"><h2 class="eyebrow" id="hero-t">Para apartar · ' + esc(mesLabel(hm)) + '</h2>' +
       '<div class="amount num" data-v="' + (Number(hd.totalPagar) || 0) + '">' + moneyBig(hd.totalPagar) + '</div>' +
-      '<p>' + (hd.sinCobros ? 'No hay cobros en ese mes: presenta en ceros o suspende actividades.' : 'ISR ' + esc(money(hd.isrPagar)) + ' + IVA ' + esc(money(hd.ivaPagar)) + '. Se presenta antes del ' + esc(fechaLarga(limite17(hm).fecha)) + '.') + '</p>' +
+      '<p>' + (hd.sinCobros ? 'No hay cobros en ese mes: presenta en ceros o suspende actividades.' : 'ISR ' + esc(money(hd.isrPagar)) + ' + IVA ' + esc(money(hd.ivaPagar)) + '. Se presenta a más tardar el ' + esc(fechaLarga(limite17(hm).fecha)) + '.') + '</p>' + vReparto(hd) +
       '<div class="row">' + plazoChip(hm) + '<button class="btn primary" data-act="abrirMes" data-mes="' + hm + '">Abrir declaración</button></div></section>';
 
     const toca = Recurrente.pendientes(fs, todayStr()).slice(0, 3);

@@ -154,6 +154,27 @@
     return null;
   }
 
+  /** De lo que te depositaron en el mes, cuánto es del SAT y cuánto te queda. `d` es el resultado de `declaracion`. */
+  function reparto(d) {
+    const depositado = r2(d.cobradas.reduce((a, f) => a + num(f.total), 0));
+    return { depositado, apartar: d.totalPagar, libre: r2(depositado - d.totalPagar) };
+  }
+
+  /** Cuánto sube lo que hay que apartar del mes por un cobro (fecha 'AAAA-MM-DD'), con los demás cobros del mes. */
+  function apartarDe(f, fecha, facturas, cfg, extra) {
+    const mes = mesDe(fecha), otras = facturas.filter((x) => x.id !== f.id);
+    const total = (fs) => declaracion(mes, fs, cfg, extra).totalPagar;
+    return Math.max(0, r2(total(otras.concat(Object.assign({}, f, { fecha_cobro: fecha }))) - total(otras)));
+  }
+
+  /** Cuenta de un mes típico para la calculadora pública: un solo pago, sin gastos, forma normal y opción del 7 %. */
+  function simula(monto, opts) {
+    const o = opts || {}, m = montos(Math.max(0, num(monto)), { retIsrOn: o.retIsr, retIvaOn: o.retIsr && o.retIva });
+    const f = { subtotal: m.subtotal, iva: m.iva, ret_isr: m.retIsr, ret_iva: m.retIva, total: m.total, fecha_cobro: '2027-01-15' };
+    const caso = (iva7) => { const d = declaracion('2027-01', [f], config({ iva7 })); return Object.assign({ isr: d.isrPagar, isrFavor: d.isrFavor, tasa: d.tasa, iva: d.ivaPagar }, reparto(d)); };
+    return { montos: m, normal: caso(''), siete: caso('2027') };
+  }
+
   /** Suma n días (negativo resta) a una fecha 'AAAA-MM-DD'. */
   function sumaDias(fecha, n) {
     const [y, m, d] = fecha.split('-').map(Number);
@@ -197,5 +218,5 @@
     ].join('\r\n');
   }
 
-  return { r2, DEFAULTS, MESES, config, topeAnual, montos, avisoCfdi, desdeNeto, tasaIsr, mesDe, nextMes, prevMes, mesLabel, fechaLarga, diasEntre, limite17, declaracion, sumaDias, estadoMes, avisosPendientes, icsDeclaracion };
+  return { r2, DEFAULTS, MESES, config, topeAnual, montos, avisoCfdi, reparto, apartarDe, simula, desdeNeto, tasaIsr, mesDe, nextMes, prevMes, mesLabel, fechaLarga, diasEntre, limite17, declaracion, sumaDias, estadoMes, avisosPendientes, icsDeclaracion };
 });

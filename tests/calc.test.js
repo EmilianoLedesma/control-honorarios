@@ -160,4 +160,38 @@ t('topeAnual: 3.5 millones hasta 2026, 5 desde 2027, y respeta el que cambió la
   assert.strictEqual(C.topeAnual(C.config({ limite: 2000000 }), 2027), 2000000);
 });
 
+// ---- RMF 2027
+const f27 = (o) => Object.assign({ id: 'x', fecha: '2027-01-05', fecha_cobro: '2027-01-20', subtotal: 20000, iva: 3200, ret_isr: 250, ret_iva: 2133.33, cancelada: false, uuid_cfdi: 'U', sat: { metodoPago: 'PUE' } }, o);
+t('IVA 7 %: solo en el año elegido, sin acreditar gastos y sin saldo a favor', () => {
+  const c7 = C.config({ iva7: '2027' }), ex = { ivaAcreditable: 500 };
+  const a = C.declaracion('2027-01', [f27({ ret_iva: 0 })], c7, ex);
+  assert.deepStrictEqual([a.iva7, a.ivaCausado, a.ivaAcreditable, a.ivaPagar], [true, 1400, 0, 1400]);
+  const b = C.declaracion('2027-01', [f27()], c7, ex);
+  assert.deepStrictEqual([b.ivaPagar, b.ivaFavor, b.ivaExcedente], [0, 0, 733.33]);
+  const n26 = C.declaracion('2026-12', [f27({ fecha_cobro: '2026-12-20' })], c7, ex);
+  assert.deepStrictEqual([n26.iva7, n26.ivaPagar], [false, 566.67]);
+  const normal = C.declaracion('2027-01', [f27()], C.config({}), ex);
+  assert.deepStrictEqual([normal.iva7, normal.ivaPagar], [false, 566.67]);
+});
+t('IVA 7 %: lo cobrado sin IVA no entra a la base', () => {
+  const d = C.declaracion('2027-01', [f27({ ret_iva: 0 }), f27({ iva: 0, ret_iva: 0, subtotal: 5000 })], C.config({ iva7: '2027' }), {});
+  assert.deepStrictEqual([d.ingresos, d.base7, d.ivaPagar], [25000, 20000, 1400]);
+});
+t('avisoCfdi: PUE sin cobrar en su mes se sustituye; PPD cobrada lleva complemento', () => {
+  assert.strictEqual(C.avisoCfdi(f27({ fecha_cobro: null }), '2027-01-31'), null);
+  assert.deepStrictEqual(C.avisoCfdi(f27({ fecha_cobro: null }), '2027-02-01'), { tipo: 'reexpedir' });
+  assert.strictEqual(C.avisoCfdi(f27(), '2027-02-01'), null);
+  assert.deepStrictEqual(C.avisoCfdi(f27({ fecha_cobro: '2027-02-03' }), '2027-02-04'), { tipo: 'reexpedir' });
+  const ppd = { sat: { metodoPago: 'PPD' } };
+  assert.deepStrictEqual(C.avisoCfdi(f27(ppd), '2027-01-21'), { tipo: 'complemento', limite: '2027-02-05' });
+  assert.strictEqual(C.avisoCfdi(f27({ ...ppd, fecha_cobro: null }), '2027-03-01'), null);
+  assert.strictEqual(C.avisoCfdi(f27({ fecha_cobro: null, uuid_cfdi: null }), '2027-02-01'), null);
+  assert.strictEqual(C.avisoCfdi(f27({ fecha_cobro: null, cancelada: true }), '2027-02-01'), null);
+  assert.strictEqual(C.avisoCfdi(f27(ppd), '2027-06-01'), null);
+});
+t('limite17: las doce fechas de 2027', () => {
+  const v = []; for (let i = 0; i < 12; i++) v.push(C.limite17(i ? '2027-' + String(i).padStart(2, '0') : '2026-12').fecha.slice(5));
+  assert.deepStrictEqual(v, ['01-18', '02-17', '03-17', '04-19', '05-17', '06-17', '07-19', '08-17', '09-17', '10-18', '11-17', '12-17']);
+});
+
 console.log('\n' + n + ' pruebas pasaron');

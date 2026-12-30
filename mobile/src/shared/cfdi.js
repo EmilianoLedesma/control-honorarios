@@ -54,6 +54,7 @@
       fecha: String(comp.getAttribute('Fecha') || '').slice(0, 10),
       folio: (serie + folioN) || '',
       subtotal, iva: r2(iva), retIsr: r2(retIsr), retIva: r2(retIva), total,
+      metodoPago: comp.getAttribute('MetodoPago') || '', formaPago: comp.getAttribute('FormaPago') || '',
       concepto: conceptos.join('; '),
       emisorRfc: emisor ? emisor.getAttribute('Rfc') : '',
       receptor: receptor ? {

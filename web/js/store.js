@@ -9,7 +9,8 @@
     mode: null,            // 'remote' | 'memory'
     sb: null,
     user: null,
-    data: { settings: {}, clientes: [], facturas: [], meses: [] },
+    finOk: true,           // false si aún no existen las tablas de supabase/finanzas.sql
+    data: { settings: {}, clientes: [], facturas: [], meses: [], fin: Finanzas.vacio() },
 
     configured() {
       const c = root.CONFIG || {};
@@ -64,24 +65,42 @@
       if (error) throw error;
       await this.sb.auth.signOut({ scope: 'local' });
       this.user = null;
-      this.data = { settings: {}, clientes: [], facturas: [], meses: [] };
+      this.data = { settings: {}, clientes: [], facturas: [], meses: [], fin: Finanzas.vacio() };
     },
 
     async signOut() {
       if (this.mode === 'remote' && this.sb) await this.sb.auth.signOut();
       this.user = null;
-      this.data = { settings: {}, clientes: [], facturas: [], meses: [] };
+      this.data = { settings: {}, clientes: [], facturas: [], meses: [], fin: Finanzas.vacio() };
     },
 
     async loadAll() {
       if (this.mode === 'memory') return;
       const q = (t) => this.sb.from(t).select('*');
-      const [s, c, f, m] = await Promise.all([q('settings'), q('clientes'), q('facturas'), q('meses')]);
+      const [s, c, f, m, fin] = await Promise.all([q('settings'), q('clientes'), q('facturas'), q('meses'), this.loadFin()]);
       for (const r of [s, c, f, m]) if (r.error) throw r.error;
       this.data.settings = (s.data[0] && s.data[0].data) || {};
       this.data.clientes = c.data;
       this.data.facturas = f.data.map(normFactura);
       this.data.meses = m.data;
+      this.data.fin = fin || Finanzas.vacio(); this.finOk = !!fin;
+    },
+    /** Finanzas personales. null si las tablas no existen; otro error se reporta, para no mostrar saldos en cero que no son. */
+    async loadFin() {
+      const out = Finanzas.vacio();
+      const r = await Promise.all(Finanzas.TABLAS.map((t) => this.todasLasFilas(t)));
+      if (r.some((x) => x.error && /^(42P01|PGRST205)$/.test(x.error.code))) return null;
+      r.forEach((x, i) => { if (x.error) throw x.error; const t = Finanzas.TABLAS[i]; out[t] = x.data.map((y) => Finanzas.norm(t, y)); });
+      return out;
+    },
+    /** Supabase entrega máximo 1,000 filas por consulta: se pide por páginas hasta terminar. */
+    async todasLasFilas(t) {
+      const data = [], P = 1000, orden = t === 'presupuestos' ? 'categoria' : 'id';
+      for (let i = 0; ; i += P) {
+        const r = await this.sb.from(t).select('*').order(orden).range(i, i + P - 1);
+        if (r.error) return r;
+        data.push(...r.data); if (r.data.length < P) return { data };
+      }
     },
 
     // ---------- ajustes ----------
@@ -91,6 +110,39 @@
         if (error) throw error;
       }
       this.data.settings = obj;
+    },
+
+    // ---------- finanzas personales ----------
+    async saveFin(tabla, row) {
+      const L = this.data.fin[tabla], pres = tabla === 'presupuestos'; let r = { ...row };
+      if (this.mode === 'remote') {
+        const q = this.sb.from(tabla);
+        const { data, error } = await (pres ? q.upsert({ ...r, user_id: this.user.id }) : r.id ? q.update(r).eq('id', r.id) : q.insert(r)).select().single();
+        if (error) throw error.code === '23505' ? new Error('ese pago ya estaba registrado. Vuelve a cargar la página para verlo') : error;
+        r = data;
+      } else if (!pres && !r.id) r = { ...r, id: 'mem-' + Math.random().toString(36).slice(2), created_at: new Date().toISOString() };
+      r = Finanzas.norm(tabla, r);
+      const i = L.findIndex((x) => (pres ? x.categoria === r.categoria : x.id === r.id));
+      if (i >= 0) L[i] = r; else L.push(r);
+      return r;
+    },
+    /** Alta de varios de una vez (importación): entran todos o ninguno. */
+    async saveFinVarios(tabla, rows) {
+      if (this.mode !== 'remote') { for (const r of rows) await this.saveFin(tabla, r); return rows.length; }
+      const { data, error } = await this.sb.from(tabla).insert(rows).select().limit(rows.length);
+      if (error) throw error;
+      if (data.length < rows.length) { this.data.fin = (await this.loadFin()) || this.data.fin; return rows.length; } // respuesta recortada: se vuelve a leer
+      this.data.fin[tabla].push(...data.map((x) => Finanzas.norm(tabla, x))); return rows.length;
+    },
+    async delFin(tabla, id) {
+      const k = tabla === 'presupuestos' ? 'categoria' : 'id', D = this.data.fin;
+      if (this.mode === 'remote') { const { error } = await this.sb.from(tabla).delete().eq(k, id); if (error) throw error; }
+      D[tabla] = D[tabla].filter((x) => x[k] !== id);
+      // Lo mismo que hace la base con las filas ligadas.
+      const suelta = (t, c) => D[t].forEach((x) => { if (x[c] === id) x[c] = null; });
+      if (tabla === 'cuentas') { suelta('movimientos', 'cuenta_id'); suelta('movimientos', 'destino_id'); suelta('fijos', 'cuenta_id'); }
+      if (tabla === 'fijos') suelta('movimientos', 'fijo_id');
+      if (tabla === 'metas') D.movimientos = D.movimientos.filter((x) => x.meta_id !== id);
     },
 
     // ---------- clientes ----------

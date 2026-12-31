@@ -5,13 +5,13 @@
   const { ui, esc, money, todayStr, S, cfg, clis, cliById } = A;
   const { montos } = Calc;
   const $ = (s, r) => (r || document).querySelector(s);
-  const TABS = [['resumen', 'Inicio'], ['facturas', 'Facturas'], ['clientes', 'Clientes'], ['declaracion', 'Declarar'], ['ajustes', 'Ajustes']];
+  const TABS = [['resumen', 'Inicio'], ['dinero', 'Dinero'], ['facturas', 'Facturas'], ['declaracion', 'Declarar'], ['ajustes', 'Ajustes']];
   // Pantallas que no tienen pestaña propia y qué pestaña se marca mientras estás en ellas
-  const PADRE = { borrador: 'facturas' };
+  const PADRE = { borrador: 'facturas', clientes: 'facturas' };
   const ICONS = {
     resumen: '<path d="M4 11l8-7 8 7v8a1 1 0 0 1-1 1h-4v-6H9v6H5a1 1 0 0 1-1-1z"/>',
     facturas: '<path d="M6 3h12v18l-3-2-3 2-3-2-3 2z"/><path d="M9 8h6M9 12h6"/>',
-    clientes: '<circle cx="9" cy="8" r="3.5"/><path d="M2.5 20c.5-3.5 3.2-5.5 6.5-5.5s6 2 6.5 5.5"/><circle cx="17" cy="9" r="2.5"/><path d="M17.5 14.5c2.2.3 3.6 1.9 4 4.5"/>',
+    dinero: '<path d="M4 7.5A2.5 2.5 0 0 1 6.5 5H17v3"/><path d="M4 7.5V17a2.5 2.5 0 0 0 2.5 2.5H20V8H6.5"/><path d="M16 13.8h.01"/>',
     declaracion: '<rect x="4" y="5" width="16" height="15" rx="2"/><path d="M4 10h16M9 3v4M15 3v4M9 14.5l2 2 4-4"/>',
     ajustes: '<path d="M4 7h9M17 7h3M4 17h3M11 17h9"/><circle cx="15" cy="7" r="2"/><circle cx="9" cy="17" r="2"/>',
   };
@@ -75,16 +75,20 @@
     $('#acct-t').textContent = Store.mode === 'remote' ? ((Store.user && Store.user.email) || 'Cuenta') : 'Ejemplo';
     tabs.hidden = false;
     tabs.innerHTML = TABS.map(([k, t]) => '<button data-act="tab" data-tab="' + k + '"' + ((PADRE[ui.tab] || ui.tab) === k ? ' aria-current="page"' : '') + '><svg viewBox="0 0 24 24" aria-hidden="true">' + ICONS[k] + '</svg><span>' + t + '</span></button>').join('');
-    $('#fab').hidden = !(ui.tab === 'resumen' || ui.tab === 'facturas') || !(S().clientes.length || S().facturas.length);
+    // Botón principal: factura en Facturas, gasto en Dinero y, en Inicio, lo que la persona ya use.
+    const conFac = !!(S().clientes.length || S().facturas.length), fin = Dinero.activo(), fab = $('#fab');
+    const quien = ui.tab === 'facturas' && conFac ? ['nuevaFactura', 'Factura'] : ui.tab === 'dinero' && fin ? ['nuevoMov', 'Gasto'] : ui.tab === 'resumen' && conFac ? (fin ? ['registrar', 'Registrar'] : ['nuevaFactura', 'Factura']) : null;
+    fab.hidden = !quien; if (quien) { fab.dataset.act = quien[0]; fab.lastChild.textContent = quien[1]; }
     document.title = 'Diecisiete · ' + (TABS.find((x) => x[0] === (PADRE[ui.tab] || ui.tab)) || [])[1];
     banner();
-    const fn = { resumen: A.vResumen, facturas: A.vFacturas, declaracion: A.vDeclaracion, borrador: A.vBorrador, clientes: A.vClientes, ajustes: A.vAjustes }[ui.tab] || A.vResumen;
+    const fn = { resumen: A.vResumen, facturas: A.vFacturas, declaracion: A.vDeclaracion, borrador: A.vBorrador, clientes: A.vClientes, dinero: Dinero.vDinero, ajustes: A.vAjustes }[ui.tab] || A.vResumen;
     const v = $('#view'), cambio = prevTab !== ui.tab;
     prevTab = ui.tab;
     v.dataset.tab = ui.tab;
     v.classList.toggle('enter', cambio);   // la animación de entrada solo al cambiar de pestaña
     v.innerHTML = fn();
     v.classList.toggle('centrado', !!v.querySelector('.start'));   // pantallas casi vacías: contenido al centro
+    if (ui.tab === 'dinero') Dinero.alPintar();
     if (cambio) countUp();
   }
   let prevTab = null;
@@ -152,7 +156,7 @@
   function showAuth(id, titulo, sub, campos, boton, msg, ok) { authView(id, titulo, sub, campos, boton, msg, ok, pieVolver); }
   const campoMail = mailField('a-mail');
   const campoPass = (lbl) => passField('a-pass', lbl, 'new-password', ' minlength="8"');
-  const avisoPriv = '<div class="hint"><strong>Aviso de privacidad (resumen).</strong> Responsable: Emiliano Ledesma. Usamos tu correo y los datos fiscales que captures solo para darte el servicio y calcular tus pagos. No los vendemos ni los transferimos; los procesan Supabase y Cloudflare. Puedes exportar, corregir o borrar todo desde Ajustes. Domicilio, contacto y detalle en el <a href="../privacidad/" target="_blank" rel="noopener">aviso completo</a>.</div>' +
+  const avisoPriv = '<div class="hint"><strong>Aviso de privacidad (resumen).</strong> Responsable: Emiliano Ledesma. Usamos tu correo y los datos fiscales y de tus finanzas que captures solo para darte el servicio y calcular tus pagos. No los vendemos ni los transferimos; los procesan Supabase y Cloudflare. Puedes exportar, corregir o borrar todo desde Ajustes. Domicilio, contacto y detalle en el <a href="../privacidad/" target="_blank" rel="noopener">aviso completo</a>.</div>' +
     '<label class="check"><input type="checkbox" id="a-priv" required><span>Leí el aviso de privacidad y acepto el tratamiento de mis datos, incluidos los financieros, para esas finalidades.</span></label>';
   const showSignup = (msg, ok) => showAuth('f-signup', 'Crea tu cuenta', 'Gratis. Tus datos son solo tuyos.', campoMail + campoPass('Contraseña (mínimo 8 caracteres)') + avisoPriv, 'Crear cuenta', msg, ok);
   const showForgot = (msg, ok) => showAuth('f-forgot', 'Recupera tu contraseña', 'Te enviamos un enlace al correo de tu cuenta.', campoMail, 'Enviar enlace', msg, ok);
@@ -197,7 +201,7 @@
   }
   function askDeleteAccount() {
     const mail = (Store.user && Store.user.email) || '';
-    modal('<h3>Borrar mi cuenta</h3><p>Se borran para siempre tu cuenta, tus clientes y tus facturas. No se puede deshacer. Antes descarga tu respaldo (JSON) en Ajustes.</p>' +
+    modal('<h3>Borrar mi cuenta</h3><p>Se borran para siempre tu cuenta, tus clientes, tus facturas y todo lo que llevas en Dinero. No se puede deshacer. Antes descarga tu respaldo (JSON) en Ajustes.</p>' +
       '<label class="field"><span>Escribe <strong>' + esc(mail) + '</strong> para confirmar</span><input id="del-mail" autocomplete="off" autocapitalize="off"></label>' +
       '<footer><button type="button" class="btn" data-act="closeModal">Cancelar</button><button type="button" class="btn danger" id="del-go" data-act="delCuenta" disabled>Borrar todo</button></footer>');
     $('#del-mail').addEventListener('input', (e) => { $('#del-go').disabled = e.target.value.trim().toLowerCase() !== mail.toLowerCase(); });
@@ -237,7 +241,7 @@
       const mo = montos(monto, { retIsrOn: true, retIvaOn: true }, c);
       return { id: 'demo-f' + i, cliente_id: cl.id, cliente_nombre: cl.nombre, cliente_rfc: cl.rfc, folio: String(i), fecha: y + '-' + m + '-05', concepto: 'Desarrollo de software (ejemplo)', monto, iva_incluido: false, ret_isr_on: true, ret_iva_on: true, subtotal: mo.subtotal, iva: mo.iva, ret_isr: mo.retIsr, ret_iva: mo.retIva, total: mo.total, fecha_cobro: cobrada ? y + '-' + m + '-25' : null, cancelada: false, uuid_cfdi: null, origen: 'manual', notas: '', sat: { formaPago: '03', metodoPago: 'PUE', claveProd: '', claveUnidad: 'E48' } };
     };
-    return { settings: { nombre: 'Ejemplo', rfc: '', cp: '76900' }, clientes: [cl], facturas: [fac(1, 3, 23000, true), fac(2, 2, 23000, true), fac(3, 1, 23000, true), fac(4, 0, 23000, false)], meses: [3, 2].map((n) => { const m = hace(n); return { mes: m, iva_acreditable: 0, declarada: true, fecha_presentacion: Calc.nextMes(m) + '-12', fecha_pago: Calc.nextMes(m) + '-12', monto_pagado: 1226.66, num_operacion: '' }; }) };
+    return { settings: { nombre: 'Ejemplo', rfc: '', cp: '76900' }, clientes: [cl], facturas: [fac(1, 3, 23000, true), fac(2, 2, 23000, true), fac(3, 1, 23000, true), fac(4, 0, 23000, false)], meses: [3, 2].map((n) => { const m = hace(n); return { mes: m, iva_acreditable: 0, declarada: true, fecha_presentacion: Calc.nextMes(m) + '-12', fecha_pago: Calc.nextMes(m) + '-12', monto_pagado: 1226.66, num_operacion: '' }; }), fin: Dinero.demo() };
   }
 
   // ---------------------------------------------------------------- factura
@@ -451,8 +455,9 @@
     if (!r.ok) { toast(r.error); return; }
     const plan = Respaldo.planear(r.datos, S());
     pendRestore = { datos: r.datos, plan };
-    const om = plan.omitidos, omN = om.clientes + om.facturas + om.meses;
-    const nada = !plan.facturas.length && !plan.clientes.length && !plan.meses.length && !plan.ajustes;
+    const om = plan.omitidos, omN = om.clientes + om.facturas + om.meses + om.fin;
+    if (!Store.finOk) plan.fin = null;
+    const nada = !plan.facturas.length && !plan.clientes.length && !plan.meses.length && !plan.ajustes && !Respaldo.cuantosFin(plan.fin);
     modal('<h3>Restaurar respaldo</h3>' +
       (r.exportado ? '<p class="muted">Respaldo del ' + esc(String(r.exportado).slice(0, 10)) + '.</p>' : '') +
       (nada ? '<p>No hay nada nuevo que agregar: todo lo del archivo ya está en tu cuenta.</p>'
@@ -472,6 +477,18 @@
       datos.clientes.forEach((c) => { if (c.id != null && porLlave.has(Respaldo.llaveCliente(c))) idNuevo[c.id] = porLlave.get(Respaldo.llaveCliente(c)); });
       for (const f of plan.facturas) { const row = Respaldo.tomar('factura', f); row.cliente_id = idNuevo[f.cliente_id] || null; await Store.saveFactura(row); }
       for (const m of plan.meses) await Store.saveMes(m.mes, Respaldo.tomar('mes', m));
+      if (Respaldo.cuantosFin(plan.fin)) {
+        // Primero lo que otros usan (cuentas, metas, fijos); los ids viejos se cambian por los nuevos.
+        const mapa = {}, liga = (id) => (id != null && mapa[id]) || null;
+        for (const t of ['cuentas', 'metas', 'fijos']) {
+          Object.assign(mapa, plan.fin.mapa[t]);
+          for (const x of plan.fin[t]) { const row = Respaldo.tomar(t, x); if (t === 'fijos') row.cuenta_id = liga(x.cuenta_id); const n = await Store.saveFin(t, row); if (x.id != null) mapa[x.id] = n.id; }
+        }
+        for (const x of plan.fin.presupuestos) await Store.saveFin('presupuestos', Respaldo.tomar('presupuestos', x));
+        const movs = plan.fin.movimientos.map((x) => { const r = Object.assign(Respaldo.tomar('movimientos', x), { cuenta_id: liga(x.cuenta_id), destino_id: liga(x.destino_id), fijo_id: liga(x.fijo_id), meta_id: liga(x.meta_id) }); if (!r.fijo_id) r.periodo = null; return r; }).filter((r) => r.tipo !== 'ahorro' || r.meta_id);
+        for (let i = 0; i < movs.length; i += 500) await Store.saveFinVarios('movimientos', movs.slice(i, i + 500));
+        if (!S().settings.finanzas && !plan.ajustes) await Store.saveSettings(Object.assign({}, S().settings, { finanzas: todayStr() }));
+      }
       if (plan.ajustes) await Store.saveSettings(Respaldo.tomar('ajustes', datos.settings));
     }, 'No se pudo restaurar');
     closeModal(); render(); // aunque falle a la mitad, se ve lo que sí entró; repetirlo no duplica
@@ -484,7 +501,7 @@
     fEstado: (b) => { ui.fEstado = b.dataset.v; render(); },
     scrim: (b, e) => { if (e.target === b) closeModal(); },
     closeModal,
-    demo: () => { Store.mode = 'memory'; Store.data = demoData(); ready = true; ui.tab = 'resumen'; render(); },
+    demo: () => { Store.mode = 'memory'; Store.finOk = true; Store.data = demoData(); ready = true; ui.tab = 'resumen'; render(); },
     salirDemo: () => { location.href = location.pathname; },
     nuevaFactura: () => openFactura(),
     repetir: (b) => {
@@ -540,12 +557,15 @@
     delCuenta: deleteAccount,
     logout: async () => { closeModal(); await guarded(() => Store.signOut(), 'No se pudo cerrar sesión'); showLogin(); },
   };
+  Object.assign(ACT, Dinero.ACT);
+  Dinero.init({ modal, closeModal, toast, guarded, render, go, download, abrirFactura: openFactura });
   document.addEventListener('click', (e) => {
     const b = e.target.closest('[data-act]'); if (!b) return;
     const fn = ACT[b.dataset.act]; if (fn) fn(b, e);
   });
   document.addEventListener('change', async (e) => {
     const el = e.target;
+    if (Dinero.onChange(el)) return;
     if (el.id === 'jsonfile') { const f = el.files[0]; el.value = ''; if (f) leerRespaldo(f); return; }
     if (el.id === 'xmlfile') { const fs = Array.from(el.files); el.value = ''; if (fs.length) importFiles(fs); return; }
     if (el.id === 'ff-cliente') {
@@ -576,6 +596,7 @@
     if (el.id === 'ff-folio') checkFolio();
   });
   document.addEventListener('input', (e) => {
+    Dinero.onInput(e.target);
     if (e.target.id === 'fc-fecha') {
       const f = S().facturas.find((x) => x.id === e.target.form.dataset.id);
       if (f && e.target.value) $('#fc-apartar').innerHTML = textoApartar(f, e.target.value);
@@ -589,6 +610,7 @@
   document.addEventListener('submit', async (e) => {
     e.preventDefault();
     const f = e.target;
+    if (Dinero.SUBMIT[f.id]) { Dinero.SUBMIT[f.id](f, e); return; }
     if (f.id === 'f-factura') saveFacturaForm(f);
     else if (f.id === 'f-cliente') saveClienteForm(f);
     else if (f.id === 'f-login') login(f);

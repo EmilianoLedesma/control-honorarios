@@ -101,7 +101,12 @@ def recorrido():
     api = subprocess.run(['curl', '-s', '-o', '/dev/null', '-w', '%{http_code}', 'https://api.github.com/repos/EmilianoLedesma/control-honorarios/releases/latest'], capture_output=True, text=True).stdout
     if api == '200':
         adb('install', '-r', sys.argv[2]); adb('shell', 'monkey', '-p', PKG, '-c', 'android.intent.category.LAUNCHER', '1')
-        esperar(r'Hay una versión nueva \(\d+\.\d+\.\d+\)', 60); assert buscar('^Descargar') is not None
+        try:
+            esperar(r'Hay una versión nueva \(\d+\.\d+\.\d+\)', 45)
+        except AssertionError:  # la consulta a GitHub puede fallar por red o límite de uso; la app no reintenta hasta reabrir
+            adb('shell', 'am', 'force-stop', PKG); adb('shell', 'monkey', '-p', PKG, '-c', 'android.intent.category.LAUNCHER', '1')
+            esperar(r'Hay una versión nueva \(\d+\.\d+\.\d+\)', 45)
+        assert buscar('^Descargar') is not None
         foto('4-version-nueva'); tocar(esperar('^Después', clickable='true'))
         assert buscar('Hay una versión nueva') is None, 'Después no cerró el aviso'
         yield 'una versión vieja avisa que hay una nueva'

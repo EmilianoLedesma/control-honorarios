@@ -57,11 +57,14 @@ def cerrar_teclado():
     raise AssertionError('El teclado no se cerró')
 
 def bajar_hasta(pat, **attrs):
-    for _ in range(9):
+    antes = None
+    for _ in range(12):
         n = buscar(pat, **attrs)
         if n is not None:
             y1, y2 = [int(v) for v in re.findall(r'\d+', n.get('bounds'))][1::2]
-            if y2 - y1 > 60: return n  # visible, no solo asomado
+            # Visible, no solo asomado, y sin quedar bajo la barra inferior (salvo que ya no se pueda bajar más, como en una hoja).
+            if y2 - y1 > 60 and (y2 < 2000 or n.get('bounds') == antes): return n
+            antes = n.get('bounds')
         adb('shell', 'input', 'swipe', '540', '1700', '540', '1050', '500'); time.sleep(1)
     raise AssertionError('No se encontró al bajar: ' + pat + '\nEn pantalla: ' + ' | '.join(filter(None, (n.get('text') for n in pantalla()))))
 

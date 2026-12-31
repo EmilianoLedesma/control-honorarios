@@ -1,0 +1,45 @@
+# Al integrar cambios de la app en main, los publica con EAS Update: los teléfonos avisan y se actualizan con un toque.
+# Necesita el secreto EXPO_TOKEN; sin él no publica nada.
+name: publicar-app
+on:
+  push:
+    branches: [main]
+    paths: ['mobile/**']
+permissions:
+  contents: read
+concurrency: publicar-app
+jobs:
+  publicar:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    defaults:
+      run:
+        working-directory: mobile
+    env:
+      EXPO_TOKEN: ${{ secrets.EXPO_TOKEN }}
+      ANTES: ${{ github.event.before }}
+      MENSAJE: ${{ github.event.head_commit.message }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Revisar si se puede publicar
+        id: ver
+        run: |
+          if [ -z "$EXPO_TOKEN" ]; then echo "::warning title=Sin publicar::Falta el secreto EXPO_TOKEN"; exit 0; fi
+          # Un cambio nativo con la misma versión rompería las apps instaladas: exige subir la versión y un APK nuevo.
+          node -e '
+            const { execSync } = require("child_process"), fs = require("fs");
+            const antes = (f) => JSON.parse(execSync(`git show ${process.env.ANTES}:mobile/${f}`));
+            const ahora = (f) => JSON.parse(fs.readFileSync(f));
+            const nativo = (g) => { const { version, ...a } = g("app.json").expo; return JSON.stringify([a, g("package.json").dependencies]); };
+            const v0 = antes("app.json").expo.version, v1 = ahora("app.json").expo.version;
+            if (nativo(antes) !== nativo(ahora) && v0 === v1) { console.log("::error title=Falta subir la versión::Cambió algo nativo. Sube version en app.json y compila un APK nuevo."); process.exit(1); }'
+          echo "listo=si" >> "$GITHUB_OUTPUT"
+      - if: steps.ver.outputs.listo == 'si'
+        run: |
+          npm ci && npx tsc --noEmit && npm test
+          npx eas-cli@latest update --channel preview --environment preview --message "$(printf '%s' "$MENSAJE" | head -1 | cut -c1-120)" --non-interactive

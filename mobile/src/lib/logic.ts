@@ -11,7 +11,7 @@ export type Declaracion = {
 };
 export type Aviso = { id: string; mes: string; tipo: 'antes' | 'dia'; cuando: string; total: number };
 type CalcT = {
-  r2(n: number): number; config(s?: Settings): Cfg;
+  r2(n: number): number; config(s?: Settings): Cfg; topeAnual(c: Cfg | undefined, anio: string | number): number;
   montos(monto: number, o: { ivaIncluido?: boolean; retIsrOn?: boolean; retIvaOn?: boolean }, c?: Cfg): Montos;
   desdeNeto(neto: number, o: { retIsrOn?: boolean; retIvaOn?: boolean }, c?: Cfg): Montos & { exacto: boolean };
   mesDe(f?: string | null): string; nextMes(k: string): string; prevMes(k: string): string; mesLabel(k: string): string; fechaLarga(s: string): string; diasEntre(a: string, b: string): number;

@@ -31,7 +31,7 @@
   },
   "scripts": {
     "sync": "node scripts/sync-shared.js",
-    "test": "node scripts/sync-shared.js --check && node tests/shared.test.js",
+    "test": "node scripts/sync-shared.js --check && node tests/shared.test.js && node tests/version.test.js",
     "start": "expo start",
     "android": "expo start --android",
     "ios": "expo start --ios",

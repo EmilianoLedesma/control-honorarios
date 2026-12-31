@@ -20,6 +20,7 @@ Objetivo en curso: multiusuario (cada persona solo ve sus datos) y app nativa Re
 | `web/js/calc.js` | Cálculo RESICO puro (UMD, testeable en Node): `montos`, `tasaIsr`, `declaracion`, `limite17`, fechas. Reutilizable en mobile |
 | `web/js/cfdi.js` | Parser de CFDI 3.3/4.0 (`Cfdi.parse(xml, ParserCtor)`); solo tipo I en MXN. Reutilizable en mobile |
 | `web/js/finanzas.js` | Finanzas personales, cálculo puro: saldos, disponible, pagos fijos, metas, CSV del banco. Reutilizable en mobile |
+| `web/js/ticket.js` | Lee total, fecha, tienda y forma de pago del texto de un ticket (puro; ante la duda, null). Hoy lo usa la app; el texto lo reconoce `mobile/modules/leer-texto` (ML Kit, sin internet) |
 | `web/js/dinero.js` | Sección Dinero: vistas, modales y acciones (se registran en `actions.js`) |
 | `web/js/store.js` | Capa de datos: modo `remote` (Supabase) o `memory` (demo). La UI solo usa `Store.*` |
 | `web/js/app.js` | Vistas (devuelven HTML): resumen, facturas, declaración, borrador SAT, ajustes |

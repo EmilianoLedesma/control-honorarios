@@ -195,6 +195,6 @@ try:
 except Exception as e:
     print('::error title=Falla::' + f'{type(e).__name__}: {e}'[:1500].replace('%', '%25').replace('\n', '%0A') + '%0APasaron: ' + '; '.join(hechos), flush=True)
     foto('falla')
-    log = '\n'.join(l for l in adb('logcat', '-d', check=False).splitlines() if re.search('ReactNativeJS|FATAL|unknown:Re', l))[-1500:]
+    log = '\n'.join(l[:260] for l in adb('logcat', '-b', 'all', '-d', check=False).splitlines() if re.search(r'ReactNativeJS|FATAL|unknown:Re|Fatal signal|ANR in|lowmemorykiller|(Killing|Process|died|Force finishing|crash).*honorarios|honorarios.*(died|crash)', l))[-2600:]
     m = f'{type(e).__name__}: {e}\nPasaron: {hechos}\n{log}'
     print('::error title=Emulador::' + m.replace('%', '%25').replace('\n', '%0A')); sys.exit(1)

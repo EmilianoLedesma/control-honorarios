@@ -132,7 +132,7 @@ export function AjustesScreen() {
       </Seccion>
 
       <Seccion titulo="Respaldo y sesión">
-        <Body muted>El plan gratis de Supabase no hace respaldos por ti. Exporta tus datos después de cada declaración.</Body>
+        <Body muted>El plan gratis de Supabase no hace respaldos por ti. Exporta tus datos después de cada declaración. Las fotos de tus tickets no van en el respaldo.</Body>
         <Button title="Respaldo completo (JSON)" onPress={respaldo} />
         <Button title="Cerrar sesión" onPress={() => supabase.auth.signOut()} />
         <Body muted>Sesión: {email}</Body>

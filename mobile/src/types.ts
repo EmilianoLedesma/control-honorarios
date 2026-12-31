@@ -23,7 +23,7 @@ export type Fijo = { id: string; nombre: string; monto: number; categoria: strin
 export type Meta = { id: string; nombre: string; objetivo: number; fecha: string | null };
 export type Movimiento = {
   id: string; tipo: 'gasto' | 'ingreso' | 'traspaso' | 'ahorro'; fecha: string; monto: number; categoria: string; nota: string;
-  cuenta_id: string | null; destino_id: string | null; fijo_id: string | null; periodo: string | null; meta_id: string | null; iva: number; created_at?: string;
+  cuenta_id: string | null; destino_id: string | null; fijo_id: string | null; periodo: string | null; meta_id: string | null; iva: number; ticket?: string | null; created_at?: string;
 };
 export type Presupuesto = { categoria: string; monto: number };
 export type Fin = { cuentas: Cuenta[]; movimientos: Movimiento[]; fijos: Fijo[]; metas: Meta[]; presupuestos: Presupuesto[] };

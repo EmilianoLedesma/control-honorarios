@@ -1,9 +1,10 @@
 import { ReactNode, useState } from 'react';
-import { Alert, Pressable, ScrollView, StyleSheet, Switch, Text, View } from 'react-native';
+import { Alert, Image, Pressable, ScrollView, StyleSheet, Switch, Text, View } from 'react-native';
 import * as Haptics from 'expo-haptics';
 import { Calc } from '../lib/logic';
 import { Finanzas } from '../lib/finanzas';
 import { aMonto, money, todayStr } from '../lib/format';
+import { borrarTicket, subirTicket, tomarFoto, verTicket } from '../lib/ticket';
 import { useStore } from '../store';
 import { Body, Button, Field, Label, Seccion, Sheet } from './ui';
 import { color, font, radius, space } from '../theme';
@@ -67,17 +68,43 @@ function useBorrar(onClose: () => void) {
 
 type P<K extends Abrir['k']> = { a: Extract<Abrir, { k: K }>; onClose: () => void };
 
+type Foto = { ruta?: string | null; uri?: string; quitar?: boolean }; // ruta: la guardada; uri: la nueva, sin subir
+function Ticket({ v, on }: { v: Foto; on: (f: Foto) => void }) {
+  const [vista, setVista] = useState<string | null>(null), [busy, setBusy] = useState(false), hay = v.uri || (v.ruta && !v.quitar), src = v.uri ?? (v.quitar ? null : vista);
+  const con = async (fn: () => Promise<void>) => { setBusy(true); try { await fn(); } catch (e) { Alert.alert('Foto del ticket', String((e as Error).message ?? e)); } finally { setBusy(false); } };
+  const toma = (de: 'camara' | 'galeria') => con(async () => { const uri = await tomarFoto(de); if (uri) on({ ruta: v.ruta, uri }); });
+  return <View style={{ gap: space.sm }}><Text style={s.lbl}>Foto del ticket (opcional)</Text>
+    {src && <Image source={{ uri: src }} style={s.foto} resizeMode="contain" accessibilityLabel="Foto del ticket" />}
+    <View style={s.chips}>
+      {hay && !src && <Button small title="Ver foto" busy={busy} onPress={() => con(async () => setVista(await verTicket(v.ruta!)))} />}
+      <Button small title={hay ? 'Tomar otra' : 'Tomar foto'} disabled={busy} onPress={() => toma('camara')} /><Button small title="De mi galería" disabled={busy} onPress={() => toma('galeria')} />
+      {hay && <Button small title="Quitar" disabled={busy} onPress={() => { setVista(null); on({ ruta: v.ruta, quitar: true }); }} />}
+    </View></View>;
+}
+
 function Mov({ a, onClose }: P<'mov'>) {
-  const { data, saveFin } = useStore(), fin = data.fin, m = a.mov, usual = useCuentaUsual(), { busy, run } = useGuardar(onClose), borrar = useBorrar(onClose);
+  const { data, userId, saveFin, delFin } = useStore(), fin = data.fin, m = a.mov, usual = useCuentaUsual(), { busy, run } = useGuardar(onClose);
   const pagaT = a.destino ? (fin.cuentas.find((c) => c.recibe_cobros) ?? fin.cuentas.find((c) => c.tipo !== 'credito'))?.id : null;
   const [tipo, setTipo] = useState<Movimiento['tipo']>(m?.tipo ?? a.tipo ?? 'gasto');
   const [monto, setMonto] = useState(m ? String(m.monto) : a.monto ? String(a.monto) : ''), [nota, setNota] = useState(m?.nota ?? '');
   const [cat, setCat] = useState(m && m.tipo !== 'traspaso' ? m.categoria : 'Otros'), [tocada, setTocada] = useState(!!m);
   const [cuenta, setCuenta] = useState<string | null>(m ? m.cuenta_id : pagaT ?? usual), [dest, setDest] = useState<string | null>(m?.destino_id ?? a.destino ?? fin.cuentas.find((c) => c.id !== usual)?.id ?? null);
   const [fecha, setFecha] = useState(m?.fecha ?? todayStr()), [iva, setIva] = useState(m?.iva ? String(m.iva) : '');
+  const [foto, setFoto] = useState<Foto>({ ruta: m?.ticket });
   const tipos: [Movimiento['tipo'], string][] = [['gasto', 'Gasto'], ['ingreso', 'Ingreso']]; if (fin.cuentas.length > 1) tipos.push(['traspaso', 'Traspaso']);
-  const cambiaTipo = (t: Movimiento['tipo']) => { setTipo(t); setTocada(false); setCat(t === 'ingreso' ? Finanzas.CAT_INGRESO[0] : 'Otros'); };
+  const cambiaTipo = (t: Movimiento['tipo']) => { setTipo(t); setTocada(false); setCat(Finanzas.sugiere(nota, fin, t) ?? (t === 'ingreso' ? Finanzas.CAT_INGRESO[0] : 'Otros')); };
   const cambiaNota = (t: string) => { setNota(t); if (!tocada && tipo !== 'traspaso') { const c = Finanzas.sugiere(t, fin, tipo); if (c) setCat(c); } };
+  // Cambia la foto de un gasto ya guardado. Si falla, el gasto se conserva y se avisa.
+  async function guardarFoto(mov: Movimiento) {
+    const vieja = mov.ticket ?? null; let nueva = tipo !== 'gasto' || foto.quitar ? null : vieja;
+    try {
+      if (tipo === 'gasto' && foto.uri) nueva = await subirTicket(userId, mov.id, foto.uri);
+      if (nueva === vieja) return;
+      try { await saveFin('movimientos', { ...mov, ticket: nueva }); } catch (e) { if (nueva) borrarTicket(nueva).catch(() => {}); throw e; }
+      if (vieja) borrarTicket(vieja).catch(() => {}); // ya no se usa; si no se pudo borrar no afecta al gasto
+    } catch (e) { Alert.alert('El gasto se guardó, pero la foto no', `${(e as Error).message ?? e}. Abre el gasto para intentarlo otra vez.`); }
+  }
+  const eliminar = () => m && Alert.alert('¿Eliminar?', m.ticket ? 'Se borran este movimiento y la foto del ticket.' : 'Se borra este movimiento.', [{ text: 'Cancelar', style: 'cancel' }, { text: 'Eliminar', style: 'destructive', onPress: () => { delFin('movimientos', m.id).then(() => { if (m.ticket) borrarTicket(m.ticket).catch(() => {}); onClose(); }).catch((e) => Alert.alert('No se pudo eliminar', String(e.message ?? e))); } }]);
   function guardar(otro: boolean) {
     const n = aMonto(monto), v = tipo === 'gasto' ? aMonto(iva || '0') : 0;
     if (!n) return avisa('Escribe el monto.');
@@ -85,7 +112,7 @@ function Mov({ a, onClose }: P<'mov'>) {
     if (tipo === 'traspaso' && (!cuenta || !dest || cuenta === dest)) return avisa('Elige dos cuentas distintas.');
     if (v == null || v > Finanzas.ivaDe(n) + 0.01) return avisa(`El IVA no puede ser mayor a ${money(Finanzas.ivaDe(n))}, que es el 16 % incluido en ese monto.`);
     const row: Partial<Movimiento> = { ...m, tipo, monto: n, nota: nota.trim().slice(0, 200), fecha, categoria: tipo === 'traspaso' ? 'Traspaso' : cat.trim() || 'Otros', cuenta_id: cuenta, destino_id: tipo === 'traspaso' ? dest : null, iva: v, ...(tipo !== 'gasto' ? { fijo_id: null, periodo: null } : {}) };
-    run(() => saveFin('movimientos', row), !otro).then((ok) => { if (ok && otro) { setMonto(''); setNota(''); setIva(''); setTocada(false); } });
+    run(async () => guardarFoto(await saveFin('movimientos', row)), !otro).then((ok) => { if (ok && otro) { setMonto(''); setNota(''); setIva(''); setTocada(false); setFoto({}); } });
   }
   return <>
     <Label>{m ? 'Editar movimiento' : a.destino ? 'Pagar tarjeta' : 'Registrar'}</Label>
@@ -98,8 +125,9 @@ function Mov({ a, onClose }: P<'mov'>) {
     <Fecha v={fecha} on={setFecha} />
     {tipo === 'ingreso' && data.facturas.length > 0 && <Body muted>Los cobros de tus facturas entran solos: regístralos en Facturas, no aquí.</Body>}
     {tipo === 'gasto' && <Seccion titulo="Es de mi trabajo y pedí factura" abierta={!!m?.iva}><Body muted>Su IVA se puede restar en tu declaración mensual si no usas la opción del 7 %.</Body><Field label="IVA que viene en la factura" value={iva} onChangeText={setIva} keyboardType="decimal-pad" /><Button small title="Calcular el 16 %" onPress={() => setIva(String(Finanzas.ivaDe(aMonto(monto) ?? 0) || ''))} /></Seccion>}
+    {tipo === 'gasto' && <Ticket v={foto} on={setFoto} />}
     {!m && !a.destino && <Button title="Guardar y agregar otro" onPress={() => guardar(true)} busy={busy} />}
-    <Pie onClose={onClose} onOk={() => guardar(false)} busy={busy} onDel={m ? () => borrar('movimientos', m.id, 'Se borra este movimiento.') : undefined} />
+    <Pie onClose={onClose} onOk={() => guardar(false)} busy={busy} onDel={m ? eliminar : undefined} />
   </>;
 }
 
@@ -201,6 +229,7 @@ const s = StyleSheet.create({
   chips: { flexDirection: 'row', flexWrap: 'wrap', gap: space.sm },
   chip: { minHeight: 44, paddingHorizontal: space.lg, borderRadius: radius.pill, borderWidth: 1.5, borderColor: color.ink, justifyContent: 'center' },
   chipTxt: { fontFamily: font.semibold, fontSize: 14, color: color.ink },
+  foto: { width: '100%', height: 300, borderRadius: radius.card, backgroundColor: color.surface },
   monto: { fontFamily: font.semibold, fontSize: 24, minHeight: 60 },
   row: { flexDirection: 'row', alignItems: 'center', gap: space.md, minHeight: 48 }, rowTxt: { fontFamily: font.medium, fontSize: 15, color: color.ink, flex: 1 },
   pie: { flexDirection: 'row', flexWrap: 'wrap', gap: space.sm, alignItems: 'center' },

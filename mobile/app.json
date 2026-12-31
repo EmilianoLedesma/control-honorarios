@@ -51,6 +51,14 @@
         {
           "faceIDPermission": "Permite que Diecisiete use Face ID para desbloquear la app."
         }
+      ],
+      [
+        "expo-image-picker",
+        {
+          "cameraPermission": "Permite que Diecisiete use la cámara para guardar la foto de tus tickets.",
+          "photosPermission": "Permite que Diecisiete lea la foto del ticket que elijas.",
+          "microphonePermission": false
+        }
       ]
     ],
     "extra": {

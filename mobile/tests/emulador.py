@@ -185,6 +185,15 @@ def factura_mensual():
     tocar(bajar_hasta('^Guardar$', clickable='true')); esperar('(?i)en qué se va|puedes gastar', 20); time.sleep(1)
     m = db['movimientos']; assert len(m) == 1 and (m[0]['monto'], m[0]['categoria'], m[0]['cuenta_id']) == (116, 'Transporte', c[0]['id']), f'gasto mal guardado: {m}'
     foto('15-dinero-con-gasto'); yield 'un gasto se guarda con su categoría sugerida'
+    # Foto del ticket desde la galería: se sube reducida, queda ligada al gasto y se puede volver a ver.
+    adb('push', 'capturas/15-dinero-con-gasto.png', '/sdcard/Pictures/ticket.png'); adb('shell', 'am', 'broadcast', '-a', 'android.intent.action.MEDIA_SCANNER_SCAN_FILE', '-d', 'file:///sdcard/Pictures/ticket.png'); time.sleep(3)
+    tocar(esperar(r'^\+ Gasto$', clickable='true')); esperar('(?i)pagaste con'); campos = [n for n in pantalla() if n.get('class') == 'android.widget.EditText']
+    tocar(campos[0]); adb('shell', 'input', 'text', '50'); cerrar_teclado(); tocar(bajar_hasta('^De mi galería$', clickable='true')); time.sleep(4); foto('16-galeria')
+    tocar(esperar('(?i)(photo|foto|image|media).*(taken|tomada|20[0-9][0-9])|ticket', 25)); esperar('^Tomar otra$', 40); foto('17-ticket')
+    tocar(bajar_hasta('^Guardar$', clickable='true')); esperar('(?i)puedes gastar', 30); time.sleep(2)
+    t = db['movimientos'][-1].get('ticket'); img = falso.FOTOS.get(t or '', b'')
+    assert t and t.startswith('u1/') and img[:2] == b'\xff\xd8' and len(img) <= 1048576, f'ticket mal guardado: {t}, {len(img)} bytes, {list(falso.FOTOS)}'
+    yield f'la foto del ticket se guarda reducida ({len(img) // 1024} KB)'
 
 hechos = []
 try:

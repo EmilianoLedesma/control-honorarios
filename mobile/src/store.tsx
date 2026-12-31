@@ -2,6 +2,7 @@ import { createContext, ReactNode, useCallback, useContext, useEffect, useMemo, 
 import { supabase } from './lib/supabase';
 import type { Settings } from './lib/logic';
 import { Finanzas } from './lib/finanzas';
+import { borrarTickets } from './lib/ticket';
 import type { Cliente, Factura, Fin, Mes, TablaFin } from './types';
 
 export const mesVacio = (mes: string): Mes => ({ mes, iva_acreditable: 0, declarada: false, fecha_presentacion: null, fecha_pago: null, monto_pagado: null, num_operacion: null });
@@ -44,7 +45,7 @@ type Ctx = {
   getMes(mes: string): Mes;
   saveMes(mes: string, patch: Partial<Mes>): Promise<void>;
   finOk: boolean;
-  saveFin<T extends TablaFin>(tabla: T, row: Partial<Fin[T][number]>): Promise<void>;
+  saveFin<T extends TablaFin>(tabla: T, row: Partial<Fin[T][number]>): Promise<Fin[T][number]>;
   delFin(tabla: TablaFin, id: string): Promise<void>;
   deleteAccount(): Promise<void>;
 };
@@ -118,6 +119,7 @@ export function DataProvider({ userId, email, children }: { userId: string; emai
       fail(r.error);
       const x = Finanzas.norm(tabla, r.data) as { id: string; categoria: string };
       setData((d) => { const L = d.fin[tabla] as unknown as { id: string; categoria: string }[], es = (y: typeof x) => (pres ? y.categoria === x.categoria : y.id === x.id); return { ...d, fin: { ...d.fin, [tabla]: L.some(es) ? L.map((y) => (es(y) ? x : y)) : [...L, x] } }; });
+      return x as never;
     },
     async delFin(tabla, id) {
       const k = tabla === 'presupuestos' ? 'categoria' : 'id';
@@ -133,6 +135,7 @@ export function DataProvider({ userId, email, children }: { userId: string; emai
     },
     // Borra la cuenta y todos sus datos (función SQL delete_my_account) y cierra la sesión.
     async deleteAccount() {
+      await borrarTickets(userId);
       fail((await supabase.rpc('delete_my_account')).error);
       await supabase.auth.signOut({ scope: 'local' });
     },

@@ -8,7 +8,7 @@
 })(typeof self !== 'undefined' ? self : this, function (Calc) {
   'use strict';
   const { r2, sumaDias } = Calc;
-  const plano = (t) => String(t).normalize('NFD').replace(/[\u0300-\u036f]/g, '').toUpperCase();
+  const plano = (t) => String(t).normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/_/g, ' ').toUpperCase();
   const mediana = (a) => { const s = a.slice().sort((x, y) => x - y); return s.length ? s[Math.floor(s.length / 2)] : 0; };
 
   /** Une en una fila lo que está a la misma altura: el lector suele separar el concepto de su precio. */
@@ -36,32 +36,43 @@
   const NO_TOTAL = /SUB ?-?T[O0]TA[L1I]|T[O0]TA[L1I] (DE |EN )?(ART|PROD|PZ|PIEZ|UNID|IVA|I\.V|IEPS|IMP(TO|UES)|DESC|AHORR|PUNT|LITR|PARTID|LINEAS)|AHORR|PUNTOS|MONEDERO|SALDO|ANTES DE|SIN IVA|PROPINA|SUGERID|\bIVA\b|DESCUENTO/;
   const CON_PROPINA = /T[O0]TA[L1I] (CON|\+|INCLUY\w*) ?PROPINA/;
 
+  // Muchos tickets repiten el total con letra ("DOS MIL ... PESOS 44/100"): sirve para confirmar el número, nunca por sí solo.
+  const LETRA = { UN: 1, UNO: 1, DOS: 2, TRES: 3, CUATRO: 4, CINCO: 5, SEIS: 6, SIETE: 7, OCHO: 8, NUEVE: 9, DIEZ: 10, ONCE: 11, DOCE: 12, TRECE: 13, CATORCE: 14, QUINCE: 15, VEINTE: 20, VEINTI: 20, DIECI: 10, TREINTA: 30, CUARENTA: 40, CINCUENTA: 50, SESENTA: 60, SETENTA: 70, OCHENTA: 80, NOVENTA: 90, CIEN: 100, CIENTO: 100, DOSCIENTOS: 200, TRESCIENTOS: 300, CUATROCIENTOS: 400, QUINIENTOS: 500, SEISCIENTOS: 600, SETECIENTOS: 700, OCHOCIENTOS: 800, NOVECIENTOS: 900 };
+  function conLetra(fs) {
+    const m = fs.map((f) => f.p).join(' ').match(/([A-Z' ]{3,110})\bPES.{0,8}?([\dO]{2}) ?\/ ?[1I][0O]{2}/); if (!m) return null;
+    let n = 0, hay = false; const ws = m[1].replace(/'/g, ' ').replace(/\b(VEINTI|DIECI)(?=[A-Z])/g, '$1 ').trim().split(/ +/), i = ws.length - 1 - ws.slice().reverse().findIndex((w) => !(w in LETRA || w === 'MIL' || w === 'Y'));
+    ws.slice(i === ws.length ? 0 : i + 1).forEach((w) => { if (w === 'MIL') { n = (n || 1) * 1000; hay = true; } else if (w in LETRA) { n += LETRA[w]; hay = true; } });
+    return hay ? r2(n + Number(m[2].replace(/O/g, '0')) / 100) : null;
+  }
+
   function total(todas) {
     const fs = todas.map((f) => Object.assign({}, f, { p: f.p.replace(/\(?\b(IVA|I\.V\.A\.?|IMPUESTOS?) INCLU\w*\)?/g, '') })), sinCentavos = !fs.some((f) => importes(f.p).length);
-    // El importe de una fila; si la fila no trae ninguno, el de la siguiente cuando ahí solo hay un número.
-    const valor = (i) => { const v = importes(fs[i].p); if (v.length) return v[v.length - 1]; const e = sinCentavos && fs[i].p.match(/\$ ?(\d{1,3}(?:,\d{3})+|\d{1,6})$/); if (e) return Number(e[1].replace(/,/g, '')); const s = fs[i + 1]; if (!s || /[A-Z]{3}/.test(s.p.replace(/\bMXN\b/, ''))) return null; const w = importes(s.p); return w.length === 1 ? w[0] : null; };
-    const de = (si, no) => fs.map((f, i) => (si.test(f.p) && !(no && no.test(f.p)) ? valor(i) : null)).filter((v) => v > 0);
+    // El importe que sigue a la etiqueta (en una misma fila pueden venir "EFECTIVO: 100.00  CAMBIO: 35.00"); si la fila no trae ninguno, el de la siguiente cuando ahí solo hay un número.
+    const valor = (i, re) => { const m = re && fs[i].p.match(re), v = importes(m ? fs[i].p.slice(m.index + m[0].length) : fs[i].p); if (v.length) return v[0]; if (importes(fs[i].p).length) return null; const e = sinCentavos && fs[i].p.match(/\$ ?(\d{1,3}(?:,\d{3})+|\d{1,6})$/); if (e) return Number(e[1].replace(/,/g, '')); const s = fs[i + 1]; if (!s || /[A-Z]{3}/.test(s.p.replace(/\bMXN\b/, ''))) return null; const w = importes(s.p); return w.length === 1 ? w[0] : null; };
+    const de = (si, no) => fs.map((f, i) => (si.test(f.p) && !(no && no.test(f.p)) ? valor(i, si) : null)).filter((v) => v > 0);
     const tot = [...new Set(de(TOTAL, NO_TOTAL).concat(de(CON_PROPINA)))];
-    const sub = de(/SUB ?-?T[O0]TA[L1I]/), imp = fs.filter((f) => /\b(IVA|I\.V\.A|IEPS)\b/.test(f.p) && !/INCLU|SIN IVA|T[O0]TA[L1I] CON/.test(f.p)).map((f) => importes(f.p).pop()).filter((v) => v > 0);
-    const efe = de(/\bEFECTIVO\b|\bSU PAGO\b|\bRECIBIDO\b|\bPAGO CON\b/, TOTAL), cam = fs.map((f, i) => (/\bCAMBIO\b/.test(f.p) && !/TIPO DE|CAMBIOS|DEVOLU/.test(f.p) ? valor(i) : null)).filter((v) => v != null);
+    const sub = de(/SUB ?-?T[O0]TA[L1I]/), imp = fs.filter((f) => /\b(IVA|I\.V\.A|[IT]EPS)\b/.test(f.p) && !/INCLU|SIN IVA|T[O0]TA[L1I] CON/.test(f.p)).map((f) => importes(f.p).pop()).filter((v) => v > 0);
+    const efe = de(/\bEFECTIV[OA]\b|\bSU PAGO\b|\bRECIBIDO\b|\bPAGO CON\b/, TOTAL), cam = fs.map((f, i) => (/\bCAMBIO\b/.test(f.p) && !/TIPO DE|CAMBIOS|DEVOLU/.test(f.p) ? valor(i, /\bCAMBIO\b/) : null)).filter((v) => v != null);
     const tar = de(/TARJETA|VISA|MASTER ?CARD|\bAMEX\b|\bDEBITO\b|\bCREDITO\b|T\. ?(DEB|CRED)/, TOTAL);
     const igual = (a, b) => Math.abs(a - b) < 0.015;
     // Cuentas que confirman el total sin leer su renglón: lo pagado menos el cambio, lo cobrado en la tarjeta o subtotal más impuestos.
     const pago = efe.length && cam.length ? r2(efe[0] - cam[0]) : null;
-    const pruebas = [pago > 0 ? pago : null, tar.length ? tar[0] : null, sub.length && imp.length ? r2(sub[0] + imp.reduce((a, b) => a + b, 0)) : null, sub.length && imp.length ? r2(sub[0] + imp[0]) : null].filter((v) => v > 0);
+    const letra = conLetra(fs), pruebas = [letra, pago > 0 ? pago : null, tar.length ? tar[0] : null, sub.length && imp.length ? r2(sub[0] + imp.reduce((a, b) => a + b, 0)) : null, sub.length && imp.length ? r2(sub[0] + imp[0]) : null].filter((v) => v > 0);
     const rebaja = fs.some((f) => /DESC|AHORR|PROMO|CUPON|BONIF|REDOND/.test(f.p));
     // El propio ticket lo desmiente: el desglose no suma eso, o algún producto cuesta más que el total.
     const desmiente = (t) => !rebaja && ((sub.length > 0 && imp.length > 0 && ![0, imp[0], imp.reduce((a, b) => a + b, 0)].some((x) => igual(r2(sub[0] + x), t)))
-      || fs.slice(0, Math.max(0, fs.findIndex((f, i) => TOTAL.test(f.p) && !NO_TOTAL.test(f.p) && valor(i) === t))).some((f) => !/SALDO|PUNTOS|EFECTIVO|PAGO|LIMITE/.test(f.p) && importes(f.p).some((v) => v > t + 0.01)));
+      || fs.slice(0, Math.max(0, fs.findIndex((f, i) => TOTAL.test(f.p) && !NO_TOTAL.test(f.p) && valor(i, TOTAL) === t))).some((f) => !/SALDO|PUNTOS|EFECTIVO|PAGO|LIMITE/.test(f.p) && importes(f.p).some((v) => v > t + 0.01)));
+    // Con redondeo (centavos perdonados o donados), lo que salió de la cartera es lo pagado, no el renglón "Total".
+    const red = fs.some((f) => /REDOND/.test(f.p)), cobrado = tar.length ? tar[0] : pago, real = (t) => (red && cobrado > 0 && Math.abs(cobrado - t) < 1 ? cobrado : t);
     const ok = tot.filter((v) => pruebas.some((p) => igual(p, v)));
-    if (ok.length === 1) return desmiente(ok[0]) ? null : ok[0];
+    if (ok.length === 1) return !(letra && igual(letra, ok[0])) && desmiente(ok[0]) ? null : real(ok[0]);
     if (tot.length > 1) return null; // varios totales distintos y ninguna cuenta que diga cuál
     if (!tot.length) return pago > 0 && fs.some((f) => importes(f.p).some((v) => igual(v, pago))) ? pago : null;
     const t = tot[0];
     if (desmiente(t)) return null;
-    if (pago != null && !tar.length && !igual(pago, t)) return null; // el efectivo y el cambio dicen otra cosa
+    if (pago != null && !tar.length && !igual(pago, real(t))) return null; // el efectivo y el cambio dicen otra cosa
     if (sub.length && sub[0] > t + 0.01 && !rebaja) return null; // un total menor al subtotal está mal leído
-    return t;
+    return real(t);
   }
 
   // ---------------------------------------------------------------- fecha
@@ -95,20 +106,31 @@
     [/STARBUCKS/, 'Starbucks'], [/MC ?DONALD/, "McDonald's"], [/BURGER KING/, 'Burger King'], [/\bKFC\b|KENTUCKY FRIED/, 'KFC'], [/DOMINO'?S PIZZA/, "Domino's"], [/LITTLE CAESARS/, 'Little Caesars'], [/\bVIPS\b/, 'Vips'], [/\bTOKS\b/, 'Toks'], [/SANBORNS/, 'Sanborns'],
     [/PEMEX/, 'Pemex'], [/CINEPOLIS/, 'Cinépolis'], [/CINEMEX/, 'Cinemex'], [/LIVERPOOL/, 'Liverpool'], [/SUBURBIA/, 'Suburbia'], [/COPPEL/, 'Coppel'], [/HOME DEPOT/, 'Home Depot'], [/OFFICE DEPOT/, 'Office Depot'], [/OFFICEMAX/, 'OfficeMax'], [/STEREN/, 'Steren'], [/\bPETCO\b/, 'Petco'],
   ];
+  // Más abajo del encabezado, una marca solo cuenta si es la razón social o su página: "paga en Oxxo" no dice dónde compraste.
+  const FIRMA = /\bS\.? ?A\b|\bS\.? ?DE ?R\b|DE C\.? ?[VU]\b|COMERCIAL|BENEFICIOS|\. ?C[O0][MN]\b|@/;
+  const GIRO = /\b(CARNICERIA|PANADERIA|PASTELERIA|ABARROTES|FARMACIA|FERRETERIA|PAPELERIA|TAQUERIA|TORTILLERIA|RESTAURANTE?|FONDA|CAFETERIA|CAFE|MARISQUERIA|POLLERIA|FRUTERIA|CREMERIA|MISCELANEA|MINISUPER|SUPER|VETERINARIA|ZAPATERIA|REFACCIONARIA|TLAPALERIA|LAVANDERIA|GASOLINERA|ESTETICA|OPTICA|COCINA|PIZZERIA|HAMBURGUESAS|TACOS|ANTOJITOS)\b(?: +[A-Z&.'-]{3,}| +(?:EL|LA|DE|D|Y))+/;
   const NO_TIENDA = /\b(CALLE|AV|AVE|AVENIDA|BLVD|BOULEVARD|CARR(ETERA)?|COL|COLONIA|C\.? ?P|TEL(EFONO)?S?|R\.? ?F\.? ?C|SUC(URSAL)?|TICKET|FOLIO|BIENVENID[OA]S?|GRACIAS|REGIMEN|FECHA|HORA|CAJ(A|ERO|ERA)|VENTA|NOTA|CLIENTE|LE ATENDIO|ATENDIO|MESA|MESERO|ORDEN|DOMICILIO|MATRIZ|CENTRO|EXPEDID[OA]|LUGAR|MEXICO|QUERETARO|QRO|CDMX|COMPROBANTE|COPIA|ORIGINAL|FACTURA|CANT|DESCRIPCION|PRECIO|IMPORTE|TOTAL|PAGO|TARJETA|APROBADA|KM|LOCAL|PLAZA|TIENDA|NO|NUM)\b|WWW|HTTP|\.COM|@|\d{4,}|\d:\d/;
   const titulo = (t) => t.toLowerCase().replace(/(^|[\s"(.&-])(\p{L})/gu, (m, a, b) => a + b.toUpperCase()).replace(/ (De|Del|La|Las|Los|El|Y|En) /g, (m) => m.toLowerCase()).replace(/ (De|Del|La|Las|Los|El|Y|En) /g, (m) => m.toLowerCase());
+  const limpia = (t) => t.replace(/[,\s]*\b(S\.? ?A\.?( ?P\.? ?I\.?)?|S\.? ?DE ?R\.? ?L\.?)?[,\s]*(DE ?C\.? ?V\.?)[.\s]*$/i, '').replace(/^[^\p{L}\d]+|[^\p{L}\d.)]+$/gu, '').trim();
+  const nombre = (t) => (t === t.toUpperCase() ? titulo(t) : t).slice(0, 40).trim();
   function tienda(fs, legible) {
-    const arriba = fs.slice(0, 10), c = TIENDAS.find(([re]) => arriba.some((f) => re.test(f.p))); if (c) return c[1]; if (!legible) return null; // si no se leyó ni el total ni la fecha, el nombre tampoco es de fiar
-    const cs = arriba.slice(0, 5).map((f) => ({ h: f.h, t: f.t.replace(/[,\s]*\b(S\.? ?A\.?( ?P\.? ?I\.?)?|S\.? ?DE ?R\.? ?L\.?)?[,\s]*(DE ?C\.? ?V\.?)[.\s]*$/i, '').replace(/^[^\p{L}\d]+|[^\p{L}\d.)]+$/gu, '').trim(), p: f.p })).filter((f) => { const l = (f.t.match(/\p{L}/gu) || []).length; return l >= 5 && l / f.t.replace(/\s/g, '').length >= 0.75 && /\p{L}{4}/u.test(f.t) && !/^(\p{L}|\d+)\s/u.test(f.t) && !NO_TIENDA.test(f.p) && !importes(f.p).length; });
+    const precio = fs.findIndex((f) => importes(f.p).length), arriba = fs.slice(0, Math.min(10, precio < 0 ? 10 : precio)); // el encabezado termina donde empiezan los precios
+    const c = TIENDAS.find(([re]) => arriba.some((f) => re.test(f.p))) || TIENDAS.find(([re]) => fs.some((f) => re.test(f.p) && FIRMA.test(f.p))); if (c) return c[1];
+    if (!legible) return null; // si no se leyó ni el total ni la fecha, el nombre tampoco es de fiar
+    // "En Carnicería X" en la despedida es más claro que un encabezado cuyo logotipo no se pudo leer.
+    const conGiro = (l) => { const f = l.find((x) => GIRO.test(x.p) && !/-{2,}|={2,}/.test(x.t) && !importes(x.p).length && !/\d{3}/.test(x.p)); if (!f) return null; const m = f.p.match(GIRO); return f.p.length === f.t.length ? nombre(limpia(f.t.slice(m.index, m.index + m[0].length))) : nombre(limpia(m[0])); };
+    const g = conGiro(arriba) || conGiro(fs.slice(Math.max(precio, 0)).filter((f, i, a) => i >= a.length - 12 && /\b(EN|A|DE|POR)\b/.test(f.p.split(/ (?=[A-Z]{6})/)[0]))); if (g) return g;
+    // Una línea con coma o seguida del código postal es la dirección, no el nombre.
+    const cs = arriba.slice(0, 5).map((f, i) => ({ h: f.h, t: limpia(f.t), p: f.p, dir: /,/.test(limpia(f.t)) || /-{3,}|={3,}/.test(f.t) || (i > 0 && /C\.? ?P\.? ?\d/.test((arriba[i + 1] || {}).p || '')) })).filter((f) => { const l = (f.t.match(/\p{L}/gu) || []).length; return !f.dir && l >= 5 && l / f.t.replace(/\s/g, '').length >= 0.75 && /\p{L}{4}/u.test(f.t) && !/^(\p{L}|\d+)\s/u.test(f.t) && !NO_TIENDA.test(f.p); });
     if (!cs.length) return null;
-    const alto = Math.max(...cs.map((f) => f.h)), e = cs.find((f) => f.h >= alto * 0.8); // el nombre suele ser lo más grande de arriba
-    return (e.t === e.t.toUpperCase() ? titulo(e.t) : e.t).slice(0, 40).trim();
+    const alto = Math.max(...cs.map((f) => f.h));
+    return nombre(cs.find((f) => f.h >= alto * 0.8).t); // el nombre suele ser lo más grande de arriba
   }
 
   // ---------------------------------------------------------------- forma de pago
   function pago(fs) {
     const hay = (re, no) => fs.some((f, i) => re.test(f.p) && !(no && no.test(f.p)) && (importes(f.p).some((v) => v > 0) || /\*{2,}|X{4,}|\bAID\b|\bAUT/.test(f.p + ' ' + (fs[i + 1] ? fs[i + 1].p : ''))));
-    const no = /PROMO|ACEPTAMOS|MESES|SALDO|NOTA DE/, cr = hay(/\bCRED[IL1]|T\. ?CRED|\bAMEX\b/, no), de = hay(/\bDEBITO\b|\bDEB[IL1]|T\. ?DEB/, no), t = hay(/TARJETA|\bVISA\b|MASTER ?CARD/, no), ef = hay(/\bEFECTIVO\b/, /RETIRO|DISPON/);
+    const no = /PROMO|ACEPTAMOS|MESES|SALDO|NOTA DE/, cr = hay(/\bCRED[IL1]|T\. ?CRED|\bAMEX\b/, no), de = hay(/\bDEBITO\b|\bDEB[IL1]|T\. ?DEB/, no), t = hay(/TARJETA|\bVISA\b|MASTER ?CARD/, no), ef = hay(/\bEFECTIV[OA]\b/, /RETIRO|DISPON/);
     if (ef) return cr || de || t ? null : 'efectivo';
     return cr && !de ? 'credito' : de && !cr ? 'debito' : cr || de || t ? 'tarjeta' : null;
   }

@@ -39,6 +39,26 @@ es(lee('GASOLINERA INVENTADA\nMAGNA 20.500 L\nPRECIO 23.99\nTOTAL $|491.80\nFECH
 [['12/05/2026', '2026-05-12'], ['12/30/2026', HOY], ['31/12/2026', null], ['30/02/2026', null], ['2 DE ENERO DE 2026', '2026-01-02'], ['Dic 24, 2026', '2026-12-24'], ['01/01/2019', null], ['FECHA 29.12.26', '2026-12-29'], ['VIGENCIA 20/12/2026', null], ['TEL 442 123 45 67', null]].forEach(([t, f]) => es(lee('TIENDA\n' + t), { fecha: f }, t));
 es(lee('TIENDA\n20/11/2026\nFECHA: 29/12/2026 10:00'), { fecha: '2026-12-29' }, 'manda la de "Fecha"'); es(lee('TIENDA\n20/11/2026\n21/11/2026'), { fecha: null }, 'dos fechas sin saber cuál');
 es(lee('BIENVENIDO\nAV. REFORMA 10\nTEL 4421234567'), { tienda: null }, 'sin nombre'); es(lee('Panadería El Ejemplo S.A. de C.V.\nRFC XAX010101000\nTOTAL|20.00'), { tienda: 'Panadería El Ejemplo' }, 'razón social');
+// Formatos vistos en tickets reales (aquí con datos inventados).
+const CORTADO = `
+123456789012 GALLETAS|55.00A
+FARMACIA AUTOSERVICIO-----
+123456789013 SHAMPOO|160.00A
+SUBTOTAL|$ 1,200.00
+IVA $16.0%|$ 150.00
+IEPS $8.0%|$ 9.44
+TOTAL|$ 1,359.44
+MIL TRESCIENTOS CINCUENTA Y NUEVE PES
+OS 44/100 M.N.
+AHORRASTE $39.00
+REDONDEO:$0.44
+EFECTIVO:$1,400.00|CAMBIO:$41.00
+WALMART BENEFICIOS
+NUEVA WAL MART DE MEXICO S DE RL DE CV`;
+es(lee(CORTADO), { total: 1359, tienda: 'Walmart', pago: 'efectivo', fecha: null }, 'foto cortada, con redondeo'); es(lee(CORTADO.replace('REDONDEO:$0.44', '')), { total: 1359.44 }, 'lo confirma la cantidad con letra');
+es(lee(': LA LOMITA, SAN EJEMPLO\nQUERETARO C.P. 76000\nTEL: 4420000000\n*** VENTA ***\n27/dic./2026 13:38|Folio:A100\nCaja: CAJA 1\nVasos 50|34.00\n1 x 34.00\nTOTAL|$34.00\nEfectivo|50.00\nSu cambio|16.00\n¡MUCHAS GRACIAS!\nEN CARNICERIA PRUEBA\nVALORAMOS TU PREFERENCIA'), { total: 34, fecha: '2026-12-27', tienda: 'Carniceria Prueba', pago: 'efectivo' }, 'nombre en la despedida');
+es(lee('XXX-010101-000\nLOMITA BJX\nRegimen de\nABC|1|27/12/2026 13:27\nPAN|1|65.00\nFol_Vta:65431|Total: $ 65.00\nID=12NE|IVA INCLUIDO: $ 0.00\nSESENTA Y CINCO PESOS 00/100 M.N.\nEfectivo M.N.: 100.00\nPago: $ 100.00|Cambio: $ 35.00\nCadena Comercial Oxxo, S.A. de C.V.'), { total: 65, fecha: '2026-12-27', tienda: 'Oxxo', pago: 'efectivo' }, 'razón social al final');
+es(lee('PAPELERIA EL LAPIZ\nTOTAL|20.00\nPAGA TUS SERVICIOS EN OXXO'), { tienda: 'Papeleria el Lapiz' }, 'anuncio de otra tienda');
 es(lee(''), { total: null, fecha: null, tienda: null, pago: null }, 'vacío'); es(T.leer(null, HOY), { total: null }, 'nada');
 assert.deepStrictEqual([T.importes('16.00% 1,234.50 20.500 12:30 $ 9.99'), T.importes('COLES 10'), T.importes('LS.OO')], [[1234.5, 9.99], [], []]);
 const cs = [{ id: 'a', tipo: 'efectivo' }, { id: 'b', tipo: 'debito' }, { id: 'c', tipo: 'credito' }];

@@ -113,7 +113,7 @@ function Mov({ a, onClose }: P<'mov'>) {
     const suyo = aMonto(e.monto);
     setAviso(!r || (!r.total && !puestos.length) ? 'No pude leer este ticket. Escribe los datos; la foto sí se guarda.'
       : !r.total ? 'Llené lo que pude leer, pero el total no se ve claro: escríbelo tú.'
-      : puestos.includes('monto') ? `Leí un total de ${money(r.total)}. Compáralo con tu ticket antes de guardar.`
+      : puestos.includes('monto') ? puestos.includes('fecha') ? `Leí un total de ${money(r.total)} y la fecha ${r.fecha!.split('-').reverse().join('/')}. Compáralos con tu ticket antes de guardar.` : `Leí un total de ${money(r.total)}, pero no la fecha. Revisa los dos antes de guardar.`
       : suyo !== r.total ? `En el ticket leí ${money(r.total)}, distinto a lo que escribiste. Revisa cuál es.` : 'El total del ticket coincide con lo que escribiste.');
   }
   const cambiaNota = (t: string) => { toca('nota'); setNota(t); if (!tocada && tipo !== 'traspaso') { const c = Finanzas.sugiere(t, fin, tipo); if (c) setCat(c); } };

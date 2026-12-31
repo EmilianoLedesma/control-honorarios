@@ -178,13 +178,13 @@
   // ---------------------------------------------------------------- captura rápida
   const plano = (t) => String(t || '').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').trim();
   const PISTAS = [
-    ['Despensa', /\b(walmart|soriana|chedraui|aurrera|costco|sams|heb|super|mercado|tianguis|despensa|la comer|tortillas?)\b/],
-    ['Comida fuera', /\b(restaurante?|tacos?|cafe|starbucks|comida|cena|desayuno|rappi|didi food|uber eats|pizza|mcdonalds?|oxxo|antojitos)\b/],
-    ['Transporte', /\b(uber|didi|cabify|gasolina|pemex|camion|taxi|caseta|estacionamiento|qrobus|metro|verificacion|tenencia)\b/],
+    ['Despensa', /\b(walmart|soriana|chedraui|aurrera|costco|sams|heb|super|mercado|tianguis|despensa|la comer|city market|tiendas (3b|neto)|casa ley|calimax|panaderia|carniceria|abarrotes|tortillas?|tortilleria)\b/],
+    ['Comida fuera', /\b(restaurante?|tacos?|cafe|starbucks|comida|cena|desayuno|rappi|didi food|uber eats|pizza|mc ?donald.?s?|burger king|kfc|domino.?s|little caesars|vips|toks|fonda|taqueria|cafeteria|oxxo|7.eleven|circle k|antojitos)\b/],
+    ['Transporte', /\b(uber|didi|cabify|gasolina|gasolinera|pemex|camion|taxi|caseta|estacionamiento|qrobus|metro|verificacion|tenencia)\b/],
     ['Suscripciones', /\b(netflix|spotify|disney|hbo|max|prime|youtube|icloud|google one|claude|chatgpt|suscripcion)\b/],
     ['Servicios', /\b(luz|cfe|agua|gas|internet|telmex|izzi|totalplay|megacable|telcel|movistar|recarga|celular)\b/],
     ['Casa', /\b(renta|hipoteca|muebles?|ferreteria|home depot|mantenimiento)\b/],
-    ['Salud', /\b(farmacia|doctora?|consulta|medicinas?|dentista|similares|hospital|gimnasio|gym|laboratorio)\b/],
+    ['Salud', /\b(farmacias?|doctora?|consulta|medicinas?|dentista|similares|hospital|gimnasio|gym|laboratorio)\b/],
     ['Mascotas', /\b(veterinari[ao]|croquetas|petco)\b/],
     ['Educación', /\b(colegiatura|escuela|curso|libros?|udemy|universidad)\b/],
     ['Diversión', /\b(cine|cinepolis|cinemex|concierto|bar|steam|videojuegos?|boletos)\b/],

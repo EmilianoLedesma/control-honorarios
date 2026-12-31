@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 // Copia la lógica compartida de la web (../web/js) a src/shared sin editar los originales.
-//  - calc.js, recurrente.js y finanzas.js: copia exacta.
+//  - calc.js, recurrente.js, finanzas.js y ticket.js: copia exacta.
 //  - cfdi.js: igual, salvo `comp.children` -> childNodes filtrado a elementos (React Native/xmldom no tiene .children).
 // Uso: node scripts/sync-shared.js          (escribe src/shared)
 //      node scripts/sync-shared.js --check  (falla si src/shared está desfasado)
@@ -18,7 +18,8 @@ function build() {
   cfdi = cfdi.replace(CHILDREN, CHILD_NODES);
   const finanzas = fs.readFileSync(path.join(src, 'finanzas.js'), 'utf8');
   const recurrente = fs.readFileSync(path.join(src, 'recurrente.js'), 'utf8');
-  return { 'calc.js': head('calc.js') + calc, 'cfdi.js': head('cfdi.js') + cfdi, 'recurrente.js': head('recurrente.js') + recurrente, 'finanzas.js': head('finanzas.js') + finanzas };
+  const ticket = fs.readFileSync(path.join(src, 'ticket.js'), 'utf8');
+  return { 'calc.js': head('calc.js') + calc, 'cfdi.js': head('cfdi.js') + cfdi, 'recurrente.js': head('recurrente.js') + recurrente, 'finanzas.js': head('finanzas.js') + finanzas, 'ticket.js': head('ticket.js') + ticket };
 }
 
 const files = build();

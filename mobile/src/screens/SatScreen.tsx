@@ -70,7 +70,7 @@ export function SatScreen({ onNueva }: { onNueva: () => void }) {
         {grupo('Totales que debe mostrar')}
         {row('Subtotal', f.subtotal.toFixed(2))}{row('Total (lo que te depositan)', f.total.toFixed(2))}
       </Card>
-      {metodo === 'PPD' && <Body style={{ color: color.warn }}>Con PPD tendrás que emitir un complemento de pago cuando te paguen. Si te pagan en una sola exhibición, usa PUE.</Body>}
+      <Body muted>{metodo === 'PPD' ? 'Con PPD usa forma de pago 99. Cuando te paguen, emite el complemento de pago a más tardar el día 5 del mes siguiente.' : 'PUE es solo si te pagan completo antes de que termine el mes en que facturas. Si tu cliente suele tardar más, usa PPD.'}</Body>
     </View>
   );
 }

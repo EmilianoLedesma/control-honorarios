@@ -3,6 +3,8 @@ import { Alert, ScrollView, StyleSheet, View } from 'react-native';
 import { fmtFecha, money, todayStr } from './lib/format';
 import { HomeScreen } from './screens/HomeScreen';
 import { FacturasScreen } from './screens/FacturasScreen';
+import { DineroScreen } from './screens/DineroScreen';
+import { Finanzas } from './lib/finanzas';
 import { DeclararScreen } from './screens/DeclararScreen';
 import { SatScreen } from './screens/SatScreen';
 import { AjustesScreen } from './screens/AjustesScreen';
@@ -51,8 +53,9 @@ export function Shell() {
   // Reprograma los avisos del día 17 cuando cambian los datos (no hace nada si el recordatorio está apagado).
   useEffect(() => {
     if (loading || error) return;
-    reprogramar(Calc.avisosPendientes(todayStr(), data.meses, data.facturas, Calc.config(data.settings)), money);
-  }, [loading, error, data.meses, data.facturas, data.settings]);
+    reprogramar(Calc.avisosPendientes(todayStr(), data.meses, data.facturas, Calc.config(data.settings)), money,
+      data.settings.finanzas ? Finanzas.proximos(data.fin, data.facturas, data.meses, todayStr(), 31).filter((p) => p.dias >= 0) : []);
+  }, [loading, error, data.meses, data.facturas, data.settings, data.fin]);
 
   const ok = !loading && !error;
   return (
@@ -61,7 +64,8 @@ export function Shell() {
         {/* Sin animación de entrada: al iniciar sesión podía dejar Inicio en blanco (datos cargados, vista invisible). */}
         <View key={tab}>
         {ok && tab === 'inicio' ? <HomeScreen onTab={setTab} onOpenMes={(m) => { setMes(m); setTab('declarar'); }} onCobrar={cobrar} onRepetir={setRepetir} />
-          : ok && tab === 'facturas' ? <FacturasScreen />
+          : ok && tab === 'facturas' ? <FacturasScreen onSat={() => setTab('sat')} />
+          : ok && tab === 'dinero' ? <DineroScreen onFactura={() => setTab('facturas')} onMes={(m) => { setMes(m); setTab('declarar'); }} />
           : ok && tab === 'declarar' ? <DeclararScreen mes={mes} />
           : ok && tab === 'sat' ? <SatScreen onNueva={() => setTab('facturas')} />
           : ok && tab === 'ajustes' ? <AjustesScreen />

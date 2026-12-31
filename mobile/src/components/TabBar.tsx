@@ -5,11 +5,12 @@ import * as Haptics from 'expo-haptics';
 import { color, font, radius, space } from '../theme';
 
 // Barra inferior flotante: píldora blanca; la píldora tinta de la pestaña activa se desliza rápido y sin rebote.
-export const TABS = [['inicio', 'Inicio'], ['facturas', 'Facturas'], ['declarar', 'Declarar'], ['sat', 'SAT'], ['ajustes', 'Ajustes']] as const;
-export type Tab = (typeof TABS)[number][0];
+export const TABS = [['inicio', 'Inicio'], ['dinero', 'Dinero'], ['facturas', 'Facturas'], ['declarar', 'Declarar'], ['ajustes', 'Ajustes']] as const;
+export type Tab = (typeof TABS)[number][0] | 'sat'; // el borrador del SAT se abre desde Facturas
 const PAD = space.xs;
 
-export function TabBar({ tab, onChange }: { tab: Tab; onChange: (t: Tab) => void }) {
+export function TabBar({ tab: actual, onChange }: { tab: Tab; onChange: (t: Tab) => void }) {
+  const tab = actual === 'sat' ? 'facturas' : actual;
   const [w, setW] = useState(0);
   const idx = TABS.findIndex((t) => t[0] === tab);
   const tabW = w ? (w - PAD * 2) / TABS.length : 0;
@@ -23,7 +24,7 @@ export function TabBar({ tab, onChange }: { tab: Tab; onChange: (t: Tab) => void
       {TABS.map(([k, t]) => {
         const on = k === tab;
         return (
-          <Pressable key={k} onPress={() => { if (!on) Haptics.selectionAsync().catch(() => {}); onChange(k); }} accessibilityRole="tab" accessibilityState={{ selected: on }} style={s.tab}>
+          <Pressable key={k} onPress={() => { if (!on || actual === 'sat') Haptics.selectionAsync().catch(() => {}); onChange(k); }} accessibilityRole="tab" accessibilityState={{ selected: on }} style={s.tab}>
             <Text style={[s.txt, on && { color: color.bg }]} numberOfLines={1}>{t}</Text>
           </Pressable>
         );

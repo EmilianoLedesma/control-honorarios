@@ -161,6 +161,23 @@ def factura_mensual():
     assert len(cobradas) == 1 and cobradas[0]['fecha_cobro'] == hoy.isoformat(), f'el cobro no se guardó: {db["facturas"]}'
     foto('11-inicio-con-cobro')
     yield 'al cobrar dice cuánto apartar y lo guarda'
+    # Dinero: activarlo, agregar una cuenta y un gasto. Lo del SAT ya debe venir descontado.
+    tocar(esperar('^Dinero$', clickable='true')); tocar(esperar('^Empezar$', clickable='true')); esperar('(?i)puedes gastar', 20)
+    tocar(bajar_hasta('^Agregar cuenta$', clickable='true')); esperar('(?i)nueva cuenta')
+    for i, valor in enumerate(['Cartera', '10000']):
+        tocar([n for n in pantalla() if n.get('class') == 'android.widget.EditText'][i]); adb('shell', 'input', 'text', valor); cerrar_teclado()
+    foto('12-cuenta'); tocar(bajar_hasta('^Guardar$', clickable='true')); esperar(r'^\$7,211\.33$', 20)
+    c = db['cuentas']; assert len(c) == 1 and c[0]['nombre'] == 'Cartera' and c[0]['tipo'] == 'efectivo' and c[0]['saldo_inicial'] == 10000, f'cuenta mal guardada: {c}'
+    foto('13-dinero'); yield 'Dinero descuenta lo del SAT del saldo de la cuenta'
+    adb('shell', 'am', 'force-stop', PKG); adb('shell', 'monkey', '-p', PKG, '-c', 'android.intent.category.LAUNCHER', '1'); esperar('(?i)para apartar', 60)
+    tocar(esperar('^Dinero$', clickable='true')); esperar(r'^\$7,211\.33$', 20)  # se conserva al reabrir
+    tocar(esperar(r'^\+ Gasto$', clickable='true')); esperar('(?i)pagaste con')
+    campos = [n for n in pantalla() if n.get('class') == 'android.widget.EditText']
+    adb('shell', 'input', 'text', '116') if campos[0].get('focused') == 'true' else (tocar(campos[0]), adb('shell', 'input', 'text', '116')); cerrar_teclado()
+    tocar([n for n in pantalla() if n.get('class') == 'android.widget.EditText'][1]); adb('shell', 'input', 'text', 'uber'); cerrar_teclado(); foto('14-gasto')
+    tocar(bajar_hasta('^Guardar$', clickable='true')); esperar('(?i)en qué se va|puedes gastar', 20); time.sleep(1)
+    m = db['movimientos']; assert len(m) == 1 and (m[0]['monto'], m[0]['categoria'], m[0]['cuenta_id']) == (116, 'Transporte', c[0]['id']), f'gasto mal guardado: {m}'
+    foto('15-dinero-con-gasto'); yield 'un gasto se guarda con su categoría sugerida'
 
 hechos = []
 try:

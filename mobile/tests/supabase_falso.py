@@ -16,7 +16,7 @@ def datos(hoy: date):
                       'concepto': f'Servicios de {MESES[ant.month - 1]} de {ant.year}', 'monto': 17429.19, 'iva_incluido': False, 'ret_isr_on': True, 'ret_iva_on': False, 'subtotal': 17429.19,
                       'iva': 2788.67, 'ret_isr': 217.86, 'ret_iva': 0, 'total': 20000, 'fecha_cobro': None, 'cancelada': False, 'uuid_cfdi': None, 'origen': 'manual', 'notas': '',
                       'sat': {'claveProd': '80101500', 'claveUnidad': 'E48'}}],
-        'meses': [],
+        'meses': [], 'cuentas': [], 'fijos': [], 'metas': [], 'movimientos': [], 'presupuestos': [],
     }
 
 def _jwt():
@@ -41,6 +41,7 @@ def arrancar(hoy: date):
             if '/auth/v1/token' in self.path:
                 return self._r({'access_token': _jwt(), 'token_type': 'bearer', 'expires_in': 86400, 'expires_at': int(time.time()) + 86400, 'refresh_token': 'r', 'user': usuario})
             if '/auth/' in self.path: return self._r({})
+            if self._tabla() == 'settings': db['settings'] = [j]; return self._r([j], 201)  # upsert
             fila = {'id': f'n{len(db[self._tabla()])}', 'user_id': 'u1', **j}; db[self._tabla()].append(fila); self._r(fila, 201)
         def do_PATCH(self):
             j = self._json(); i = self.path.split('id=eq.')[1].split('&')[0]

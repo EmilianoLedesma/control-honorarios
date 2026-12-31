@@ -22,7 +22,7 @@ const FChip = ({ t, on, onPress }: { t: string; on: boolean; onPress: () => void
   </Pressable>
 );
 
-export function FacturasScreen() {
+export function FacturasScreen({ onSat }: { onSat: () => void }) {
   const { data, getMes, saveFactura, saveCliente } = useStore();
   const [editing, setEditing] = useState<Factura | 'nueva' | null>(null);
   const [resultados, setResultados] = useState<Resultado[] | null>(null);
@@ -58,6 +58,7 @@ export function FacturasScreen() {
   return (
     <View style={{ gap: space.md }}>
       <View style={s.head}><Text style={s.h2}>Facturas</Text><View style={{ flexDirection: 'row', gap: space.sm }}><Button small title="Importar XML" onPress={importar} busy={importando} /><Button small kind="primary" title="+ Factura" onPress={() => setEditing('nueva')} /></View></View>
+      {fs.some((f) => !f.uuid_cfdi && !f.cancelada) && <Button title="Borrador para el SAT" onPress={onSat} />}
       <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: space.sm }}>
         {ESTADOS.map(([v, t]) => <FChip key={v} t={t} on={fEstado === v} onPress={() => setFEstado(v)} />)}
       </ScrollView>

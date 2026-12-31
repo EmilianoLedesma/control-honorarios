@@ -94,7 +94,7 @@ export function AjustesScreen() {
         <Label>Seguridad y avisos</Label>
         {bioOk ? <Row t="Bloquear con huella o rostro" v={bio} on={cambiarBio} />
           : <Body muted>Para bloquear la app con huella o rostro, primero configúralos en los ajustes del teléfono.</Body>}
-        <Row t="Recordarme el día 17 (aviso a las 9:00)" v={rec} on={cambiarRec} />
+        <Row t="Recordarme el día 17 y mis pagos fijos (a las 9:00)" v={rec} on={cambiarRec} />
       </Card>
 
       <Seccion titulo="Tus datos y tasas">
@@ -164,7 +164,7 @@ export function AjustesScreen() {
 
       <Sheet visible={delOpen} onClose={() => setDelOpen(false)}>
         <Label>Borrar mi cuenta</Label>
-        <Body>Se borran para siempre tu cuenta, tus clientes y tus facturas. No se puede deshacer. Antes descarga tu respaldo (JSON).</Body>
+        <Body>Se borran para siempre tu cuenta, tus clientes, tus facturas y todo lo que llevas en Dinero. No se puede deshacer. Antes descarga tu respaldo (JSON).</Body>
         <Field label={`Escribe ${email} para confirmar`} value={delMail} onChangeText={setDelMail} autoCapitalize="none" autoCorrect={false} />
         <View style={s.actions}><View style={{ flex: 1 }} /><Button title="Cancelar" onPress={() => setDelOpen(false)} />
           <Button kind="danger" title="Borrar todo" onPress={borrarCuenta} busy={busy} disabled={delMail.trim().toLowerCase() !== email.toLowerCase()} /></View>

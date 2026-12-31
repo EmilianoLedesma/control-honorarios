@@ -2,7 +2,7 @@
 import { DOMParser } from '@xmldom/xmldom';
 import type { Factura, Mes } from '../types';
 
-export type Settings = { nombre?: string; rfc?: string; cp?: string; limite?: number; iva?: number; retIsr?: number; retIva?: number; tabla?: [number, number][]; iva7?: string };
+export type Settings = { nombre?: string; rfc?: string; cp?: string; limite?: number; iva?: number; retIsr?: number; retIva?: number; tabla?: [number, number][]; iva7?: string; finanzas?: string };
 export type Cfg = { iva: number; retIsr: number; retIva: number; limite: number; tabla: [number, number][]; iva7: string };
 export type Montos = { subtotal: number; iva: number; retIsr: number; retIva: number; total: number };
 export type Declaracion = {

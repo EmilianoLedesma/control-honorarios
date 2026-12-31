@@ -4,10 +4,11 @@ import { estado, fmtFecha, mesesPendientes, money, plazoMes, sum, todayStr } fro
 import { useStore } from '../store';
 import { Body, Button, Card, Chip, Label, Money } from '../components/ui';
 import { ProgressBar, useCountUp } from '../components/motion';
+import { DineroInicio } from './DineroScreen';
 import { color, font, num, radius, space } from '../theme';
 import type { Factura } from '../types';
 
-type Props = { onTab: (t: 'facturas' | 'declarar' | 'ajustes') => void; onOpenMes: (mes: string) => void; onCobrar: (id: string) => void; onRepetir: (base: Factura) => void };
+type Props = { onTab: (t: 'dinero' | 'facturas' | 'declarar' | 'ajustes') => void; onOpenMes: (mes: string) => void; onCobrar: (id: string) => void; onRepetir: (base: Factura) => void };
 
 // Cifra grande con los centavos más pequeños.
 function BigMoney({ n }: { n: number }) {
@@ -134,6 +135,8 @@ export function HomeScreen({ onTab, onOpenMes, onCobrar, onRepetir }: Props) {
         <ProgressBar pct={pct} />
         <Body muted>{money(cobAnio)} de {money(tope)}</Body>
       </Card>
+
+      <DineroInicio onAbrir={() => onTab('dinero')} />
 
       {pendMeses.slice(1).length > 0 && <Label>También pendientes</Label>}
       {pendMeses.slice(1).map((m) => {

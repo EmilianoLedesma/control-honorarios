@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import { Alert, Pressable, ScrollView, Share, StyleSheet, Switch, Text, View } from 'react-native';
 import { Calc, Declaracion } from '../lib/logic';
+import { Finanzas } from '../lib/finanzas';
 import { fmtFecha, money, plazoMes, todayStr } from '../lib/format';
 import { useStore } from '../store';
 import { Body, Button, Card, Chip, Field, Label, Seccion } from '../components/ui';
@@ -42,6 +43,7 @@ export function DeclararScreen({ mes: mesIn }: { mes: string | null }) {
   useEffect(() => { setAcred(String(getMes(mes).iva_acreditable || 0)); }, [mes]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const d = Calc.declaracion(mes, data.facturas, cfg, { ivaAcreditable: md.iva_acreditable });
+  const ivaGastos = Finanzas.ivaGastos(mes, data.fin); // capturado en Dinero; nunca se aplica solo
   const lim = Calc.limite17(mes), pz = plazoMes(mes, md);
   const guardar = (patch: Parameters<typeof saveMes>[1]) => saveMes(mes, patch).catch((e) => Alert.alert('No se pudo guardar', String((e as Error).message ?? e)));
 
@@ -89,6 +91,7 @@ export function DeclararScreen({ mes: mesIn }: { mes: string | null }) {
         <Line t="Menos: IVA que te retuvieron" v={`− ${money(d.retIva)}`} />
         {!d.iva7 && <Field label="Menos: IVA acreditable de tus gastos ($)" value={acred} onChangeText={setAcred} keyboardType="decimal-pad"
           onEndEditing={() => guardar({ iva_acreditable: Math.max(0, parseFloat(acred) || 0) })} />}
+        {!d.iva7 && ivaGastos > 0 && ivaGastos !== (md.iva_acreditable || 0) && <Button small title={`Usar ${money(ivaGastos)} de tus gastos con factura`} onPress={() => { setAcred(String(ivaGastos)); guardar({ iva_acreditable: ivaGastos }); }} />}
         <Line total t={d.ivaFavor > 0 ? 'IVA a favor' : 'IVA a pagar'} v={money(d.ivaFavor > 0 ? d.ivaFavor : d.ivaPagar)} />
       </Card>
 

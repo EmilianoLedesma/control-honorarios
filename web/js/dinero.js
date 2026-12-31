@@ -79,7 +79,7 @@
     const ent = v.reduce((a, m) => a + (m.tipo === 'ingreso' ? m.monto : 0), 0), sal = v.reduce((a, m) => a + (m.tipo === 'gasto' ? m.monto : 0), 0);
     return '<p class="muted dn-tot">Entró ' + esc(money(ent)) + ' · Salió ' + esc(money(sal)) + '</p>' + dias.map((d) => '<section class="dia"><h3>' + (d.f === hoy() ? 'Hoy' : esc(corto(d.f)) + (d.f.slice(0, 4) === hoy().slice(0, 4) ? '' : ' ' + d.f.slice(0, 4))) + '</h3><div class="grupo">' + d.ms.map((m) => {
       const t1 = m.nota || (m.tipo === 'traspaso' ? 'Traspaso' : m.tipo === 'ahorro' ? (D().metas.find((g) => g.id === m.meta_id) || {}).nombre : m.categoria) || 'Movimiento';
-      const t2 = [m.tipo === 'traspaso' ? nomCuenta(m.cuenta_id) + ' → ' + nomCuenta(m.destino_id) : m.tipo === 'ahorro' ? (m.monto < 0 ? 'Retiro de meta' : 'Ahorro') : m.categoria, m.tipo === 'traspaso' ? '' : nomCuenta(m.cuenta_id), m.auto ? 'Automático' : ''].filter(Boolean).join(' · ');
+      const t2 = [m.tipo === 'traspaso' ? nomCuenta(m.cuenta_id) + ' → ' + nomCuenta(m.destino_id) : m.tipo === 'ahorro' ? (m.monto < 0 ? 'Retiro de meta' : 'Ahorro') : m.categoria, m.tipo === 'traspaso' ? '' : nomCuenta(m.cuenta_id), m.ticket ? 'Con ticket' : '', m.auto ? 'Automático' : ''].filter(Boolean).join(' · ');
       return '<button class="mov" data-act="verMov" data-id="' + esc(m.id) + '"><span class="t1">' + esc(t1) + '</span><span class="amt num ' + (m.tipo === 'ingreso' ? 'mas' : '') + '">' + (m.tipo === 'ingreso' ? '+ ' : m.tipo === 'gasto' ? '− ' : '') + esc(money(Math.abs(m.monto))) + '</span><span class="t2">' + esc(t2) + '</span></button>'; }).join('') + '</div></section>').join('') +
       (v.length > ui.dMas ? '<div class="row centro"><button class="btn" data-act="masMovs">Ver más</button></div>' : '');
   }
@@ -132,7 +132,36 @@
   /** La cuenta que más probablemente quiere: la del último movimiento capturado; si no, la primera que no es ahorro. */
   function cuentaUsual() { const m = D().movimientos.filter((x) => x.cuenta_id && cuenta(x.cuenta_id) && x.tipo !== 'traspaso').sort((a, b) => String(b.created_at || b.fecha).localeCompare(String(a.created_at || a.fecha)))[0]; const c = m ? cuenta(m.cuenta_id) : D().cuentas.find((x) => x.tipo !== 'ahorro'); return c ? c.id : ''; }
 
+  // ---- foto del ticket: se reduce en el teléfono antes de subirla; al redibujarla se pierden ubicación y demás datos de la cámara
+  let tk = {}; // { ruta: la guardada, blob/url: la nueva, quitar }
+  async function reduce(file) {
+    let img; try { img = await createImageBitmap(file); } catch (e) { throw new Error('No pude abrir esa imagen. Usa una foto JPG o PNG.'); }
+    for (const [lado, q] of [[1600, .75], [1280, .65], [1000, .5]]) {
+      const k = Math.min(1, lado / Math.max(img.width, img.height)), c = document.createElement('canvas'); c.width = Math.max(1, Math.round(img.width * k)); c.height = Math.max(1, Math.round(img.height * k));
+      const x = c.getContext('2d'); x.fillStyle = '#fff'; x.fillRect(0, 0, c.width, c.height); x.drawImage(img, 0, 0, c.width, c.height);
+      const b = await new Promise((ok) => c.toBlob(ok, 'image/jpeg', q)); if (b && b.size <= 1000000) return { blob: b, url: c.toDataURL('image/jpeg', q) };
+    }
+    throw new Error('La foto pesa demasiado.');
+  }
+  function pintaTicket() {
+    const box = $('#fm-tk'); if (!box) return;
+    const hay = tk.blob || (tk.ruta && !tk.quitar);
+    box.innerHTML = '<input type="file" id="fm-foto" accept="image/*" hidden>' + (hay ? (tk.url ? '<img class="ticket" src="' + esc(tk.url) + '" alt="Foto del ticket">' : '<button type="button" class="btn small" data-act="tkVer">Ver foto del ticket</button>') +
+      '<div class="row">' + (tk.url && !tk.blob ? '<a class="btn small" download="ticket.jpg" href="' + esc(tk.url) + '">Descargar</a>' : '') + '<button type="button" class="btn small" data-act="tkElegir">Cambiar foto</button><button type="button" class="btn small" data-act="tkQuitar">Quitar</button></div>'
+      : '<button type="button" class="btn small" data-act="tkElegir">Agregar foto del ticket</button>');
+  }
+  /** Aplica el cambio de foto a un gasto ya guardado. Si falla, el gasto se conserva y se avisa. */
+  async function guardaTicket(mov, esGasto) {
+    const vieja = mov.ticket || null, t = tk; let nueva = vieja;
+    if (!esGasto || t.quitar) nueva = null;
+    if (esGasto && t.blob) nueva = await Store.subirTicket(mov.id, t.blob);
+    if (nueva === vieja) return;
+    try { await Store.saveFin('movimientos', Object.assign({}, mov, { ticket: nueva })); } catch (e) { if (nueva) Store.borrarTicket(nueva).catch(() => {}); throw e; }
+    if (vieja) await Store.borrarTicket(vieja).catch((e) => console.error(e)); // ya no se usa; si no se pudo borrar no afecta al gasto
+  }
+
   function openMov(m, tipo) {
+    tk = { ruta: m && m.ticket };
     const v = m || { tipo: tipo || 'gasto', fecha: hoy(), monto: null, nota: '', categoria: '', cuenta_id: cuentaUsual(), iva: 0 };
     const tipos = [['gasto', 'Gasto'], ['ingreso', 'Ingreso']].concat(D().cuentas.length > 1 ? [['traspaso', 'Traspaso']] : []);
     U.modal(form('f-mov', m && m.id, m ? 'Editar movimiento' : 'Registrar', '<div class="chips seg" role="radiogroup" aria-label="Tipo de movimiento">' + tipos.map(([k, t]) => '<label class="rchip"><input type="radio" name="fm-tipo" value="' + k + '"' + (k === v.tipo ? ' checked' : '') + '><span>' + t + '</span></label>').join('') + '</div>' + campo('Monto', inMonto('fm-monto', v.monto)) + '<div id="fm-resto"></div>',
@@ -146,9 +175,10 @@
       : campo(t === 'gasto' ? '¿En qué?' : '¿De qué?', '<input id="fm-nota" maxlength="200" autocomplete="off" list="fm-prev" value="' + esc(v.nota) + '" placeholder="' + (t === 'gasto' ? 'Súper, gasolina, tacos…' : 'Venta, reembolso…') + '"><datalist id="fm-prev">' + [...new Set(D().movimientos.filter((x) => x.tipo === t && x.nota).map((x) => x.nota))].slice(-40).map((n) => '<option value="' + esc(n) + '">').join('') + '</datalist>') +
         '<div class="grid2">' + campo('Categoría', selCat('fm-cat', t, cat)) + (hay ? campo(t === 'gasto' ? 'Pagaste con' : 'Entró a', selCuenta('fm-cuenta', v.cuenta_id, null, 'Sin cuenta')) : '') + '</div>') +
       campo('Fecha', '<input id="fm-fecha" type="date" required value="' + esc(v.fecha) + '">') +
-      (t === 'gasto' ? '<details' + (v.iva ? ' open' : '') + '><summary>Es de mi trabajo y pedí factura</summary><p class="hint">Su IVA se puede restar en tu declaración mensual si no usas la opción del 7 %.</p>' + campo('IVA que viene en la factura', '<input id="fm-iva" type="number" inputmode="decimal" min="0" step="0.01" value="' + (v.iva || '') + '">') + '<button type="button" class="btn small" data-act="ivaAuto">Calcular el 16 %</button></details>' : '') +
+      (t === 'gasto' ? '<details' + (v.iva ? ' open' : '') + '><summary>Es de mi trabajo y pedí factura</summary><p class="hint">Su IVA se puede restar en tu declaración mensual si no usas la opción del 7 %.</p>' + campo('IVA que viene en la factura', '<input id="fm-iva" type="number" inputmode="decimal" min="0" step="0.01" value="' + (v.iva || '') + '">') + '<button type="button" class="btn small" data-act="ivaAuto">Calcular el 16 %</button></details><div id="fm-tk" class="tk"></div>' : '') +
       (t === 'ingreso' && S().facturas.length ? '<p class="hint">Los cobros de tus facturas entran solos: regístralos en Facturas, no aquí.</p>' : '') + '</div>';
     if (v.categoria) $('#fm-resto').dataset.cat = '1';
+    pintaTicket();
   }
   async function saveMov(f, otro) {
     const id = f.dataset.id, prev = id && D().movimientos.find((x) => x.id === id), t = $('input[name=fm-tipo]:checked').value, monto = lee('fm-monto'), c = $('#fm-cuenta') ? $('#fm-cuenta').value || null : prev ? prev.cuenta_id : null, d = t === 'traspaso' ? $('#fm-destino').value : null;
@@ -157,7 +187,10 @@
     const iva = t === 'gasto' ? lee('fm-iva') : 0; if (iva > F.ivaDe(monto) + 0.01) { U.toast('El IVA no puede ser mayor a ' + money(F.ivaDe(monto)) + ', que es el 16 % incluido en ese monto.'); return; }
     const row = Object.assign({}, prev || {}, { tipo: t, monto, fecha: $('#fm-fecha').value, nota: $('#fm-nota').value.trim(), categoria: t === 'traspaso' ? 'Traspaso' : leeCat('fm-cat'), cuenta_id: c, destino_id: d, iva });
     if (t !== 'gasto') { row.fijo_id = null; row.periodo = null; }
-    if (await U.guarded(() => Store.saveFin('movimientos', row))) { if (otro) { U.render(); openMov(null, t); } else { U.closeModal(); U.render(); } U.toast(t === 'gasto' ? 'Gasto guardado: ' + money(monto) : 'Guardado'); }
+    const bs = f.querySelectorAll('[type=submit]'); bs.forEach((b) => { b.disabled = true; }); // la foto tarda: que no se guarde dos veces
+    const mov = await U.guarded(() => Store.saveFin('movimientos', row)); bs.forEach((b) => { b.disabled = false; });
+    let foto = ''; if (mov) try { bs.forEach((b) => { b.disabled = true; }); await guardaTicket(mov, t === 'gasto'); } catch (e) { console.error(e); foto = 'El gasto se guardó, pero la foto no: ' + ((e && e.message) || e) + '. Ábrelo para intentarlo otra vez.'; }
+    if (mov) { if (otro) { U.render(); openMov(null, t); } else { U.closeModal(); U.render(); } U.toast(foto || (t === 'gasto' ? 'Gasto guardado: ' + money(monto) : 'Guardado')); }
   }
 
   function openCuenta(c) {
@@ -261,7 +294,9 @@
     nuevoMov: (b) => openMov(null, b.dataset.t), traspaso: () => { if (D().cuentas.length < 2) U.toast('Necesitas al menos dos cuentas.'); else openMov(null, 'traspaso'); },
     verMov: (b) => { const m = F.todos(...todo()).find((x) => x.id === b.dataset.id); if (!m) return; if (m.auto === 'cobro') U.abrirFactura(m.ref); else if (m.auto === 'sat') { ui.mes = m.ref; U.go('declaracion'); } else if (m.tipo === 'ahorro') openAbonoEdit(m); else openMov(m); },
     ivaAuto: () => { $('#fm-iva').value = F.ivaDe(lee('fm-monto')) || ''; },
-    delMov: borra('movimientos', '¿Eliminar este movimiento?'),
+    delMov: async (b) => { const m = D().movimientos.find((x) => x.id === b.dataset.id), ruta = m && m.ticket; await borra('movimientos', '¿Eliminar este movimiento?' + (ruta ? ' También se borra la foto del ticket.' : ''))(b); if (ruta && !D().movimientos.includes(m)) Store.borrarTicket(ruta).catch((e) => console.error(e)); },
+    tkElegir: () => $('#fm-foto').click(), tkQuitar: () => { tk = { ruta: tk.ruta, quitar: true }; pintaTicket(); $('#fm-tk button').focus(); },
+    tkVer: async (b) => { b.disabled = true; b.textContent = 'Abriendo…'; const u = await U.guarded(() => Store.verTicket(tk.ruta), 'No se pudo abrir la foto'); if (u) tk.url = u; pintaTicket(); },
     nuevaCuenta: () => openCuenta(), editCuenta: (b) => openCuenta(cuenta(b.dataset.id)), delCuenta2: borra('cuentas', 'Se elimina la cuenta. Sus movimientos se conservan sin cuenta. ¿Continuar?'),
     nuevoFijo: (b) => openFijo(null, !!b.dataset.msi), editFijo: (b) => openFijo(D().fijos.find((x) => x.id === b.dataset.id)), delFijo: borra('fijos', 'Deja de aparecer en tus próximos pagos. Lo que ya pagaste se conserva. ¿Continuar?'),
     pagarFijo: (b) => openPago(b.dataset.id, b.dataset.mes), pagarTarjeta: (b) => openTarjeta(b.dataset.id),
@@ -278,8 +313,9 @@
     const k = el.dataset.chg;
     if (k === 'dMes') { ui.dMes = el.value || null; ui.dMas = 60; $('#dn-lista').innerHTML = listaMovs(); return true; }
     if (k === 'dCat') { ui.dCat = el.value; ui.dMas = 60; $('#dn-lista').innerHTML = listaMovs(); return true; }
-    if (el.name === 'fm-tipo') { restoMov({ tipo: el.value, fecha: $('#fm-fecha').value, nota: $('#fm-nota').value, cuenta_id: $('#fm-cuenta') ? $('#fm-cuenta').value : '', iva: 0 }); return true; }
+    if (el.name === 'fm-tipo') { restoMov({ tipo: el.value, fecha: $('#fm-fecha').value, nota: $('#fm-nota').value, cuenta_id: $('#fm-cuenta') ? $('#fm-cuenta').value : '', iva: 0 }); onInput($('#fm-nota')); return true; }
     if (el.dataset.cat !== undefined) { const n = $('#' + el.id + '-n'); n.hidden = el.value !== '__otra'; if (!n.hidden) n.focus(); if (el.id === 'fm-cat') $('#fm-resto').dataset.cat = '1'; return true; }
+    if (el.id === 'fm-foto') { const x = el.files[0]; if (x) reduce(x).then((r) => { tk = Object.assign({ ruta: tk.ruta }, r); pintaTicket(); }).catch((e) => U.toast(e.message)); return true; }
     if (el.id === 'fq-tipo') { tipoCuenta(); return true; }
     if (el.id === 'fz-n') { pintaAlcanza(); return true; }
     if (el.id === 'im-file' || el.id === 'im-cuenta') { leeImport(); return true; }

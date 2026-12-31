@@ -381,7 +381,7 @@
     const tema = (root.Tema && root.Tema.get()) || 'auto';
     h += '<section class="panel"><header><h2>Apariencia</h2></header><p class="muted">Elige cómo se ve la app en este dispositivo.</p><div class="chips seg" role="group" aria-label="Tema">' +
       [['auto', 'Automático'], ['claro', 'Claro'], ['oscuro', 'Oscuro']].map(([v, t]) => '<button class="fchip" data-act="tema" data-v="' + v + '" aria-pressed="' + (v === tema) + '">' + t + '</button>').join('') + '</div></section>';
-    h += '<section class="panel"><header><h2>Respaldo</h2></header><p class="muted">El plan gratis de Supabase no hace respaldos por ti. Exporta tus datos después de cada declaración.</p>' +
+    h += '<section class="panel"><header><h2>Respaldo</h2></header><p class="muted">El plan gratis de Supabase no hace respaldos por ti. Exporta tus datos después de cada declaración. Las fotos de tus tickets no van en el respaldo: descárgalas desde cada gasto.</p>' +
       '<div class="row"><button class="btn" data-act="csv">Exportar facturas (CSV)</button><button class="btn" data-act="json">Respaldo completo (JSON)</button><button class="btn" data-act="restaurar">Restaurar respaldo</button>' +
       '</div></section>';
     if (Store.mode === 'remote') h += '<section class="panel"><header><h2>Borrar mi cuenta</h2></header><p class="muted">Elimina tu cuenta y todos tus datos de forma permanente.</p>' +

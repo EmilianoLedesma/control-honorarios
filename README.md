@@ -159,4 +159,5 @@ Cuentas, gastos e ingresos, pagos fijos, presupuestos y metas. Para activarlo co
 - Los cobros de facturas y los pagos al SAT no se capturan otra vez: se leen de `facturas` y `meses`.
 - "Puedes gastar" = efectivo y débito − tarjetas − SAT pendiente − pagos fijos por hacer − metas que no estén en una cuenta de ahorro.
 - El saldo de una cuenta parte de su fecha `desde`: lo anterior cuenta en reportes, no en el saldo.
+- La foto del ticket va al bucket privado `tickets` de Storage, en la carpeta de cada persona (JPEG reducido, máximo 1 MB). Se borra con el gasto y con la cuenta; no va en el respaldo JSON.
 - No se guardan números de cuenta ni de tarjeta, ni hay conexión con bancos.

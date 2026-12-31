@@ -104,6 +104,17 @@ const CFDI = `<?xml version="1.0" encoding="utf-8"?>
   assert(/diecisiete|calendario/i.test($('[data-act=ics]').textContent), 'botón del recordatorio .ics');
   console.log('ok - presentada y pagada');
 
+  // Dinero: registrar un gasto, escapar el texto y ver que baja lo disponible
+  await go('dinero'); assert(/Puedes gastar/.test(text()));
+  const libre = () => w.Finanzas.disponible(w.Store.data.fin, w.Store.data.facturas, w.Store.data.meses, w.Calc.config({}), w.App.todayStr()).total, antes = libre();
+  click($('#fab')); await tick(); $('#fm-monto').value = '50'; $('#fm-nota').value = '<i>x</i>';
+  $('#f-mov').dispatchEvent(new w.Event('submit', { bubbles: true, cancelable: true })); await tick(); await tick();
+  assert.strictEqual(Math.round((antes - libre()) * 100), 5000);
+  click($('[data-act=dSec][data-v=movs]')); await tick(); assert(/<i>x<\/i>/.test(text()) && !$('#dn-lista .t1 i'), 'la nota se escapa');
+  for (const s of ['fijos', 'plan', 'cuentas']) { click($('[data-act=dSec][data-v=' + s + ']')); await tick(); assert($$('#view .panel, #view .tile').length); }
+  w.Store.finOk = false; w.AppTest.render(); assert(/casi listo/.test(text())); await go('resumen'); assert(!/Puedes gastar/.test(text()));
+  console.log('ok - Dinero: gasto, secciones y aviso si faltan las tablas');
+
   assert.deepStrictEqual(errors, [], 'sin errores en consola: ' + errors.join('\n'));
   console.log('\nSin errores de JavaScript.');
   w.close();

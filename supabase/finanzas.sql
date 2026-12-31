@@ -81,3 +81,23 @@ begin
     execute format('grant select, insert, update, delete on public.%I to authenticated', t);
   end loop;
 end $$;
+
+-- Foto del ticket de un gasto. El archivo vive en Storage, en un espacio privado: cada persona solo entra a su carpeta.
+alter table public.movimientos add column if not exists ticket text;
+do $$ begin
+  alter table public.movimientos add constraint movimientos_ticket_propio check (ticket is null or ticket like user_id::text || '/%');
+exception when duplicate_object then null; end $$;
+
+insert into storage.buckets (id, name, public, file_size_limit, allowed_mime_types)
+values ('tickets', 'tickets', false, 1048576, array['image/jpeg'])
+on conflict (id) do update set public = false, file_size_limit = excluded.file_size_limit, allowed_mime_types = excluded.allowed_mime_types;
+
+drop policy if exists "tickets propios: ver" on storage.objects;
+create policy "tickets propios: ver" on storage.objects for select to authenticated
+  using (bucket_id = 'tickets' and (storage.foldername(name))[1] = (select auth.uid())::text);
+drop policy if exists "tickets propios: subir" on storage.objects;
+create policy "tickets propios: subir" on storage.objects for insert to authenticated
+  with check (bucket_id = 'tickets' and (storage.foldername(name))[1] = (select auth.uid())::text);
+drop policy if exists "tickets propios: borrar" on storage.objects;
+create policy "tickets propios: borrar" on storage.objects for delete to authenticated
+  using (bucket_id = 'tickets' and (storage.foldername(name))[1] = (select auth.uid())::text);

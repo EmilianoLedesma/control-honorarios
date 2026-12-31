@@ -61,6 +61,7 @@
 
     /** Borra la cuenta y todos sus datos (función SQL delete_my_account) y cierra la sesión. */
     async deleteAccount() {
+      await this.borrarTickets(); // antes de la cuenta: después ya no habría permiso y las fotos quedarían huérfanas
       const { error } = await this.sb.rpc('delete_my_account');
       if (error) throw error;
       await this.sb.auth.signOut({ scope: 'local' });
@@ -145,6 +146,37 @@
       if (tabla === 'metas') D.movimientos = D.movimientos.filter((x) => x.meta_id !== id);
     },
 
+    // ---------- foto del ticket (Storage privado, carpeta = id de la persona) ----------
+    async subirTicket(movId, blob) {
+      if (this.mode !== 'remote') return aDataUrl(blob);
+      const ruta = this.user.id + '/' + movId + '-' + Date.now() + '.jpg';
+      const { error } = await this.sb.storage.from('tickets').upload(ruta, blob, { contentType: 'image/jpeg' });
+      if (error) throw error;
+      return ruta;
+    },
+    /** La foto como data: (la política de seguridad del sitio no deja cargar imágenes de otro dominio). */
+    async verTicket(ruta) {
+      if (this.mode !== 'remote') return ruta;
+      const { data, error } = await this.sb.storage.from('tickets').download(ruta);
+      if (error) throw error;
+      return aDataUrl(data);
+    },
+    async borrarTicket(ruta) {
+      if (this.mode !== 'remote' || !ruta) return;
+      const { error } = await this.sb.storage.from('tickets').remove([ruta]);
+      if (error) throw error;
+    },
+    async borrarTickets() {
+      const b = this.sb.storage.from('tickets');
+      for (let i = 0; i < 100; i++) {
+        const { data, error } = await b.list(this.user.id, { limit: 1000 });
+        if (error) { if (/not.?found/i.test(error.message)) return; throw error; }
+        if (!data.length) return;
+        const r = await b.remove(data.map((x) => this.user.id + '/' + x.name)); if (r.error) throw r.error;
+        if (!r.data.length) throw new Error('no se pudieron borrar las fotos de tus tickets');
+      }
+    },
+
     // ---------- clientes ----------
     async saveCliente(c) {
       const row = { ...c };
@@ -203,6 +235,7 @@
 
   /** Supabase pide el token solo si el captcha está activo en su panel; sin token no se manda nada. */
   const opcCaptcha = (t) => (t ? { captchaToken: t } : {});
+  const aDataUrl = (blob) => new Promise((ok, no) => { const r = new FileReader(); r.onload = () => ok(r.result); r.onerror = () => no(r.error); r.readAsDataURL(blob); });
   const appUrl = () => root.location.origin + root.location.pathname;
   function normFactura(f) {
     const n = { ...f };

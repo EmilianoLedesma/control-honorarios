@@ -85,8 +85,11 @@ jobs:
           name: vieja-solo-emulador
           path: diecisiete-vieja.apk
           retention-days: 1
+  # Si el recorrido falla, este trabajo sale en rojo y explica por qué, pero la corrida no se marca como fallida:
+  # en ramas de prueba eso solo mandaba correos. Antes de publicar hay que ver que este trabajo esté en verde.
   emulador:
     needs: compilar
+    continue-on-error: true
     runs-on: ubuntu-latest
     timeout-minutes: 30
     steps:

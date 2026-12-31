@@ -151,3 +151,12 @@ Los datos viven en tu proyecto de Supabase, aislados por usuario. Detalle en [pr
 1. Sube `version` en `mobile/app.json` y `mobile/package.json` si cambió la app.
 2. `git tag vX.Y.Z && git push origin vX.Y.Z`: el workflow `release` crea el release con notas automáticas.
 3. App: adjunta el APK con `gh release upload vX.Y.Z app.apk`. Para cambios solo de JS basta `eas update` (ver `mobile/README.md`).
+
+## Dinero (finanzas personales)
+
+Cuentas, gastos e ingresos, pagos fijos, presupuestos y metas. Para activarlo corre `supabase/finanzas.sql` en Supabase > SQL Editor (solo agrega tablas y se puede repetir).
+
+- Los cobros de facturas y los pagos al SAT no se capturan otra vez: se leen de `facturas` y `meses`.
+- "Puedes gastar" = efectivo y débito − tarjetas − SAT pendiente − pagos fijos por hacer − metas que no estén en una cuenta de ahorro.
+- El saldo de una cuenta parte de su fecha `desde`: lo anterior cuenta en reportes, no en el saldo.
+- No se guardan números de cuenta ni de tarjeta, ni hay conexión con bancos.

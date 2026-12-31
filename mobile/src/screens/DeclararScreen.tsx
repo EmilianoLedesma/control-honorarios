@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
-import { Alert, Pressable, ScrollView, Share, StyleSheet, Text, View } from 'react-native';
+import { Alert, Pressable, ScrollView, Share, StyleSheet, Switch, Text, View } from 'react-native';
 import { Calc, Declaracion } from '../lib/logic';
+import { Finanzas } from '../lib/finanzas';
 import { fmtFecha, money, plazoMes, todayStr } from '../lib/format';
 import { useStore } from '../store';
 import { Body, Button, Card, Chip, Field, Label, Seccion } from '../components/ui';
@@ -24,7 +25,7 @@ const Line = ({ t, v, total, sub }: { t: string; v: string; total?: boolean; sub
 );
 
 export function DeclararScreen({ mes: mesIn }: { mes: string | null }) {
-  const { data, getMes, saveMes } = useStore();
+  const { data, getMes, saveMes, saveSettings } = useStore();
   const cfg = Calc.config(data.settings);
   const hoyMes = todayStr().slice(0, 7);
 
@@ -42,6 +43,7 @@ export function DeclararScreen({ mes: mesIn }: { mes: string | null }) {
   useEffect(() => { setAcred(String(getMes(mes).iva_acreditable || 0)); }, [mes]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const d = Calc.declaracion(mes, data.facturas, cfg, { ivaAcreditable: md.iva_acreditable });
+  const ivaGastos = Finanzas.ivaGastos(mes, data.fin); // capturado en Dinero; nunca se aplica solo
   const lim = Calc.limite17(mes), pz = plazoMes(mes, md);
   const guardar = (patch: Parameters<typeof saveMes>[1]) => saveMes(mes, patch).catch((e) => Alert.alert('No se pudo guardar', String((e as Error).message ?? e)));
 
@@ -89,6 +91,7 @@ export function DeclararScreen({ mes: mesIn }: { mes: string | null }) {
         <Line t="Menos: IVA que te retuvieron" v={`− ${money(d.retIva)}`} />
         {!d.iva7 && <Field label="Menos: IVA acreditable de tus gastos ($)" value={acred} onChangeText={setAcred} keyboardType="decimal-pad"
           onEndEditing={() => guardar({ iva_acreditable: Math.max(0, parseFloat(acred) || 0) })} />}
+        {!d.iva7 && ivaGastos > 0 && ivaGastos !== (md.iva_acreditable || 0) && <Button small title={`Usar ${money(ivaGastos)} de tus gastos con factura`} onPress={() => { setAcred(String(ivaGastos)); guardar({ iva_acreditable: ivaGastos }); }} />}
         <Line total t={d.ivaFavor > 0 ? 'IVA a favor' : 'IVA a pagar'} v={money(d.ivaFavor > 0 ? d.ivaFavor : d.ivaPagar)} />
       </Card>
 
@@ -101,7 +104,18 @@ export function DeclararScreen({ mes: mesIn }: { mes: string | null }) {
       <Button title="Compartir resumen" onPress={() => Share.share({ message: texto(d) })} />
 
       {d.isrFavor > 0 && <Body muted>Te retuvieron más ISR del que causaste. Puedes pedir la devolución al mes siguiente, o juntar todo lo del año y pedirlo desde el 17 de enero (regla 3.13.33).</Body>}
-      {d.iva7 ? <Body muted>Usas la opción del 7 % de IVA en {mes.slice(0, 4)}, así que el IVA de tus gastos no se resta. Se cambia en la versión web, en Declarar.</Body> : <Body muted>IVA acreditable: solo cuenta el IVA de gastos de tu actividad con factura (CFDI) y que sí pagaste. Con RESICO no hay deducciones para el ISR. Si tienes dudas, pregunta a un contador.</Body>}
+      {d.iva7 ? <Body muted>Usas la opción del 7 % de IVA en {mes.slice(0, 4)}, así que el IVA de tus gastos no se resta.</Body> : <Body muted>IVA acreditable: solo cuenta el IVA de gastos de tu actividad con factura (CFDI) y que sí pagaste. Con RESICO no hay deducciones para el ISR. Si tienes dudas, pregunta a un contador.</Body>}
+
+      {mes.slice(0, 4) === '2027' && (
+        <Card>
+          <View style={s.line}>
+            <Text style={[s.lt, { fontFamily: font.semibold }]}>Ya elegí el 7 % de IVA en el SAT</Text>
+            <Switch value={cfg.iva7 === '2027'} accessibilityLabel="Ya elegí el 7 % de IVA en el SAT" trackColor={{ true: color.ink, false: color.field }} thumbColor={color.raise}
+              onValueChange={(v) => { saveSettings({ ...data.settings, iva7: v ? '2027' : '' }).catch((e) => Alert.alert('No se pudo guardar', String((e as Error).message ?? e))); }} />
+          </View>
+          <Body muted>Es opcional: se elige contestando SI en tu primera declaración del año y no se puede cambiar hasta 2028. Actívalo solo cuando ya lo hayas elegido, porque cambia el cálculo de todo 2027.</Body>
+        </Card>
+      )}
 
       <Seccion titulo="Cómo presentarla en el portal del SAT">
         {['Entra con tu RFC y contraseña al portal del SAT, sección Declaraciones.',

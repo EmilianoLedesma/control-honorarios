@@ -5,6 +5,7 @@ import { Alert, Share, StyleSheet, Switch, Text, View } from 'react-native';
 import * as Haptics from 'expo-haptics';
 import { supabase } from '../lib/supabase';
 import { Calc, Settings } from '../lib/logic';
+import { todayStr } from '../lib/format';
 import { useStore } from '../store';
 import { Body, Button, Card, Field, Label, Seccion, Sheet } from '../components/ui';
 import { color, font, radius, space } from '../theme';
@@ -24,7 +25,7 @@ export function AjustesScreen() {
   const [nombre, setNombre] = useState(st.nombre ?? '');
   const [rfc, setRfc] = useState(st.rfc ?? '');
   const [cp, setCp] = useState(st.cp ?? '');
-  const [limite, setLimite] = useState(String(cfg.limite));
+  const [limite, setLimite] = useState(String(Calc.topeAnual(cfg, todayStr().slice(0, 4))));
   const [iva, setIva] = useState(String(cfg.iva));
   const [retIsr, setRetIsr] = useState(String(cfg.retIsr));
   const [retIva, setRetIva] = useState(String(cfg.retIva));
@@ -37,13 +38,13 @@ export function AjustesScreen() {
     if ([limite, iva, retIsr, retIva].some((v) => !isFinite(n(v))) || t.some(([h, p]) => !isFinite(h) || !isFinite(p))) { Alert.alert('Revisa los números', 'Hay valores que no son números.'); return; }
     setBusy(true);
     try {
-      const obj: Settings = { nombre: nombre.trim(), rfc: rfc.trim().toUpperCase(), cp: cp.trim(), limite: n(limite), iva: n(iva), retIsr: n(retIsr), retIva: n(retIva), tabla: t };
+      const obj: Settings = { ...st, nombre: nombre.trim(), rfc: rfc.trim().toUpperCase(), cp: cp.trim(), limite: n(limite), iva: n(iva), retIsr: n(retIsr), retIva: n(retIva), tabla: t };
       await saveSettings(obj);
       Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success).catch(() => {});
       Alert.alert('Listo', 'Ajustes guardados.');
     } catch (e) { err(e); } finally { setBusy(false); }
   }
-  const restablecer = () => { const d = Calc.config({}); setLimite(String(d.limite)); setIva(String(d.iva)); setRetIsr(String(d.retIsr)); setRetIva(String(d.retIva)); setTabla(d.tabla.map(([h, p]) => [String(h), String(p)])); };
+  const restablecer = () => { const d = Calc.config({}); setLimite(String(Calc.topeAnual(d, todayStr().slice(0, 4)))); setIva(String(d.iva)); setRetIsr(String(d.retIsr)); setRetIva(String(d.retIva)); setTabla(d.tabla.map(([h, p]) => [String(h), String(p)])); };
 
   // ---- Clientes
   const [cli, setCli] = useState<(Partial<Cliente> & typeof NUEVO) | null>(null);
@@ -93,7 +94,7 @@ export function AjustesScreen() {
         <Label>Seguridad y avisos</Label>
         {bioOk ? <Row t="Bloquear con huella o rostro" v={bio} on={cambiarBio} />
           : <Body muted>Para bloquear la app con huella o rostro, primero configúralos en los ajustes del teléfono.</Body>}
-        <Row t="Recordarme el día 17 (aviso a las 9:00)" v={rec} on={cambiarRec} />
+        <Row t="Recordarme el día 17 y mis pagos fijos (a las 9:00)" v={rec} on={cambiarRec} />
       </Card>
 
       <Seccion titulo="Tus datos y tasas">
@@ -131,7 +132,7 @@ export function AjustesScreen() {
       </Seccion>
 
       <Seccion titulo="Respaldo y sesión">
-        <Body muted>El plan gratis de Supabase no hace respaldos por ti. Exporta tus datos después de cada declaración.</Body>
+        <Body muted>El plan gratis de Supabase no hace respaldos por ti. Exporta tus datos después de cada declaración. Las fotos de tus tickets no van en el respaldo.</Body>
         <Button title="Respaldo completo (JSON)" onPress={respaldo} />
         <Button title="Cerrar sesión" onPress={() => supabase.auth.signOut()} />
         <Body muted>Sesión: {email}</Body>
@@ -163,7 +164,7 @@ export function AjustesScreen() {
 
       <Sheet visible={delOpen} onClose={() => setDelOpen(false)}>
         <Label>Borrar mi cuenta</Label>
-        <Body>Se borran para siempre tu cuenta, tus clientes y tus facturas. No se puede deshacer. Antes descarga tu respaldo (JSON).</Body>
+        <Body>Se borran para siempre tu cuenta, tus clientes, tus facturas y todo lo que llevas en Dinero. No se puede deshacer. Antes descarga tu respaldo (JSON).</Body>
         <Field label={`Escribe ${email} para confirmar`} value={delMail} onChangeText={setDelMail} autoCapitalize="none" autoCorrect={false} />
         <View style={s.actions}><View style={{ flex: 1 }} /><Button title="Cancelar" onPress={() => setDelOpen(false)} />
           <Button kind="danger" title="Borrar todo" onPress={borrarCuenta} busy={busy} disabled={delMail.trim().toLowerCase() !== email.toLowerCase()} /></View>

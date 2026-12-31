@@ -1,0 +1,117 @@
+# Compila un APK de prueba de la app móvil y lo recorre en un Android virtual.
+# Se instala junto a la app normal (otro identificador) y no recibe EAS Update. No usa secretos:
+# toma la URL y la clave publishable del sitio publicado, que ya son públicas.
+name: apk-prueba
+on:
+  push:
+    branches: ['movil/**']
+    paths: ['mobile/**', '.github/workflows/apk-prueba.yml']
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: apk-${{ github.ref }}
+  cancel-in-progress: true
+env:
+  SITIO: https://control-honorarios.emilianoledesmaledesma.workers.dev
+  PAQUETE: mx.honorarios.app.prueba
+jobs:
+  compilar:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    defaults:
+      run:
+        working-directory: mobile
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      # Si solo cambió la prueba del emulador, se reutilizan los APK ya compilados.
+      - uses: actions/cache@v4
+        id: apk
+        with:
+          path: '*.apk'
+          key: apk-${{ hashFiles('mobile/src/**', 'mobile/App.tsx', 'mobile/index.ts', 'mobile/app.json', 'mobile/package-lock.json', 'mobile/assets/**', '.github/workflows/apk-prueba.yml') }}
+      - uses: actions/setup-java@v4
+        if: steps.apk.outputs.cache-hit != 'true'
+        with:
+          distribution: temurin
+          java-version: 17
+          cache: gradle
+          cache-dependency-path: mobile/package-lock.json
+      - run: npm ci
+      - run: npx tsc --noEmit && npm test
+      - name: Variables públicas y nombre de prueba
+        if: steps.apk.outputs.cache-hit != 'true'
+        run: |
+          curl -fsS "$SITIO/js/config.js" -o /tmp/config.js
+          node -e '
+            const fs = require("fs"); global.window = {}; eval(fs.readFileSync("/tmp/config.js", "utf8"));
+            const { SUPABASE_URL: u, SUPABASE_ANON_KEY: k } = window.CONFIG;
+            const rol = k.includes(".") ? JSON.parse(Buffer.from(k.split(".")[1], "base64url")).role : k.startsWith("sb_publishable_") ? "anon" : "?";
+            if (rol !== "anon" || !/^https:\/\/[a-z0-9-]+\.supabase\.co$/.test(u)) throw new Error("Configuración pública inesperada");
+            fs.writeFileSync(".env", `EXPO_PUBLIC_SUPABASE_URL=${u}\nEXPO_PUBLIC_SUPABASE_PUBLISHABLE_KEY=${k}\nEXPO_PUBLIC_WEB_URL=${process.env.SITIO}/\n`);
+            const a = JSON.parse(fs.readFileSync("app.json")); a.expo.name = "Diecisiete (prueba)"; a.expo.android.package = process.env.PAQUETE; a.expo.updates.enabled = false;
+            fs.writeFileSync("app.json", JSON.stringify(a, null, 2));'
+      - name: Compilar
+        if: steps.apk.outputs.cache-hit != 'true'
+        run: |
+          set -o pipefail
+          falla() { echo "::error title=Compilación::$(tail -45 /tmp/build.log | cut -c1-300 | sed 's/%/%25/g' | sed ':a;N;$!ba;s/\n/%0A/g')"; exit 1; }
+          npx expo prebuild --platform android --no-install 2>&1 | tee /tmp/build.log || falla
+          cd android && ./gradlew assembleRelease --no-daemon --console=plain -PreactNativeArchitectures=arm64-v8a,x86_64 2>&1 | tee /tmp/build.log || falla
+          cp app/build/outputs/apk/release/app-release.apk "$GITHUB_WORKSPACE/diecisiete-prueba.apk"
+          # Segundo APK, solo para el emulador: versión vieja (prueba el aviso) y conectada a un Supabase falso local.
+          printf 'EXPO_PUBLIC_SUPABASE_URL=http://localhost:54399\nEXPO_PUBLIC_SUPABASE_PUBLISHABLE_KEY=sb_publishable_falsa\nEXPO_PUBLIC_WEB_URL=%s/\n' "$SITIO" > ../.env
+          echo "// $(date +%s)" >> ../src/lib/supabase.ts # que Metro vuelva a leer las variables
+          sed -i 's/<application /<application android:usesCleartextTraffic="true" /' app/src/main/AndroidManifest.xml
+          sed -i 's/"version": "[^"]*"/"version": "1.0.9"/' ../app.json
+          echo "// $(date +%s)" >> ../App.tsx # Gradle solo rehace el paquete si cambia un .js o .ts
+          ./gradlew assembleRelease --no-daemon --console=plain -PreactNativeArchitectures=x86_64 2>&1 | tee /tmp/build.log || falla
+          cp app/build/outputs/apk/release/app-release.apk "$GITHUB_WORKSPACE/diecisiete-vieja.apk"
+      - name: Revisar el APK
+        run: |
+          BT=$(ls -d "$ANDROID_HOME"/build-tools/* | sort -V | tail -1); APK="$GITHUB_WORKSPACE/diecisiete-prueba.apk"
+          "$BT/apksigner" verify "$APK"
+          echo "::notice title=APK::$("$BT/aapt" dump badging "$APK" | grep -E '^package|^sdkVersion|^targetSdkVersion|^native-code' | tr '\n' ' ') · $(du -h "$APK" | cut -f1) · sha256 $(sha256sum "$APK" | cut -c1-64)"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: diecisiete-prueba-apk
+          path: diecisiete-prueba.apk
+          retention-days: 14
+      - uses: actions/upload-artifact@v4
+        with:
+          name: vieja-solo-emulador
+          path: diecisiete-vieja.apk
+          retention-days: 1
+  emulador:
+    needs: compilar
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: '*'
+          merge-multiple: true
+      - name: Activar KVM
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules && sudo udevadm trigger --name-match=kvm
+      - uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: 34
+          arch: x86_64
+          target: google_apis
+          profile: pixel_6
+          cores: 4
+          ram-size: 4096M
+          disable-animations: true
+          script: python3 mobile/tests/emulador.py diecisiete-prueba.apk diecisiete-vieja.apk
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: capturas-emulador
+          path: capturas/
+          retention-days: 14

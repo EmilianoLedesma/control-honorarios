@@ -10,8 +10,10 @@ import { supabase } from './src/lib/supabase';
 import { AuthScreen } from './src/screens/AuthScreen';
 import { LockScreen } from './src/screens/LockScreen';
 import { activado } from './src/lib/biometric';
+import { camara } from './src/lib/ticket';
 import { DataProvider } from './src/store';
 import { Shell } from './src/Shell';
+import { Actualizacion } from './src/components/Actualizacion';
 import { color } from './src/theme';
 
 SplashScreen.preventAutoHideAsync();
@@ -33,7 +35,7 @@ export default function App() {
   useEffect(() => {
     const sub = AppState.addEventListener('change', async (st) => {
       if (st === 'background') hiddenAt.current = Date.now();
-      else if (st === 'active' && hiddenAt.current && Date.now() - hiddenAt.current > 30_000 && (await activado())) setLocked(true);
+      else if (st === 'active' && hiddenAt.current && Date.now() - hiddenAt.current > (camara.abierta ? 300_000 : 30_000) && (await activado())) setLocked(true);
       if (st === 'active') hiddenAt.current = null;
     });
     return () => sub.remove();
@@ -47,6 +49,7 @@ export default function App() {
     <SafeAreaProvider>
     <SafeAreaView style={s.root}>
       <StatusBar style="dark" />
+      {!(session && locked) && <Actualizacion />}
       {session && locked ? <LockScreen onUnlock={() => setLocked(false)} /> : session ? (
         // key: al cambiar de usuario se descartan los datos del anterior.
         <DataProvider key={session.user.id} userId={session.user.id} email={session.user.email ?? ''}><Shell /></DataProvider>

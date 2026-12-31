@@ -84,6 +84,15 @@ section { scroll-margin-top:52px; padding-block:clamp(36px,6vw,72px); }
 .calcu-nota { color:#c9c5bf; min-height:3.1em; }
 @media (max-width:860px) { .calcu { grid-template-columns:minmax(0,1fr); border-radius:40px; padding:8px; } .calcu-out { border-radius:32px; } }
 
+/* dinero: la resta */
+.dinero { display:grid; grid-template-columns:minmax(0,1.05fr) minmax(0,1fr); gap:clamp(28px,5vw,72px); align-items:start; }
+.resta { position:sticky; top:96px; margin:0; background:var(--dk); color:var(--dk-ink); border-radius:48px; padding:clamp(28px,4.5vw,60px); display:grid; gap:22px; overflow:hidden; isolation:isolate; }
+.resta::before { content:""; position:absolute; z-index:-1; width:220px; height:220px; right:-110px; top:-150px; border-radius:50%; border:1.5px solid var(--orbit); }
+.resta dl { margin:0; display:grid; } .resta dl div { display:flex; justify-content:space-between; align-items:baseline; gap:16px; padding:13px 0; border-bottom:1px solid #4a4640; } .resta dt { color:#c9c5bf; } .resta dd { margin:0; font-weight:600; font-variant-numeric:tabular-nums; white-space:nowrap; }
+.resta .ini dd { font-size:1.35rem; } .resta .fin { border:0; padding:24px 0 0; display:grid; gap:4px; } .resta .fin dt { color:var(--dk-ink); font-weight:600; } .resta .fin dd { font-size:clamp(3rem,6.6vw,5.4rem); font-weight:500; letter-spacing:-.05em; line-height:1; color:var(--orbit); }
+.cambios.una { grid-template-columns:minmax(0,1fr); }
+@media (max-width:860px) { .dinero { grid-template-columns:minmax(0,1fr); } .resta { position:relative; top:0; border-radius:40px; } }
+
 /* cambios 2027 */
 .cambios { margin:0; display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:0 clamp(32px,6vw,80px); }
 .cambios > div { border-top:2px solid var(--ink); padding:20px 0 34px; display:grid; gap:8px; align-content:start; }
@@ -151,13 +160,13 @@ details p { color:var(--muted); padding-bottom:22px; max-width:70ch; }
     @keyframes rv { from { opacity:0; translate:0 36px; scale:.98; } }
     @keyframes zoom { from { opacity:.4; scale:.9; translate:0 40px; } }
     @keyframes grow { from { scale:0 1; } } @keyframes bar { to { background:var(--bar2); border-bottom-color:var(--line); box-shadow:0 8px 24px -16px rgba(20,20,19,.25); } }
-    .head, .calcu, .card, .pasos li, .cambios > div, .priv, details, .final > * { animation:rv linear both; animation-timeline:view(); animation-range:entry 0% entry 38%; }
+    .head, .calcu, .resta, .card, .pasos li, .cambios > div, .priv, details, .final > * { animation:rv linear both; animation-timeline:view(); animation-range:entry 0% entry 38%; }
     .desk { animation:zoom linear both; animation-timeline:view(); animation-range:entry 0% entry 55%; }
     .prog { display:block; position:fixed; z-index:30; inset:0 0 auto 0; height:3px; background:var(--signal); transform-origin:left; animation:grow linear both; animation-timeline:scroll(root); }
     .bar { animation:bar linear both; animation-timeline:scroll(root); animation-range:0 90px; }
   }
   @supports not (animation-timeline:view()) {
-    .io .head, .io .card, .io .calcu, .io .cambios > div, .io .pasos li, .io .priv, .io .desk, .io details, .io .final > * { opacity:0; translate:0 32px; transition:opacity .7s cubic-bezier(.2,.8,.2,1), translate .7s cubic-bezier(.2,.8,.2,1); }
+    .io .head, .io .card, .io .calcu, .io .resta, .io .cambios > div, .io .pasos li, .io .priv, .io .desk, .io details, .io .final > * { opacity:0; translate:0 32px; transition:opacity .7s cubic-bezier(.2,.8,.2,1), translate .7s cubic-bezier(.2,.8,.2,1); }
     .io .in { opacity:1 !important; translate:0 0 !important; }
   }
 }

@@ -1,12 +1,14 @@
 import { Pressable, StyleSheet, Text, View } from 'react-native';
-import { Calc } from '../lib/logic';
+import { Calc, Declaracion, Recurrente } from '../lib/logic';
 import { estado, fmtFecha, mesesPendientes, money, plazoMes, sum, todayStr } from '../lib/format';
 import { useStore } from '../store';
 import { Body, Button, Card, Chip, Label, Money } from '../components/ui';
 import { ProgressBar, useCountUp } from '../components/motion';
+import { DineroInicio } from './DineroScreen';
 import { color, font, num, radius, space } from '../theme';
+import type { Factura } from '../types';
 
-type Props = { onTab: (t: 'facturas' | 'declarar' | 'ajustes') => void; onOpenMes: (mes: string) => void; onCobrar: (id: string) => void };
+type Props = { onTab: (t: 'dinero' | 'facturas' | 'declarar' | 'ajustes') => void; onOpenMes: (mes: string) => void; onCobrar: (id: string) => void; onRepetir: (base: Factura) => void };
 
 // Cifra grande con los centavos más pequeños.
 function BigMoney({ n }: { n: number }) {
@@ -14,7 +16,20 @@ function BigMoney({ n }: { n: number }) {
   return <Text style={[s.amount, num]}>{i < 0 ? t : t.slice(0, i)}{i >= 0 && <Text style={s.cents}>{t.slice(i)}</Text>}</Text>;
 }
 
-export function HomeScreen({ onTab, onOpenMes, onCobrar }: Props) {
+// De lo depositado en el mes, qué parte es del SAT (naranja) y cuál es tuya.
+function Reparto({ d }: { d: Declaracion }) {
+  const r = Calc.reparto(d);
+  if (!(r.depositado > 0)) return null;
+  const p = Math.min(100, Math.max(0, (r.apartar / r.depositado) * 100));
+  return (
+    <View style={{ gap: space.sm }}>
+      <View style={s.parte} importantForAccessibility="no-hide-descendants"><View style={[s.parteSat, { width: `${p}%` }]} /></View>
+      <Text style={s.heroTxt}>De {money(r.depositado)} que te depositaron, <Text style={s.fuerte}>te quedan {money(r.libre)}</Text>.</Text>
+    </View>
+  );
+}
+
+export function HomeScreen({ onTab, onOpenMes, onCobrar, onRepetir }: Props) {
   const { data, getMes } = useStore();
   const cfg = Calc.config(data.settings);
   const hoy = todayStr(), mes = hoy.slice(0, 7), anio = hoy.slice(0, 4);
@@ -65,11 +80,14 @@ export function HomeScreen({ onTab, onOpenMes, onCobrar }: Props) {
   const dec = decl(mes);
   const pend = fs.filter((f) => !f.cancelada && !f.fecha_cobro);
   const cobAnio = sum(fs.filter((f) => !f.cancelada && f.fecha_cobro && f.fecha_cobro.slice(0, 4) === anio), 'subtotal');
-  const pct = Math.min(100, (cobAnio / cfg.limite) * 100);
+  const tope = Calc.topeAnual(cfg, anio);
+  const pct = Math.min(100, (cobAnio / tope) * 100);
   const pendMeses = mesesPendientes(fs, getMes);
   const hm = pendMeses[0] ?? mes;
   const hd = hm === mes ? dec : decl(hm);
   const pz = plazoMes(hm, getMes(hm));
+  const toca = Recurrente.pendientes(fs, hoy).slice(0, 3); // clientes de cada mes que aún no tienen la de este
+  const revisar = fs.flatMap((f) => { const a = Calc.avisoCfdi(f, hoy); return a ? [{ f, a }] : []; }).slice(0, 3);
   const mesNombre = Calc.mesLabel(mes).split(' de ')[0];
 
   return (
@@ -81,11 +99,32 @@ export function HomeScreen({ onTab, onOpenMes, onCobrar }: Props) {
         <BigMoney n={hd.totalPagar} />
         <Text style={s.heroTxt}>
           {hd.sinCobros ? 'No hay cobros en ese mes: presenta en ceros o suspende actividades.'
-            : `ISR ${money(hd.isrPagar)} + IVA ${money(hd.ivaPagar)}. Se presenta antes del ${Calc.fechaLarga(Calc.limite17(hm).fecha)}.`}
+            : `ISR ${money(hd.isrPagar)} + IVA ${money(hd.ivaPagar)}. Se presenta a más tardar el ${Calc.fechaLarga(Calc.limite17(hm).fecha)}.`}
         </Text>
+        <Reparto d={hd} />
         <Chip text={pz.txt} tone={pz.tone} />
         <Button kind="primary" title="Abrir declaración" onPress={() => onOpenMes(hm)} style={s.heroBtn} />
       </View>
+
+      {toca.map(({ base }) => (
+        <Card key={base.id} style={s.toca}>
+          <Label>Toca facturar · {mesNombre}</Label>
+          <Text style={s.tocaCli}>{base.cliente_nombre}</Text>
+          <Body>Igual que la de {Calc.mesLabel(Calc.mesDe(base.fecha)).split(' de ')[0]}: {money(base.subtotal)} más IVA, te depositan {money(base.total)}.</Body>
+          <Button kind="primary" title="Preparar factura" onPress={() => onRepetir(base)} />
+        </Card>
+      ))}
+
+      {revisar.map(({ f, a }) => (
+        <Card key={f.id} style={s.toca}>
+          <Label>{a.tipo === 'reexpedir' ? 'Factura por sustituir' : 'Falta el complemento de pago'}</Label>
+          <Text style={s.tocaCli}>{f.folio ? `#${f.folio} · ` : ''}{f.cliente_nombre}</Text>
+          <Body>{a.tipo === 'reexpedir'
+            ? `Es PUE y no te pagaron en ${Calc.mesLabel(Calc.mesDe(f.fecha)).split(' de ')[0]}. Cancélala en el SAT y emite otra como PPD con forma de pago 99, relacionada como sustitución. Después márcala aquí como cancelada e importa la nueva.`
+            : `Es PPD y ya te pagaron. Emite el complemento de pago en el SAT a más tardar el ${Calc.fechaLarga(a.limite)}.`}</Body>
+          <Button title="Ver facturas" onPress={() => onTab('facturas')} />
+        </Card>
+      ))}
 
       <View style={s.stats}>
         <Card style={s.stat}><Label>Cobrado en {mesNombre}</Label><Money>{money(dec.ingresos)}</Money><Body muted>{dec.cobradas.length} cobro(s), sin IVA</Body></Card>
@@ -94,8 +133,10 @@ export function HomeScreen({ onTab, onOpenMes, onCobrar }: Props) {
       <Card>
         <Label>Tope anual {anio} · {pct.toFixed(1)} %</Label>
         <ProgressBar pct={pct} />
-        <Body muted>{money(cobAnio)} de {money(cfg.limite)}</Body>
+        <Body muted>{money(cobAnio)} de {money(tope)}</Body>
       </Card>
+
+      <DineroInicio onAbrir={() => onTab('dinero')} />
 
       {pendMeses.slice(1).length > 0 && <Label>También pendientes</Label>}
       {pendMeses.slice(1).map((m) => {
@@ -128,11 +169,16 @@ const s = StyleSheet.create({
   arc: { position: 'absolute', borderRadius: 999, borderWidth: 14, borderColor: color.orbit },
   amount: { fontFamily: font.bold, fontSize: 52, color: color.bg, lineHeight: 58 },
   cents: { fontSize: 26 },
+  parte: { height: 10, borderRadius: 5, backgroundColor: color.bg, overflow: 'hidden' },
+  parteSat: { height: 10, backgroundColor: color.orbit },
+  fuerte: { fontFamily: font.semibold, color: color.bg },
   heroTxt: { fontFamily: font.regular, fontSize: 15, color: '#d9d4cf' },
   welcome: { fontFamily: font.bold, fontSize: 28, lineHeight: 34, color: color.bg },
   paso: { flexDirection: 'row', alignItems: 'center', gap: space.md, minHeight: 44 },
   check: { fontFamily: font.bold, fontSize: 20, color: color.muted, width: 24, textAlign: 'center' },
   heroBtn: { backgroundColor: color.bg, marginTop: space.xs },
+  toca: { backgroundColor: color.warnSoft },
+  tocaCli: { fontFamily: font.semibold, fontSize: 18, color: color.ink },
   stats: { flexDirection: 'row', gap: space.md },
   stat: { flex: 1, padding: space.lg },
   head: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },

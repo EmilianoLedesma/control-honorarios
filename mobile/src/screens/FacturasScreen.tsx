@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { Alert, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import Animated, { FadeIn, FadeOut, LinearTransition } from 'react-native-reanimated';
 import { Calc } from '../lib/logic';
+import { textoApartar } from '../lib/apartar';
 import { estado, fmtFecha, money, sum, todayStr } from '../lib/format';
 import * as Haptics from 'expo-haptics';
 import { pickAndImport, Resultado } from '../lib/importXml';
@@ -21,8 +22,8 @@ const FChip = ({ t, on, onPress }: { t: string; on: boolean; onPress: () => void
   </Pressable>
 );
 
-export function FacturasScreen() {
-  const { data, saveFactura, saveCliente } = useStore();
+export function FacturasScreen({ onSat }: { onSat: () => void }) {
+  const { data, getMes, saveFactura, saveCliente } = useStore();
   const [editing, setEditing] = useState<Factura | 'nueva' | null>(null);
   const [resultados, setResultados] = useState<Resultado[] | null>(null);
   const [importando, setImportando] = useState(false);
@@ -57,6 +58,7 @@ export function FacturasScreen() {
   return (
     <View style={{ gap: space.md }}>
       <View style={s.head}><Text style={s.h2}>Facturas</Text><View style={{ flexDirection: 'row', gap: space.sm }}><Button small title="Importar XML" onPress={importar} busy={importando} /><Button small kind="primary" title="+ Factura" onPress={() => setEditing('nueva')} /></View></View>
+      {fs.some((f) => !f.uuid_cfdi && !f.cancelada) && <Button title="Borrador para el SAT" onPress={onSat} />}
       <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: space.sm }}>
         {ESTADOS.map(([v, t]) => <FChip key={v} t={t} on={fEstado === v} onPress={() => setFEstado(v)} />)}
       </ScrollView>
@@ -106,6 +108,7 @@ export function FacturasScreen() {
       <Sheet visible={!!cobro} onClose={() => setCobro(null)}>
         <Label>Registrar cobro</Label>
         {cobro && <Body>{cobro.cliente_nombre} · {money(cobro.total)}</Body>}
+        {cobro && /^\d{4}-\d{2}-\d{2}$/.test(fecha) && <Body style={{ fontFamily: font.semibold }}>{textoApartar(cobro, fecha, data, getMes)}</Body>}
         <Field label="Fecha del depósito (AAAA-MM-DD)" value={fecha} onChangeText={setFecha} keyboardType="numbers-and-punctuation" maxLength={10} />
         <Body muted>El ISR y el IVA se cuentan en el mes de esta fecha.</Body>
         <View style={{ flexDirection: 'row', gap: space.sm, justifyContent: 'flex-end' }}>

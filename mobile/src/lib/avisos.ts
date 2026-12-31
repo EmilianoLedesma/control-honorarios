@@ -2,6 +2,7 @@ import * as Notifications from 'expo-notifications';
 import * as SecureStore from 'expo-secure-store';
 import { Platform } from 'react-native';
 import { Calc, Aviso } from './logic';
+import type { Proximo } from './finanzas';
 
 // Recordatorio del día 17: notificaciones locales (sin servidor). Solo se guarda una bandera ("1").
 const FLAG = 'recordatorio17';
@@ -27,22 +28,18 @@ export async function setRecordatorio(on: boolean): Promise<boolean> {
 }
 
 /** Cancela lo programado y vuelve a programar cada aviso a las 9:00 locales (los de fechas ya pasadas se omiten). */
-export async function reprogramar(avisos: Aviso[], money: (n: number) => string): Promise<void> {
+export async function reprogramar(avisos: Aviso[], money: (n: number) => string, pagos: Proximo[] = []): Promise<void> {
   try {
     await Notifications.cancelAllScheduledNotificationsAsync();
     if (!(await recordatorioActivo())) return;
     if (Platform.OS === 'android') await Notifications.setNotificationChannelAsync(CANAL, { name: 'Recordatorios', importance: Notifications.AndroidImportance.DEFAULT });
-    for (const a of avisos) {
-      const [y, m, d] = a.cuando.split('-').map(Number);
-      const date = new Date(y, m - 1, d, HORA, 0, 0);
-      if (date.getTime() <= Date.now()) continue;
-      await Notifications.scheduleNotificationAsync({
-        content: {
-          title: `Declaración de ${Calc.mesLabel(a.mes)}`,
-          body: a.tipo === 'dia' ? `Vence hoy. Para apartar: ${money(a.total)}` : `Vence el ${Calc.fechaLarga(a.cuando)}. Para apartar: ${money(a.total)}`,
-        },
-        trigger: { type: Notifications.SchedulableTriggerInputTypes.DATE, date, channelId: CANAL },
-      });
-    }
+    const programa = async (cuando: string, title: string, body: string) => {
+      const [y, m, d] = cuando.split('-').map(Number), date = new Date(y, m - 1, d, HORA, 0, 0);
+      if (date.getTime() <= Date.now()) return;
+      await Notifications.scheduleNotificationAsync({ content: { title, body }, trigger: { type: Notifications.SchedulableTriggerInputTypes.DATE, date, channelId: CANAL } });
+    };
+    for (const a of avisos) await programa(a.cuando, `Declaración de ${Calc.mesLabel(a.mes)}`, a.tipo === 'dia' ? `Vence hoy. Para apartar: ${money(a.total)}` : `Vence el ${Calc.fechaLarga(a.cuando)}. Para apartar: ${money(a.total)}`);
+    // Pagos fijos y tarjetas: un aviso la mañana del día que tocan.
+    for (const p of pagos.slice(0, 30)) await programa(p.fecha, p.tipo === 'tarjeta' ? `Hoy se paga ${p.nombre}` : `Hoy toca pagar ${p.nombre}`, `${money(p.monto)}. Márcalo en Dinero cuando lo pagues.`);
   } catch { /* sin permiso o sin soporte: no debe tumbar la app */ }
 }

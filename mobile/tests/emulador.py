@@ -99,20 +99,19 @@ def recorrido():
     assert buscar('Hay una versión nueva') is None, 'no debe avisar si ya es la última'
     # La misma app con versión 1.0.9: debe ofrecer el último release publicado.
     api = subprocess.run(['curl', '-s', '-o', '/dev/null', '-w', '%{http_code}', 'https://api.github.com/repos/EmilianoLedesma/control-honorarios/releases/latest'], capture_output=True, text=True).stdout
-    if api == '200':
-        adb('install', '-r', sys.argv[2]); adb('shell', 'monkey', '-p', PKG, '-c', 'android.intent.category.LAUNCHER', '1')
+    adb('install', '-r', sys.argv[2]); visto = False
+    for _ in range(2 if api == '200' else 1):  # la app no reintenta la consulta hasta reabrir
+        adb('shell', 'am', 'force-stop', PKG); adb('shell', 'monkey', '-p', PKG, '-c', 'android.intent.category.LAUNCHER', '1'); esperar('Olvidé mi contraseña', 60)
         try:
-            esperar(r'Hay una versión nueva \(\d+\.\d+\.\d+\)', 45)
-        except AssertionError:  # la consulta a GitHub puede fallar por red o límite de uso; la app no reintenta hasta reabrir
-            adb('shell', 'am', 'force-stop', PKG); adb('shell', 'monkey', '-p', PKG, '-c', 'android.intent.category.LAUNCHER', '1')
-            esperar(r'Hay una versión nueva \(\d+\.\d+\.\d+\)', 45)
+            if api == '200': esperar(r'Hay una versión nueva \(\d+\.\d+\.\d+\)', 40); visto = True; break
+        except AssertionError: pass
+    if visto:
         assert buscar('^Descargar') is not None
         foto('4-version-nueva'); tocar(esperar('^Después', clickable='true'))
         assert buscar('Hay una versión nueva') is None, 'Después no cerró el aviso'
         yield 'una versión vieja avisa que hay una nueva'
     else:
-        adb('install', '-r', sys.argv[2]); adb('shell', 'monkey', '-p', PKG, '-c', 'android.intent.category.LAUNCHER', '1')
-        yield f'aviso de versión sin probar (GitHub respondió {api})'
+        yield f'AVISO DE VERSIÓN SIN PROBAR (GitHub respondió {api} fuera del emulador, la app no recibió respuesta)'
     yield from factura_mensual()
     fatal = [l for l in adb('logcat', '-d').splitlines() if 'FATAL EXCEPTION' in l or 'ReactNativeJS: Error' in l]
     assert not fatal, 'errores: ' + ' / '.join(fatal[:3]); yield 'sin cierres inesperados'

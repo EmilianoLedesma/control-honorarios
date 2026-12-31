@@ -19,12 +19,15 @@ Objetivo en curso: multiusuario (cada persona solo ve sus datos) y app nativa Re
 | `web/app/index.html` | La app (una sola página, `noindex`); carga scripts en orden: config, supabase, calc, cfdi, store, app, actions. Enlaces de la landing: `app/?registro=1`, `app/?demo=1` |
 | `web/js/calc.js` | Cálculo RESICO puro (UMD, testeable en Node): `montos`, `tasaIsr`, `declaracion`, `limite17`, fechas. Reutilizable en mobile |
 | `web/js/cfdi.js` | Parser de CFDI 3.3/4.0 (`Cfdi.parse(xml, ParserCtor)`); solo tipo I en MXN. Reutilizable en mobile |
+| `web/js/finanzas.js` | Finanzas personales, cálculo puro: saldos, disponible, pagos fijos, metas, CSV del banco. Reutilizable en mobile |
+| `web/js/dinero.js` | Sección Dinero: vistas, modales y acciones (se registran en `actions.js`) |
 | `web/js/store.js` | Capa de datos: modo `remote` (Supabase) o `memory` (demo). La UI solo usa `Store.*` |
 | `web/js/app.js` | Vistas (devuelven HTML): resumen, facturas, declaración, borrador SAT, ajustes |
 | `web/js/actions.js` | Eventos (`data-act`), modales, acceso (login/registro/recuperar), importar XML, exportar |
 | `web/js/config.js` | Placeholder; `scripts/build.js` lo regenera en `dist/` con las variables de entorno |
 | `web/css/styles.css` | Tema "Crema" de la app (ver `docs/DESIGN.md`); móvil con barra inferior, ≥1024px barra lateral y cuadrícula |
 | `supabase/schema.sql` | Tablas `settings`, `clientes`, `facturas`, `meses` con RLS "propios" + funciones SQL |
+| `supabase/finanzas.sql` | Tablas de Dinero: `cuentas`, `fijos`, `metas`, `movimientos`, `presupuestos`. Se corre aparte de `schema.sql`; sin ellas la app funciona y Dinero avisa |
 | `scripts/build.js` | Genera `dist/` e inyecta `SUPABASE_URL`/`SUPABASE_ANON_KEY`; rechaza claves secretas |
 | `tests/calc.test.js` | Pruebas de cálculo (`npm test`); `tests/ui.smoke.js` requiere jsdom |
 | `mobile/` | App Android Expo + TypeScript (ver `mobile/README.md`) |

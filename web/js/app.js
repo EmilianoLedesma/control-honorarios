@@ -117,6 +117,7 @@
       '<div class="stat wide"><span class="lbl">Tope anual RESICO ' + esc(anio) + ' · ' + pct.toFixed(1) + ' %</span>' +
       '<div class="bar-track" role="progressbar" aria-label="Avance contra el tope anual" aria-valuemin="0" aria-valuemax="100" aria-valuenow="' + pct.toFixed(1) + '"><div class="bar-fill" style="width:' + pct.toFixed(1) + '%"></div></div>' +
       '<span class="sub">' + esc(money(cobAnio)) + ' de ' + esc(money(tope)) + '</span></div></div>';
+    h += Dinero.vInicio();
 
     const otros = pendMeses.slice(1);
     if (otros.length) {
@@ -139,7 +140,7 @@
     const meses = [...new Set(fs.map((f) => mesDe(f.fecha)))].sort().reverse();
     const vis = fs.filter((f) => (!ui.fMes || mesDe(f.fecha) === ui.fMes) && (!ui.fEstado || estado(f).k === ui.fEstado));
     const vivas = vis.filter((f) => !f.cancelada);
-    let h = '<div class="sec-h"><h2>Facturas</h2><div class="row"><button class="btn small" data-act="importXml">Importar XML</button><button class="btn small" data-act="csv">CSV</button></div></div>' +
+    let h = '<div class="sec-h"><h2>Facturas</h2><div class="row"><a class="btn small" href="#clientes">Clientes</a><button class="btn small" data-act="importXml">Importar XML</button><button class="btn small" data-act="csv">CSV</button></div></div>' +
       '<div class="chips" role="group" aria-label="Filtrar por estado">' +
       [['', 'Todas'], ['pendiente', 'Pendientes'], ['cobrada', 'Cobradas'], ['cancelada', 'Canceladas']].map(([v, t]) => '<button class="fchip" data-act="fEstado" data-v="' + v + '" aria-pressed="' + (v === ui.fEstado) + '">' + t + '</button>').join('') + '</div>' +
       (meses.length > 1 ? '<label class="field"><span>Mes de emisión</span><select data-chg="fMes"><option value="">Todos los meses</option>' +
@@ -190,6 +191,12 @@
       'Fecha límite: ' + fechaLarga(lim.fecha)].join('\n');
   }
 
+  /** Si hay gastos con factura capturados en Dinero, ofrece usar su IVA (nunca lo cambia solo). */
+  function vIvaGastos(mes, md) {
+    const v = Finanzas.ivaGastos(mes, S().fin); if (!v || v === (Number(md.iva_acreditable) || 0)) return '';
+    return '<div class="line sub"><span>Tus gastos con factura suman ' + esc(money(v)) + ' de IVA</span><button class="btn small" data-act="usarIva">Usar</button></div>';
+  }
+
   function vDeclaracion() {
     const c = cfg(), fs = S().facturas, lista = mesesDisponibles(), hoyMes = todayStr().slice(0, 7);
     if (!ui.mes || !lista.includes(ui.mes)) ui.mes = lista.find((m) => m <= hoyMes && fs.some((f) => !f.cancelada && f.fecha_cobro && mesDe(f.fecha_cobro) === m)) || hoyMes;
@@ -232,7 +239,7 @@
       (d.iva7 ? line('Opción del 7 % sobre ' + money(d.base7), money(d.ivaCausado)) : '') +
       line('Menos: IVA que te retuvieron', '− ' + money(d.retIva)) +
       (d.iva7 ? '' :
-      '<div class="line"><label for="ivaAcred">Menos: IVA acreditable de tus gastos</label><input id="ivaAcred" class="num" style="max-width:130px;text-align:right" type="number" min="0" step="0.01" value="' + (Number(md.iva_acreditable) || 0) + '" data-chg="ivaAcred"></div>') +
+      '<div class="line"><label for="ivaAcred">Menos: IVA acreditable de tus gastos</label><input id="ivaAcred" class="num" style="max-width:130px;text-align:right" type="number" min="0" step="0.01" value="' + (Number(md.iva_acreditable) || 0) + '" data-chg="ivaAcred"></div>' + vIvaGastos(mes, md)) +
       line(d.ivaFavor > 0 ? 'IVA a favor' : 'IVA a pagar', money(d.ivaFavor > 0 ? d.ivaFavor : d.ivaPagar), 'total') + '</div></div></div>' +
       '<div class="tile"><span class="lbl">Total a pagar al SAT por ' + esc(mesLabel(mes)) + '</span><span class="big num">' + money(d.totalPagar) + '</span></div>' +
       '<div class="row"><button class="btn" data-act="copiarDecl" data-mes="' + mes + '">Copiar resumen</button>' +
@@ -344,7 +351,7 @@
   // ---------------------------------------------------------------- Clientes
   function vClientes() {
     const cl = clis();
-    let h = '<div class="sec-h"><h2>Clientes</h2><button class="btn primary" data-act="nuevoCliente">Nuevo cliente</button></div>';
+    let h = '<div class="sec-h"><h2>Clientes</h2><div class="row"><a class="btn small" href="#facturas">Facturas</a><button class="btn primary" data-act="nuevoCliente">Nuevo cliente</button></div></div>';
     if (!cl.length) return h + '<section class="start"><div class="start-card"><h3>Agrega a quien te paga</h3><p>Una empresa, escuela u organismo. Con su cliente guardado, cada factura se llena en segundos.</p><button class="btn primary" data-act="nuevoCliente">Agregar mi primer cliente</button></div>' +
       '<div class="start-card"><h3>Qué datos necesitas</h3><p>Todos salen de su constancia de situación fiscal.</p><ul class="need"><li>RFC</li><li>Código postal</li><li>Régimen fiscal</li><li>Si te retiene ISR</li><li>Si también te retiene IVA</li></ul></div></section>';
     return h + '<div class="list">' + cl.map((x) => '<div class="item">' + itemBtn('editCliente', 'data-id="' + esc(x.id) + '"', esc(x.nombre), esc([x.rfc, x.cp, [x.ret_isr ? 'retiene ISR' : '', x.ret_iva ? 'retiene IVA' : ''].filter(Boolean).join(' + ')].filter(Boolean).join(' · ')), '', '') + '</div>').join('') + '</div>';
@@ -374,7 +381,7 @@
     const tema = (root.Tema && root.Tema.get()) || 'auto';
     h += '<section class="panel"><header><h2>Apariencia</h2></header><p class="muted">Elige cómo se ve la app en este dispositivo.</p><div class="chips seg" role="group" aria-label="Tema">' +
       [['auto', 'Automático'], ['claro', 'Claro'], ['oscuro', 'Oscuro']].map(([v, t]) => '<button class="fchip" data-act="tema" data-v="' + v + '" aria-pressed="' + (v === tema) + '">' + t + '</button>').join('') + '</div></section>';
-    h += '<section class="panel"><header><h2>Respaldo</h2></header><p class="muted">El plan gratis de Supabase no hace respaldos por ti. Exporta tus datos después de cada declaración.</p>' +
+    h += '<section class="panel"><header><h2>Respaldo</h2></header><p class="muted">El plan gratis de Supabase no hace respaldos por ti. Exporta tus datos después de cada declaración. Las fotos de tus tickets no van en el respaldo: descárgalas desde cada gasto.</p>' +
       '<div class="row"><button class="btn" data-act="csv">Exportar facturas (CSV)</button><button class="btn" data-act="json">Respaldo completo (JSON)</button><button class="btn" data-act="restaurar">Restaurar respaldo</button>' +
       '</div></section>';
     if (Store.mode === 'remote') h += '<section class="panel"><header><h2>Borrar mi cuenta</h2></header><p class="muted">Elimina tu cuenta y todos tus datos de forma permanente.</p>' +

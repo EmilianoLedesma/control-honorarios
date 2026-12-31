@@ -6,12 +6,12 @@
   <meta name="theme-color" content="#f3f0ee" media="(prefers-color-scheme: light)">
   <meta name="theme-color" content="#0f0f0e" media="(prefers-color-scheme: dark)">
   <title>Diecisiete: cobra, aparta, declara en RESICO</title>
-  <meta name="description" content="Registra tus facturas y cobros, calcula tu ISR e IVA mensual en RESICO y sabe cuánto apartar antes del día 17. Para personas que cobran por honorarios.">
+  <meta name="description" content="Facturas, impuestos de RESICO y gastos personales en un solo lugar. Sabe cuánto apartar para el SAT y cuánto puedes gastar de verdad. Para personas que cobran por honorarios.">
   <link rel="canonical" href="https://control-honorarios.emilianoledesmaledesma.workers.dev/">
   <meta property="og:type" content="website">
   <meta property="og:locale" content="es_MX">
   <meta property="og:title" content="Diecisiete: cobra, aparta, declara en RESICO">
-  <meta property="og:description" content="Facturas, cobros y declaración mensual de ISR e IVA en un solo lugar. Sin contador de por medio para llevar tu control.">
+  <meta property="og:description" content="Facturas, declaración mensual de ISR e IVA y tus gastos en un solo lugar. Sabe cuánto puedes gastar, ya sin lo del SAT.">
   <meta property="og:url" content="https://control-honorarios.emilianoledesmaledesma.workers.dev/">
   <meta property="og:image" content="https://control-honorarios.emilianoledesmaledesma.workers.dev/img/og.png">
   <meta property="og:image:width" content="1200">
@@ -28,7 +28,7 @@
   <div class="prog" aria-hidden="true"></div>
   <header class="bar"><div class="wrap">
     <a class="logo" href="./"><i aria-hidden="true"></i>Diecisiete</a>
-    <nav aria-label="Secciones"><a href="#calculadora">Calcula</a><a href="#funciones">Qué hace</a><a href="#como">Cómo funciona</a><a href="#cambios-2027">2027</a><a href="#preguntas">Preguntas</a></nav>
+    <nav aria-label="Secciones"><a href="#calculadora">Calcula</a><a href="#dinero">Tu dinero</a><a href="#funciones">Impuestos</a><a href="#como">Cómo funciona</a><a href="#cambios-2027">2027</a><a href="#preguntas">Preguntas</a></nav>
     <a class="btn dark" href="app/">Entrar</a>
   </div></header>
 
@@ -36,14 +36,14 @@
     <div class="wrap hero">
       <div>
         <h1 aria-label="Cobra. Aparta. Declara."><span class="w" style="--i:0" aria-hidden="true">Cobra.</span><br><em class="w" style="--i:1" aria-hidden="true">Aparta.</em><br><span class="w" style="--i:2" aria-hidden="true">Declara.</span></h1>
-        <p class="lead fx" style="--d:.55s">Registra tus facturas y cobros. Diecisiete calcula tu ISR e IVA del mes con la tabla de RESICO y te dice cuánto apartar, sin hojas de cálculo.</p>
+        <p class="lead fx" style="--d:.55s">Lleva tus facturas, tus impuestos de RESICO y tus gastos en un solo lugar. Diecisiete te dice cuánto apartar para el SAT y cuánto puedes gastar.</p>
         <p class="que fx" style="--d:.65s"><strong>¿Qué es RESICO?</strong> Un régimen fiscal simplificado para personas físicas: pagas un porcentaje bajo sobre lo que realmente cobras, sin IVA de por medio en el cálculo del ISR.</p>
         <div class="cta fx" style="--d:.75s"><a class="btn signal" href="app/?registro=1">Crear mi cuenta</a><a class="btn" href="app/?demo=1">Ver cómo funciona</a></div>
         <p class="note fx" style="--d:.85s">Gratis para uso personal. El ejemplo usa datos ficticios y no se guarda nada.</p>
       </div>
       <div class="stage" aria-hidden="true">
         <div class="phone"><img src="img/app-resumen.webp" alt="" width="1170" height="2340"></div>
-        <div class="phone"><img src="img/app-declaracion.webp" alt="" width="1170" height="2340"></div>
+        <div class="phone"><img src="img/app-dinero.webp" alt="" width="1170" height="2340"></div>
       </div>
     </div>
 
@@ -75,8 +75,32 @@
       <p class="note">Cálculo con las reglas de 2027 para RESICO, un solo pago al mes y sin gastos con factura. Es una estimación, no asesoría fiscal.</p>
     </div></section>
 
+    <section id="dinero"><div class="wrap">
+      <div class="head"><span class="eyebrow">Tu dinero completo</span><h2>El saldo del banco no es lo que puedes gastar.</h2><p>Ahí también está lo del SAT, la renta y la tarjeta. Diecisiete lo resta por ti.</p></div>
+      <div class="dinero">
+        <figure class="resta" aria-label="Ejemplo de cómo se calcula lo que puedes gastar">
+          <figcaption class="eyebrow">Ejemplo de un mes</figcaption>
+          <dl>
+            <div class="ini"><dt>Tienes en tu cuenta</dt><dd>$26,000</dd></div>
+            <div><dt>Es del SAT</dt><dd>− $3,200</dd></div>
+            <div><dt>Debes en la tarjeta</dt><dd>− $4,100</dd></div>
+            <div><dt>Renta y luz por pagar</dt><dd>− $5,840</dd></div>
+            <div><dt>Apartado para tu viaje</dt><dd>− $3,000</dd></div>
+            <div class="fin"><dt>Puedes gastar</dt><dd>$9,860</dd></div>
+          </dl>
+        </figure>
+        <dl class="cambios una">
+          <div><dt>Registra un gasto en segundos</dt><dd>Monto y en qué fue. La categoría se elige sola cuando la reconocemos, y tus cobros de facturas entran sin capturarlos. Si quieres, agrega la foto del ticket.</dd></div>
+          <div><dt>Tus pagos fijos, con fecha</dt><dd>Renta, luz bimestral, suscripciones y compras a meses. Ves lo que viene antes de que te lo cobren.</dd></div>
+          <div><dt>¿Me alcanza?</dt><dd>Escribe el precio, de contado o a meses, y ve cómo quedarías antes de comprar.</dd></div>
+          <div><dt>Presupuestos y metas</dt><dd>Ponle un límite a lo que más se te va y sabe cuánto apartar al mes para lo que quieres.</dd></div>
+          <div><dt>Trae los movimientos de tu banco</dt><dd>Sube el CSV de tu estado de cuenta desde la web. No pedimos tu clave del banco ni conectamos tu cuenta.</dd></div>
+        </dl>
+      </div>
+    </div></section>
+
     <section id="funciones"><div class="wrap">
-      <div class="head"><span class="eyebrow">Qué hace</span><h2>Lo que necesitas cada mes.</h2><p>Para quien empieza a emitir facturas y no quiere perderse entre porcentajes.</p></div>
+      <div class="head"><span class="eyebrow">Facturas e impuestos</span><h2>Lo que necesitas cada mes.</h2><p>Para quien empieza a emitir facturas y no quiere perderse entre porcentajes.</p></div>
       <div class="grid">
         <article class="card big"><span class="ico"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v18M17 7.5c0-1.9-2.2-3-5-3s-5 1.1-5 3 2.2 2.8 5 3.5 5 1.6 5 3.5-2.2 3-5 3-5-1.1-5-3"/></svg></span><h3>Cuánto apartar</h3><p>Al abrir la app ves el monto del mes: ISR más IVA, con la fecha límite y los días que faltan. Si el 17 cae en fin de semana, lo recorre al lunes.</p></article>
         <article class="card"><span class="ico"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 6h12M8 12h12M8 18h12M4 6h.01M4 12h.01M4 18h.01"/></svg></span><h3>Facturas y cobros</h3><p>Lleva qué facturaste, qué ya te pagaron y qué sigue pendiente. En RESICO el ISR se calcula sobre lo cobrado, y aquí se ve así.</p></article>
@@ -87,7 +111,7 @@
         <article class="card"><span class="ico"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4 2.8 20h18.4zM12 10v4M12 17h.01"/></svg></span><h3>Avisos a tiempo</h3><p>Te dice si una factura no se pagó en su mes y hay que sustituirla, o si falta el complemento de pago.</p></article>
         <article class="card"><span class="ico"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/></svg></span><h3>El año completo</h3><p>Ingresos, IVA y retenciones de cada mes en una tabla que puedes descargar o imprimir para tu contador.</p></article>
       </div>
-      <div class="desk"><img src="img/escritorio.webp" alt="La app en escritorio: monto a apartar del mes, cobros y avance contra el tope anual" width="2560" height="1600" loading="lazy"></div>
+      <div class="desk"><img src="img/escritorio.webp" alt="La app en escritorio: monto a apartar del mes, lo que puedes gastar y los próximos pagos" width="2560" height="1600" loading="lazy"></div>
     </div></section>
 
     <section id="como"><div class="wrap">
@@ -114,8 +138,8 @@
     <section id="privacidad"><div class="wrap"><div class="priv">
       <div><span class="eyebrow" style="color:#c9c5bf">Privacidad</span><h2 style="margin-top:14px">Tus datos fiscales son solo tuyos.</h2><p>Cada cuenta ve únicamente su información: está aislada por usuario a nivel de base de datos, no solo en la pantalla.</p></div>
       <ul>
-        <li>Nadie más que tú puede leer o modificar tus facturas, clientes y ajustes.</li>
-        <li>No pedimos tu contraseña del SAT ni tu e.firma. Nunca.</li>
+        <li>Nadie más que tú puede leer o modificar tus facturas, gastos y cuentas.</li>
+        <li>No pedimos tu contraseña del SAT, tu e.firma ni la clave o el número de tus cuentas. Nunca.</li>
         <li>Exporta todo a CSV o JSON cuando quieras.</li>
         <li>Puedes borrar tu cuenta y todos tus datos desde Ajustes.</li>
       </ul>
@@ -129,6 +153,8 @@
       <details><summary>¿Tengo que presentar declaración anual?</summary><p>Por tus ingresos de RESICO, no: los pagos mensuales son definitivos (regla 3.13.7 de la Resolución Miscelánea Fiscal 2027). Si además tienes sueldo u otros ingresos, revísalo aparte.</p></details>
       <details><summary>¿Facturo con PUE o con PPD?</summary><p>PUE si te van a pagar completo antes de que termine el mes en que facturas. Si te pagan después, PPD, y cuando recibas el dinero emites un complemento de pago a más tardar el día 5 del mes siguiente.</p></details>
       <details><summary>¿Funciona en el celular?</summary><p>Sí. Se usa desde el navegador y se puede instalar en la pantalla de inicio. También se trabaja en una app nativa para Android.</p></details>
+      <details><summary>¿Se conecta con mi banco?</summary><p>No. Capturas tus gastos a mano o subes el CSV que descargas de tu banco. Así no tienes que darle tu clave a nadie.</p></details>
+      <details><summary>¿Tengo que usar todo?</summary><p>No. Puedes llevar solo tus facturas e impuestos. La parte de gastos es opcional y se activa cuando tú quieras.</p></details>
       <details><summary>¿Cuánto cuesta?</summary><p>Por ahora es un proyecto personal de uso gratuito.</p></details>
     </div></section>
 
@@ -146,7 +172,7 @@
         <a class="btn signal" href="app/?registro=1">Crear mi cuenta</a>
       </div>
       <nav class="foot-cols" aria-label="Pie de página">
-        <div><h3>Producto</h3><a href="#calculadora">Calculadora</a><a href="#funciones">Qué hace</a><a href="#como">Cómo funciona</a><a href="#preguntas">Preguntas</a></div>
+        <div><h3>Producto</h3><a href="#calculadora">Calculadora</a><a href="#dinero">Tu dinero</a><a href="#funciones">Facturas e impuestos</a><a href="#como">Cómo funciona</a><a href="#preguntas">Preguntas</a></div>
         <div><h3>La app</h3><a href="app/">Entrar</a><a href="app/?registro=1">Crear cuenta</a><a href="app/?demo=1">Ver ejemplo</a></div>
         <div><h3>Proyecto</h3><a href="privacidad/">Aviso de privacidad</a><a href="borrar-cuenta/">Borrar mi cuenta</a><a href="https://github.com/EmilianoLedesma/control-honorarios" rel="noopener">Código en GitHub</a></div>
       </nav>
@@ -161,7 +187,7 @@
   // Respaldo para navegadores sin animaciones por scroll en CSS: IntersectionObserver
   (function () {
     if (CSS.supports('animation-timeline', 'view()') || matchMedia('(prefers-reduced-motion: reduce)').matches || !('IntersectionObserver' in window)) return;
-    var els = document.querySelectorAll('.head, .calcu, .card, .pasos li, .cambios > div, .priv, .desk, details, .final > *');
+    var els = document.querySelectorAll('.head, .calcu, .resta, .card, .pasos li, .cambios > div, .priv, .desk, details, .final > *');
     document.documentElement.classList.add('io');
     var io = new IntersectionObserver(function (es) { es.forEach(function (e) { if (e.isIntersecting) { e.target.classList.add('in'); io.unobserve(e.target); } }); }, { threshold: .15 });
     els.forEach(function (el, i) { el.style.transitionDelay = ((i % 4) * 70) + 'ms'; io.observe(el); });

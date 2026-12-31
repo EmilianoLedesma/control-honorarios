@@ -67,3 +67,16 @@ t('resumen en singular y plural', () => {
   assert.strictEqual(R.resumen({ facturas: [1], clientes: [1, 2], meses: [] }), '1 factura, 2 clientes, 0 meses');
 });
 console.log(n + ' pruebas pasaron');
+
+// ---- Finanzas personales
+{
+  const assert = require('assert'), R = require('../web/js/respaldo.js');
+  const fin = { cuentas: [{ id: 'a', nombre: 'Banco', tipo: 'debito', saldo_inicial: 5 }, { id: 'b', nombre: 'Efectivo', tipo: 'efectivo' }, { id: 'z', nombre: 'X', tipo: 'otro' }], metas: [], fijos: [{ id: 'f', nombre: 'Renta', monto: 1, dia: 40, inicio: '2027-01' }, { nombre: 'Mal', monto: 1, inicio: 'x' }], presupuestos: [{ categoria: 'Casa', monto: 5 }],
+    movimientos: [{ fecha: '2027-01-01', tipo: 'gasto', monto: 10, nota: 'x', user_id: 'otro' }, { fecha: '2027-01-01', tipo: 'gasto', monto: 10, nota: 'x' }, { fecha: '2027-01-01', tipo: 'robo', monto: 10 }] };
+  const l = R.leer(JSON.stringify({ version: 1, datos: { fin } })); assert.ok(l.ok);
+  const p = R.planear(l.datos, { fin: { cuentas: [{ id: 'nuevo', nombre: 'banco ', tipo: 'debito' }], movimientos: [{ fecha: '2027-01-01', tipo: 'gasto', monto: 10, nota: 'x' }] } });
+  assert.deepStrictEqual([p.fin.cuentas.map((c) => c.id), p.fin.mapa.cuentas, p.fin.fijos.length, p.fin.movimientos.length, p.omitidos.fin, R.cuantosFin(p.fin)], [['b'], { a: 'nuevo' }, 1, 1, 5, 4]);
+  assert.strictEqual(R.tomar('fijos', fin.fijos[0]).dia, 1); assert.ok(!('user_id' in R.tomar('movimientos', fin.movimientos[0]))); assert.ok(/4 registros de Dinero/.test(R.resumen(p)));
+  assert.strictEqual(R.planear(R.leer('{"version":1,"datos":{}}').datos, {}).fin, null); // respaldos de antes siguen sirviendo
+  console.log('ok - respaldo de Dinero: omite repetidos e inválidos y liga las cuentas existentes');
+}

@@ -1,10 +1,11 @@
-import { ReactNode, useState } from 'react';
+import { ReactNode, useRef, useState } from 'react';
 import { Alert, Image, Pressable, ScrollView, StyleSheet, Switch, Text, View } from 'react-native';
 import * as Haptics from 'expo-haptics';
 import { Calc } from '../lib/logic';
 import { Finanzas } from '../lib/finanzas';
 import { aMonto, money, todayStr } from '../lib/format';
-import { borrarTicket, subirTicket, tomarFoto, verTicket } from '../lib/ticket';
+import { borrarTicket, subirTicket, tomarFoto, verTicket, type FotoNueva } from '../lib/ticket';
+import { sabeLeer, Ticket as Lector } from '../lib/leerTicket';
 import { useStore } from '../store';
 import { Body, Button, Field, Label, Seccion, Sheet } from './ui';
 import { color, font, radius, space } from '../theme';
@@ -27,9 +28,9 @@ function Opciones<T extends string>({ l, ops, v, on, fila }: { l: string; ops: [
   return <View style={{ gap: space.xs }}><Text style={s.lbl}>{l}</Text>{fila ? <ScrollView horizontal showsHorizontalScrollIndicator={false} keyboardShouldPersistTaps="handled" contentContainerStyle={{ gap: space.sm }}>{chips}</ScrollView> : <View style={s.chips}>{chips}</View>}</View>;
 }
 const Monto = ({ l = 'Monto', v, on, auto }: { l?: string; v: string; on: (t: string) => void; auto?: boolean }) => <Field label={l} value={v} onChangeText={on} keyboardType="decimal-pad" autoFocus={auto} placeholder="0.00" style={s.monto} />;
-function Fecha({ v, on }: { v: string; on: (t: string) => void }) {
+function Fecha({ v, on, l = 'Fecha' }: { l?: string; v: string; on: (t: string) => void }) {
   const hoy = todayStr(), ayer = Calc.sumaDias(hoy, -1);
-  return <View style={{ gap: space.sm }}><View style={s.chips}><FChip t="Hoy" on={v === hoy} onPress={() => on(hoy)} /><FChip t="Ayer" on={v === ayer} onPress={() => on(ayer)} /></View><Field label="Fecha (AAAA-MM-DD)" value={v} onChangeText={on} keyboardType="numbers-and-punctuation" maxLength={10} /></View>;
+  return <View style={{ gap: space.sm }}><View style={s.chips}><FChip t="Hoy" on={v === hoy} onPress={() => on(hoy)} /><FChip t="Ayer" on={v === ayer} onPress={() => on(ayer)} /></View><Field label={`${l} (AAAA-MM-DD)`} value={v} onChangeText={on} keyboardType="numbers-and-punctuation" maxLength={10} /></View>;
 }
 function Categoria({ tipo, v, on }: { tipo: 'gasto' | 'ingreso'; v: string; on: (t: string) => void }) {
   const { data } = useStore(), [otra, setOtra] = useState(false), cs = Finanzas.categorias(data.fin, tipo);
@@ -69,17 +70,18 @@ function useBorrar(onClose: () => void) {
 type P<K extends Abrir['k']> = { a: Extract<Abrir, { k: K }>; onClose: () => void };
 
 type Foto = { ruta?: string | null; uri?: string; quitar?: boolean }; // ruta: la guardada; uri: la nueva, sin subir
-function Ticket({ v, on }: { v: Foto; on: (f: Foto) => void }) {
+function Ticket({ v, on, onNueva, aviso }: { v: Foto; on: (f: Foto) => void; onNueva?: (f: FotoNueva) => void; aviso?: string | null }) {
   const [vista, setVista] = useState<string | null>(null), [busy, setBusy] = useState(false), hay = v.uri || (v.ruta && !v.quitar), src = v.uri ?? (v.quitar ? null : vista);
   const con = async (fn: () => Promise<void>) => { setBusy(true); try { await fn(); } catch (e) { Alert.alert('Foto del ticket', String((e as Error).message ?? e)); } finally { setBusy(false); } };
-  const toma = (de: 'camara' | 'galeria') => con(async () => { const uri = await tomarFoto(de); if (uri) on({ ruta: v.ruta, uri }); });
-  return <View style={{ gap: space.sm }}><Text style={s.lbl}>Foto del ticket (opcional)</Text>
-    {src && <Image source={{ uri: src }} style={s.foto} resizeMode="contain" accessibilityLabel="Foto del ticket" />}
+  const toma = (de: 'camara' | 'galeria') => con(async () => { const f = await tomarFoto(de); if (f) { on({ ruta: v.ruta, uri: f.uri }); onNueva?.(f); } });
+  return <View style={{ gap: space.sm }}><Text style={s.lbl}>{onNueva ? 'Llénalo con la foto del ticket' : 'Foto del ticket (opcional)'}</Text>
+    {src && <Image source={{ uri: src }} style={[s.foto, onNueva && { height: 180 }]} resizeMode="contain" accessibilityLabel="Foto del ticket" />}
     <View style={s.chips}>
       {hay && !src && <Button small title="Ver foto" busy={busy} onPress={() => con(async () => setVista(await verTicket(v.ruta!)))} />}
       <Button small title={hay ? 'Tomar otra' : 'Tomar foto'} disabled={busy} onPress={() => toma('camara')} /><Button small title="De mi galería" disabled={busy} onPress={() => toma('galeria')} />
       {hay && <Button small title="Quitar" disabled={busy} onPress={() => { setVista(null); on({ ruta: v.ruta, quitar: true }); }} />}
-    </View></View>;
+    </View>
+    {aviso && <View accessibilityLiveRegion="polite"><Body muted>{aviso}</Body></View>}</View>;
 }
 
 function Mov({ a, onClose }: P<'mov'>) {
@@ -93,7 +95,28 @@ function Mov({ a, onClose }: P<'mov'>) {
   const [foto, setFoto] = useState<Foto>({ ruta: m?.ticket });
   const tipos: [Movimiento['tipo'], string][] = [['gasto', 'Gasto'], ['ingreso', 'Ingreso']]; if (fin.cuentas.length > 1) tipos.push(['traspaso', 'Traspaso']);
   const cambiaTipo = (t: Movimiento['tipo']) => { setTipo(t); setTocada(false); setCat(Finanzas.sugiere(nota, fin, t) ?? (t === 'ingreso' ? Finanzas.CAT_INGRESO[0] : 'Otros')); };
-  const cambiaNota = (t: string) => { setNota(t); if (!tocada && tipo !== 'traspaso') { const c = Finanzas.sugiere(t, fin, tipo); if (c) setCat(c); } };
+  // Lo que se llenó con el ticket: se marca en su etiqueta hasta que la persona lo corrige. Lo que ella ya escribió no se toca.
+  type Campo = 'monto' | 'nota' | 'fecha' | 'cuenta';
+  const [del, setDel] = useState<Campo[]>([]), [aviso, setAviso] = useState<string | null>(null), tocados = useRef(new Set<Campo>()), turno = useRef(0), escrito = useRef({ monto, nota, tocada });
+  escrito.current = { monto, nota, tocada };
+  const toca = (c: Campo) => { tocados.current.add(c); setDel((d) => d.filter((x) => x !== c)); }, marca = (c: Campo, t: string) => (del.includes(c) ? `${t} · del ticket` : t);
+  const limpiaTicket = () => { turno.current++; setAviso(null); if (del.includes('monto')) setMonto(''); if (del.includes('nota')) setNota(''); if (del.includes('fecha')) setFecha(todayStr()); if (del.includes('cuenta')) setCuenta(usual); setDel([]); };
+  async function lee(f: FotoNueva) {
+    limpiaTicket(); const yo = turno.current; setAviso('Leyendo el ticket…');
+    const r = await f.leer().catch(() => null); if (yo !== turno.current) return; // ya hay otra foto o se guardó
+    const e = escrito.current, libre = (c: Campo) => !tocados.current.has(c), puestos: Campo[] = [], cta = r && Lector.cuenta(r.pago, fin.cuentas);
+    if (r?.total && (libre('monto') || !e.monto.trim())) { setMonto(r.total.toFixed(2)); puestos.push('monto'); }
+    if (r?.tienda && (libre('nota') || !e.nota.trim())) { setNota(r.tienda); puestos.push('nota'); const c = Finanzas.sugiere(r.tienda, fin, 'gasto'); if (c && !e.tocada) setCat(c); }
+    if (r?.fecha && libre('fecha')) { setFecha(r.fecha); puestos.push('fecha'); }
+    if (cta && libre('cuenta')) { setCuenta(cta); puestos.push('cuenta'); }
+    setDel(puestos);
+    const suyo = aMonto(e.monto);
+    setAviso(!r || (!r.total && !puestos.length) ? 'No pude leer este ticket. Escribe los datos; la foto sí se guarda.'
+      : !r.total ? 'Llené lo que pude leer, pero el total no se ve claro: escríbelo tú.'
+      : puestos.includes('monto') ? `Leí un total de ${money(r.total)}. Compáralo con tu ticket antes de guardar.`
+      : suyo !== r.total ? `En el ticket leí ${money(r.total)}, distinto a lo que escribiste. Revisa cuál es.` : 'El total del ticket coincide con lo que escribiste.');
+  }
+  const cambiaNota = (t: string) => { toca('nota'); setNota(t); if (!tocada && tipo !== 'traspaso') { const c = Finanzas.sugiere(t, fin, tipo); if (c) setCat(c); } };
   // Cambia la foto de un gasto ya guardado. Si falla, el gasto se conserva y se avisa.
   async function guardarFoto(mov: Movimiento) {
     const vieja = mov.ticket ?? null; let nueva = tipo !== 'gasto' || foto.quitar ? null : vieja;
@@ -104,6 +127,7 @@ function Mov({ a, onClose }: P<'mov'>) {
       if (vieja) borrarTicket(vieja).catch(() => {}); // ya no se usa; si no se pudo borrar no afecta al gasto
     } catch (e) { Alert.alert('El gasto se guardó, pero la foto no', `${(e as Error).message ?? e}. Abre el gasto para intentarlo otra vez.`); }
   }
+  const alInicio = !m && tipo === 'gasto' && sabeLeer; // al registrar va primero: la foto llena lo demás
   const eliminar = () => m && Alert.alert('¿Eliminar?', m.ticket ? 'Se borran este movimiento y la foto del ticket.' : 'Se borra este movimiento.', [{ text: 'Cancelar', style: 'cancel' }, { text: 'Eliminar', style: 'destructive', onPress: () => { delFin('movimientos', m.id).then(() => { if (m.ticket) borrarTicket(m.ticket).catch(() => {}); onClose(); }).catch((e) => Alert.alert('No se pudo eliminar', String(e.message ?? e))); } }]);
   function guardar(otro: boolean) {
     const n = aMonto(monto), v = tipo === 'gasto' ? aMonto(iva || '0') : 0;
@@ -112,20 +136,21 @@ function Mov({ a, onClose }: P<'mov'>) {
     if (tipo === 'traspaso' && (!cuenta || !dest || cuenta === dest)) return avisa('Elige dos cuentas distintas.');
     if (v == null || v > Finanzas.ivaDe(n) + 0.01) return avisa(`El IVA no puede ser mayor a ${money(Finanzas.ivaDe(n))}, que es el 16 % incluido en ese monto.`);
     const row: Partial<Movimiento> = { ...m, tipo, monto: n, nota: nota.trim().slice(0, 200), fecha, categoria: tipo === 'traspaso' ? 'Traspaso' : cat.trim() || 'Otros', cuenta_id: cuenta, destino_id: tipo === 'traspaso' ? dest : null, iva: v, ...(tipo !== 'gasto' ? { fijo_id: null, periodo: null } : {}) };
-    run(async () => guardarFoto(await saveFin('movimientos', row)), !otro).then((ok) => { if (ok && otro) { setMonto(''); setNota(''); setIva(''); setTocada(false); setFoto({}); } });
+    run(async () => guardarFoto(await saveFin('movimientos', row)), !otro).then((ok) => { if (ok && otro) { setMonto(''); setNota(''); setIva(''); setTocada(false); setFoto({}); setAviso(null); if (del.includes('fecha')) setFecha(todayStr()); setDel([]); tocados.current.clear(); turno.current++; } });
   }
   return <>
     <Label>{m ? 'Editar movimiento' : a.destino ? 'Pagar tarjeta' : 'Registrar'}</Label>
     <Opciones l="Tipo" ops={tipos} v={tipo} on={cambiaTipo} />
-    <Monto v={monto} on={setMonto} auto={!m} />
+    {alInicio && <Ticket v={foto} on={(f) => { setFoto(f); if (f.quitar) { turno.current++; setAviso(null); } }} onNueva={lee} aviso={aviso} />}
+    <Monto l={marca('monto', 'Monto')} v={monto} on={(t) => { toca('monto'); setMonto(t); }} auto={!m} />
     {tipo === 'traspaso' ? <><SelCuenta l="De" v={cuenta} on={setCuenta} /><SelCuenta l="A" v={dest} on={setDest} /><Field label="Nota (opcional)" value={nota} onChangeText={setNota} maxLength={200} /></> : <>
-      <Field label={tipo === 'gasto' ? '¿En qué?' : '¿De qué?'} value={nota} onChangeText={cambiaNota} maxLength={200} placeholder={tipo === 'gasto' ? 'Súper, gasolina, tacos…' : 'Venta, reembolso…'} />
+      <Field label={marca('nota', tipo === 'gasto' ? '¿En qué?' : '¿De qué?')} value={nota} onChangeText={cambiaNota} maxLength={200} placeholder={tipo === 'gasto' ? 'Súper, gasolina, tacos…' : 'Venta, reembolso…'} />
       <Categoria key={tipo} tipo={tipo as 'gasto'} v={cat} on={(c) => { setTocada(true); setCat(c); }} />
-      <SelCuenta l={tipo === 'gasto' ? 'Pagaste con' : 'Entró a'} v={cuenta} on={setCuenta} sin /></>}
-    <Fecha v={fecha} on={setFecha} />
+      <SelCuenta l={marca('cuenta', tipo === 'gasto' ? 'Pagaste con' : 'Entró a')} v={cuenta} on={(c) => { toca('cuenta'); setCuenta(c); }} sin /></>}
+    <Fecha l={marca('fecha', 'Fecha')} v={fecha} on={(t) => { toca('fecha'); setFecha(t); }} />
     {tipo === 'ingreso' && data.facturas.length > 0 && <Body muted>Los cobros de tus facturas entran solos: regístralos en Facturas, no aquí.</Body>}
     {tipo === 'gasto' && <Seccion titulo="Es de mi trabajo y pedí factura" abierta={!!m?.iva}><Body muted>Su IVA se puede restar en tu declaración mensual si no usas la opción del 7 %.</Body><Field label="IVA que viene en la factura" value={iva} onChangeText={setIva} keyboardType="decimal-pad" /><Button small title="Calcular el 16 %" onPress={() => setIva(String(Finanzas.ivaDe(aMonto(monto) ?? 0) || ''))} /></Seccion>}
-    {tipo === 'gasto' && <Ticket v={foto} on={setFoto} />}
+    {tipo === 'gasto' && !alInicio && <Ticket v={foto} on={setFoto} />}
     {!m && !a.destino && <Button title="Guardar y agregar otro" onPress={() => guardar(true)} busy={busy} />}
     <Pie onClose={onClose} onOk={() => guardar(false)} busy={busy} onDel={m ? eliminar : undefined} />
   </>;

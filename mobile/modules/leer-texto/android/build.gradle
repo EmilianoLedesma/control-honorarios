@@ -1,0 +1,20 @@
+plugins {
+  id 'com.android.library'
+  id 'expo-module-gradle-plugin'
+}
+
+group = 'mx.honorarios.leertexto'
+version = '1.0.0'
+
+android {
+  namespace "mx.honorarios.leertexto"
+  defaultConfig {
+    versionCode 1
+    versionName '1.0.0'
+  }
+}
+
+dependencies {
+  // Modelo incluido en la app: lee sin internet desde la primera vez.
+  implementation 'com.google.mlkit:text-recognition:16.0.1'
+}

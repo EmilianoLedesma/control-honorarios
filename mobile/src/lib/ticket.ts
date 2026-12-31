@@ -1,6 +1,7 @@
 import * as ImagePicker from 'expo-image-picker';
 import { ImageManipulator, SaveFormat } from 'expo-image-manipulator';
 import { File } from 'expo-file-system';
+import { leerTicket, type Lectura } from './leerTicket';
 import { supabase } from './supabase';
 
 // Foto del ticket: se reduce en el teléfono y se vuelve a escribir como JPEG, así no conserva la ubicación de la cámara.
@@ -9,15 +10,24 @@ const MAX = 1_000_000; // el espacio "tickets" acepta 1 MB
 /** Mientras la cámara o la galería están abiertas la app queda en segundo plano; App.tsx espera más antes de bloquear. */
 export const camara = { abierta: false };
 
-/** uri de la foto ya reducida; null si la persona canceló. */
-export async function tomarFoto(de: 'camara' | 'galeria'): Promise<string | null> {
+export type FotoNueva = { uri: string; leer: () => Promise<Lectura | null> };
+/** Foto ya reducida y cómo leerla; null si la persona canceló. */
+export async function tomarFoto(de: 'camara' | 'galeria'): Promise<FotoNueva | null> {
   if (de === 'camara' && !(await ImagePicker.requestCameraPermissionsAsync()).granted) throw new Error('Permite el uso de la cámara en los ajustes del teléfono, o elige la foto de tu galería.');
   camara.abierta = true;
   try {
     const op = { mediaTypes: ['images'] as ImagePicker.MediaType[], quality: 1, exif: false };
     const r = de === 'camara' ? await ImagePicker.launchCameraAsync(op) : await ImagePicker.launchImageLibraryAsync(op);
-    return r.canceled ? null : await reducir(r.assets[0]);
+    if (r.canceled) return null;
+    const a = r.assets[0]; return { uri: await reducir(a), leer: () => leer(a) };
   } finally { setTimeout(() => { camara.abierta = false; }, 1500); } // después de que la app vuelve al frente
+}
+/** Se lee de una copia más grande que la que se guarda, porque la letra de un ticket largo queda muy chica. La copia se borra al terminar. */
+async function leer({ uri, width, height }: { uri: string; width: number; height: number }) {
+  const c = ImageManipulator.manipulate(uri), lado = 3000;
+  if (Math.max(width, height) > lado) c.resize(width >= height ? { width: lado } : { height: lado });
+  const f = await (await c.renderAsync()).saveAsync({ compress: 0.9, format: SaveFormat.JPEG });
+  try { return await leerTicket(f.uri); } finally { try { new File(f.uri).delete(); } catch { /* el sistema limpia el caché */ } }
 }
 async function reducir({ uri, width, height }: { uri: string; width: number; height: number }) {
   for (const [lado, compress] of [[1600, 0.75], [1280, 0.65], [1000, 0.5]]) {

@@ -55,7 +55,7 @@
       [
         "expo-image-picker",
         {
-          "cameraPermission": "Permite que Diecisiete use la cámara para guardar la foto de tus tickets.",
+          "cameraPermission": "Permite que Diecisiete use la cámara para leer tus tickets y guardar su foto.",
           "photosPermission": "Permite que Diecisiete lea la foto del ticket que elijas.",
           "microphonePermission": false
         }
